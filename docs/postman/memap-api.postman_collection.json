@@ -1,0 +1,204 @@
+{
+  "info": {
+    "_postman_id": "2f24d7aa-d0a8-4f2a-97aa-e82097b56d35",
+    "name": "Memap API",
+    "description": "Collection for Memap backend APIs. Uses Bearer token auth for protected endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "roadmapId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.response || !pm.response.text()) {",
+                  "  return;",
+                  "}",
+                  "let json = null;",
+                  "try {",
+                  "  json = pm.response.json();",
+                  "} catch (e) {",
+                  "  json = null;",
+                  "}",
+                  "if (!json) {",
+                  "  return;",
+                  "}",
+                  "const token = json?.result?.data?.accessToken || json?.result?.accessToken || json?.accessToken || json?.token;",
+                  "if (token) {",
+                  "  pm.collectionVariables.set('accessToken', token);",
+                  "}",
+                  "pm.test('Access token is present after login', function () {",
+                  "  pm.expect(pm.collectionVariables.get('accessToken')).to.not.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"your_username\",\n  \"password\": \"your_password\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile/authentication/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile",
+                "authentication",
+                "login"
+              ]
+            },
+            "description": "Login request. Test script tries to save access token to collection variable accessToken."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/profile/authentication/refresh-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile",
+                "authentication",
+                "refresh-token"
+              ]
+            },
+            "description": "Refresh token endpoint. If backend uses httpOnly refresh cookies, send request with Postman cookies/session."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/profile/authentication/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile",
+                "authentication",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roadmap",
+      "item": [
+        {
+          "name": "Get Roadmap By Id (Protected)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/roadmap/api/roadmap/{{roadmapId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roadmap",
+                "api",
+                "roadmap",
+                "{{roadmapId}}"
+              ]
+            },
+            "description": "Protected endpoint. Inherits collection Bearer token auth (Authorization: Bearer {{accessToken}})."
+          }
+        },
+        {
+          "name": "Get My Roadmaps (Protected)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/roadmap/api/roadmap/my-roadmap?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roadmap",
+                "api",
+                "roadmap",
+                "my-roadmap"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Protected endpoint. Requires accessToken collection variable."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+﻿Front,Back,Hint
+SQL là gì?,"Ngôn ngữ truy vấn cấu trúc, dùng để quản lý và thao tác với cơ sở dữ liệu quan hệ.","Dùng cho hệ quản trị CSDL như MySQL, PostgreSQL."
+Khóa chính (Primary Key) dùng để làm gì?,Một hoặc một nhóm thuộc tính dùng để định danh duy nhất cho một bản ghi trong bảng.,Giá trị của nó phải là duy nhất và không được NULL.
+Khóa ngoại (Foreign Key) dùng để làm gì?,"Một thuộc tính trong một bảng liên kết tới khóa chính của một bảng khác, nhằm thiết lập mối quan hệ giữa hai bảng.",Giúp đảm bảo tính toàn vẹn tham chiếu.
+Chuẩn hóa cơ sở dữ liệu (Normalization) là gì?,Quá trình tổ chức dữ liệu để giảm thiểu trùng lặp và đảm bảo tính nhất quán của dữ liệu.,"Các dạng chuẩn thông dụng là 1NF, 2NF, 3NF."
+Cơ sở dữ liệu NoSQL khác SQL ở điểm cơ bản nào?,"NoSQL không sử dụng mô hình bảng quan hệ truyền thống và không bắt buộc schema cố định, phù hợp với dữ liệu lớn không cấu trúc.","Ví dụ: MongoDB, Redis."

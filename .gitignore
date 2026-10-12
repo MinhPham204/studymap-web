@@ -1,0 +1,66 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# enviroment
+.env
+.env.*
+
+.agent/**
+.kilocode/**
+
+default.conf
+docker-compose.yml
+
+dist/**
+.gitnexus
+
+
+openspec/changes/**
+# AI coding assistants / agent tooling (keep private)
+.claude/
+.codex/
+.agents/
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.continue/
+.roo/
+.codeium/
+.gemini/
+.playwright-mcp/
+.mcp.json
+.gitnexus
+openspec/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+skills-lock.json
+
+# agent prompt files
+.github/prompts/
+.github/chatmodes/
+.github/copilot-instructions.md

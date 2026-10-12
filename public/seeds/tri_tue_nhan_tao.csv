@@ -1,0 +1,6 @@
+﻿Front,Back,Hint
+Học máy (Machine Learning) là gì?,Một lĩnh vực của AI cho phép hệ thống tự học hỏi và cải thiện từ kinh nghiệm mà không cần được lập trình một cách rõ ràng.,Dựa trên việc tìm kiếm các mẫu (patterns) trong dữ liệu.
+Học sâu (Deep Learning) là gì?,Một nhánh của học máy dựa trên các mạng thần kinh nhân tạo nhiều tầng (Deep Neural Networks).,Mô phỏng cách hoạt động của bộ não con người.
+Học có giám sát (Supervised Learning) là gì?,Phương pháp học máy trong đó mô hình được huấn luyện trên tập dữ liệu đã được gán nhãn (có sẵn đầu vào và đầu ra đúng).,Ví dụ: Phân loại email rác (Spam vs Non-spam).
+Xử lý ngôn ngữ tự nhiên (NLP) là gì?,"Lĩnh vực tập trung vào việc giúp máy tính hiểu, phân tích và tạo ra ngôn ngữ của con người.","Ứng dụng trong chatbot, dịch thuật tự động."
+Thị giác máy tính (Computer Vision) là gì?,Lĩnh vực giúp máy tính có thể 'nhìn' và hiểu được nội dung từ hình ảnh hoặc video giống như con người.,"Ứng dụng trong nhận diện khuôn mặt, xe tự lái."

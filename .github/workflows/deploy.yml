@@ -1,0 +1,61 @@
+name: Deploy Memap Frontend
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: |
+          rm -rf node_modules package-lock.json
+          npm install
+      - name: Create .env
+        run: |
+          echo "VITE_MEMAP_BACKEND_API=${{ secrets.VITE_MEMAP_BACKEND_API }}" >> .env
+          echo "VITE_MEMAP_SOCKET_URL=${{ secrets.VITE_MEMAP_SOCKET_URL }}" >> .env
+          echo "VITE_MEMAP_HOCUSPOCUS_WS_URL=${{ secrets.VITE_MEMAP_HOCUSPOCUS_WS_URL }}" >> .env
+          echo "VITE_KEYCLOAK_CLIENT_ID=${{ secrets.VITE_KEYCLOAK_CLIENT_ID }}" >> .env
+          echo "VITE_KEYCLOAK_REALM=${{ secrets.VITE_KEYCLOAK_REALM }}" >> .env
+          echo "VITE_KEYCLOAK_URL=${{ secrets.VITE_KEYCLOAK_URL }}" >> .env
+          echo "VITE_MEMAP_TURN_SERVER_URL=${{ secrets.VITE_MEMAP_TURN_SERVER_URL }}" >> .env
+          echo "VITE_MEMAP_TURN_SERVER_USERNAME=${{ secrets.VITE_MEMAP_TURN_SERVER_USERNAME }}" >> .env
+          echo "VITE_MEMAP_TURN_SERVER_CREDENTIAL=${{ secrets.VITE_MEMAP_TURN_SERVER_CREDENTIAL }}" >> .env
+      
+      - run: npm run build
+      - name: Clear old files
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            rm -rf /var/www/memap/*
+
+      - name: Copy new build
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: "dist/*"
+          target: "/var/www/memap"
+
+      - name: Reload nginx
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            systemctl reload nginx

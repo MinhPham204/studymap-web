@@ -1,0 +1,351 @@
+import type { AIGeneratedRoadmapResponse } from '../types/dto/ai.dto';
+import type { ApiResponse, PageResponse } from '../types/dto/api-response.dto';
+import type {
+  CommentCreateRequest,
+  CommentResponse,
+} from '../types/dto/comment.dto';
+import type {
+  AccessStatusRoadmap,
+  AddRoadmapResourceRequest,
+  AddTeacherRequest,
+  AddStudentRequest,
+  CreateFocusSessionRequest,
+  CreateRoadmapRequest,
+  CreateRoadmapNoteRequest,
+  FocusSessionStatisticsResponse,
+  ImportJobResponse,
+  NodeTrackingResponse,
+  NodeTrackingUpdate,
+  RemoveRoadmapPermissionResponse,
+  RoadmapAccessPermission,
+  RoadmapCategory,
+  RoadmapFocusTrackingResponse,
+  RoadmapNoteResponse,
+  RoadmapReactionResponse,
+  RoadmapResourceResponse,
+  RoadmapResponse,
+  RoadmapTrackingProgressResponse,
+  Role,
+  RolePermissionResponse,
+  SaveGeneratedRoadmapResponse,
+  UpdateFocusedMinutesRequest,
+  UpdateRoadmapImageRequest,
+  UpdateRoadmapImageResponse,
+  UpdateRoadmapNoteRequest,
+  UpdateUserRoleRequest,
+} from '../types/dto/roadmap.dto';
+import axiosInstance from './axios-instance';
+
+const CONTEXT_PATH = '/roadmap';
+
+export const RoadmapService = {
+  getMyRoadmap: ({
+    size,
+    page,
+    search,
+  }: {
+    size: number;
+    page: number;
+    search?: string;
+  }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/my-roadmap`;
+    const params = { size, page, search };
+    return axiosInstance.get(url, { params });
+  },
+  getAccessibleRoadmaps: ({
+    size,
+    page,
+    scope,
+    search,
+  }: {
+    size: number;
+    page: number;
+    scope?: AccessStatusRoadmap;
+    search?: string;
+  }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/accessible`;
+    const params = { size, page, scope, search };
+    return axiosInstance.get(url, { params });
+  },
+  getPublicRoadmaps: ({
+    size,
+    page,
+    search,
+  }: {
+    size: number;
+    page: number;
+    search?: string;
+  }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/public`;
+    const params = { size, page, search };
+    return axiosInstance.get(url, { params });
+  },
+  getRoadmapById: (id: string): Promise<ApiResponse<RoadmapResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/${id}`;
+    return axiosInstance.get(url);
+  },
+  getPublicRoadmapById: (
+    id: string,
+  ): Promise<ApiResponse<RoadmapResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/public/${id}`;
+    return axiosInstance.get(url);
+  },
+  createRoadmap: (
+    roadmap: CreateRoadmapRequest,
+  ): Promise<ApiResponse<RoadmapResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap`;
+    return axiosInstance.post(url, roadmap);
+  },
+  getRoadmapCategories: (): Promise<ApiResponse<RoadmapCategory[]>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-category`;
+    return axiosInstance.get(url);
+  },
+  getTracking: (
+    roadmapId: string,
+  ): Promise<ApiResponse<RoadmapTrackingProgressResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}`;
+    return axiosInstance.get(url);
+  },
+  getStatusOfANode: (
+    roadmapId: string,
+    nodeId: string,
+  ): Promise<ApiResponse<NodeTrackingResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}/${nodeId}`;
+    return axiosInstance.get(url);
+  },
+  updateNodeTracking: (
+    roadmapId: string,
+    nodeTracking: NodeTrackingUpdate,
+  ): Promise<ApiResponse<boolean>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}`;
+    return axiosInstance.patch(url, nodeTracking);
+  },
+  getResources: (
+    roadmapId: string,
+  ): Promise<ApiResponse<RoadmapResourceResponse[]>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources`;
+    return axiosInstance.get(url);
+  },
+  addResource: (
+    roadmapId: string,
+    payload: AddRoadmapResourceRequest,
+  ): Promise<ApiResponse<RoadmapResourceResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources`;
+    return axiosInstance.post(url, payload);
+  },
+  removeResource: (
+    roadmapId: string,
+    resourceId: string,
+  ): Promise<ApiResponse<string>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources/${resourceId}`;
+    return axiosInstance.delete(url);
+  },
+  getRoadmapPermission(
+    roadmapId: string,
+  ): Promise<ApiResponse<RoadmapAccessPermission[]>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/permissions`;
+    return axiosInstance.get(url);
+  },
+  addRoadMapPermission(
+    roadmapId: string,
+    roadmapPermisisonRequest: RoadmapAccessPermission,
+  ): Promise<ApiResponse<RoadmapAccessPermission>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/scope/user/${roadmapId}`;
+    return axiosInstance.post(url, roadmapPermisisonRequest);
+  },
+  removeRoadmapPermission(
+    roadmapId: string,
+    userId: string,
+  ): Promise<ApiResponse<RoadmapAccessPermission>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/scope/user/${roadmapId}`;
+    return axiosInstance.delete(url, { data: { userId } });
+  },
+  deleteRoadmap(roadmapId: string): Promise<ApiResponse<boolean>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}`;
+    return axiosInstance.delete(url);
+  },
+  updateImageOfRoadmap(
+    roadmapId: string,
+    payload: UpdateRoadmapImageRequest,
+  ): Promise<ApiResponse<UpdateRoadmapImageResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/image/${roadmapId}`;
+    return axiosInstance.patch(url, payload);
+  },
+  updateRoadmapScope(
+    roadmapId: string,
+    scope: AccessStatusRoadmap,
+  ): Promise<ApiResponse<RoadmapResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/scope`;
+    return axiosInstance.patch(url, null, { params: { scope } });
+  },
+  saveGeneratedRoadmap(
+    roadmap: AIGeneratedRoadmapResponse,
+  ): Promise<ApiResponse<SaveGeneratedRoadmapResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/ai-generated`;
+    return axiosInstance.post(url, roadmap);
+  },
+  toggleReaction(
+    roadmapId: string,
+  ): Promise<ApiResponse<RoadmapReactionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/reactions`;
+    const payload = { content: 'STAR' };
+    return axiosInstance.post(url, payload);
+  },
+  getComments(
+    roadmapId: string,
+    params: { page: number; size: number },
+  ): Promise<ApiResponse<PageResponse<CommentResponse[]>>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/comments`;
+    return axiosInstance.get(url, { params });
+  },
+  addComment(
+    roadmapId: string,
+    payload: CommentCreateRequest,
+  ): Promise<ApiResponse<CommentResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/comments`;
+    return axiosInstance.post(url, payload);
+  },
+  reactToComment(
+    roadmapId: string,
+    commentId: string,
+    reaction: string,
+  ): Promise<ApiResponse<CommentResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/comments/${commentId}/reactions`;
+    return axiosInstance.post(url, { content: reaction });
+  },
+
+  // Notes
+  createNote(
+    roadmapId: string,
+    payload: CreateRoadmapNoteRequest,
+  ): Promise<ApiResponse<RoadmapNoteResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/notes`;
+    return axiosInstance.post(url, payload);
+  },
+  getNote(roadmapId: string): Promise<ApiResponse<RoadmapNoteResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/notes`;
+    return axiosInstance.get(url);
+  },
+  updateNote(
+    roadmapId: string,
+    noteId: string,
+    payload: UpdateRoadmapNoteRequest,
+  ): Promise<ApiResponse<RoadmapNoteResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/notes/${noteId}`;
+    return axiosInstance.patch(url, payload);
+  },
+  deleteNote(roadmapId: string, noteId: string): Promise<ApiResponse<void>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/notes/${noteId}`;
+    return axiosInstance.delete(url);
+  },
+
+  // Role-based permission APIs
+  getRoadmapPermissionByRole(
+    roadmapId: string,
+    role?: Role,
+  ): Promise<ApiResponse<RolePermissionResponse[]>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/permissions`;
+    const params = role ? { role } : undefined;
+    return axiosInstance.get(url, { params });
+  },
+
+  addTeacher(
+    roadmapId: string,
+    request: AddTeacherRequest,
+  ): Promise<ApiResponse<RolePermissionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/teachers`;
+    return axiosInstance.post(url, request);
+  },
+
+  addStudent(
+    roadmapId: string,
+    request: AddStudentRequest,
+  ): Promise<ApiResponse<RolePermissionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/students`;
+    return axiosInstance.post(url, request);
+  },
+
+  removeTeacher(
+    roadmapId: string,
+    userId: string,
+  ): Promise<ApiResponse<RemoveRoadmapPermissionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/teachers/${userId}`;
+    return axiosInstance.delete(url);
+  },
+
+  removeStudent(
+    roadmapId: string,
+    userId: string,
+  ): Promise<ApiResponse<RemoveRoadmapPermissionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/students/${userId}`;
+    return axiosInstance.delete(url);
+  },
+
+  updateUserRole(
+    roadmapId: string,
+    userId: string,
+    request: UpdateUserRoleRequest,
+  ): Promise<ApiResponse<RolePermissionResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/permissions/${userId}/role`;
+    return axiosInstance.patch(url, request);
+  },
+
+  // Excel Import APIs
+  importPermissions(
+    roadmapId: string,
+    file: File,
+  ): Promise<ApiResponse<ImportJobResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/permissions/import`;
+    const formData = new FormData();
+    formData.append('file', file);
+    return axiosInstance.post(url, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+
+  getImportJobStatus(
+    jobId: string,
+  ): Promise<ApiResponse<ImportJobResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/import-jobs/${jobId}`;
+    return axiosInstance.get(url);
+  },
+
+  getRoadmapImportJobs(
+    roadmapId: string,
+  ): Promise<ApiResponse<ImportJobResponse[]>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/import-jobs`;
+    return axiosInstance.get(url);
+  },
+
+  // Focus Tracking
+  createFocusSession(
+    roadmapId: string,
+    payload: CreateFocusSessionRequest,
+  ): Promise<ApiResponse<RoadmapFocusTrackingResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/focus-tracking/sessions`;
+    return axiosInstance.post(url, payload);
+  },
+
+  updateFocusedMinutes(
+    sessionId: string,
+    payload: UpdateFocusedMinutesRequest,
+  ): Promise<ApiResponse<RoadmapFocusTrackingResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/focus-tracking/sessions/${sessionId}`;
+    return axiosInstance.patch(url, payload);
+  },
+
+  getFocusSessions(params: {
+    page: number;
+    size: number;
+  }): Promise<ApiResponse<PageResponse<RoadmapFocusTrackingResponse[]>>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/focus-tracking/sessions`;
+    return axiosInstance.get(url, { params });
+  },
+
+  getFocusSessionStatistics(): Promise<ApiResponse<FocusSessionStatisticsResponse>> {
+    const url = `${CONTEXT_PATH}/api/roadmap/focus-tracking/statistics`;
+    return axiosInstance.get(url);
+  },
+};

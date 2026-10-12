@@ -1,0 +1,251 @@
+// Status Take Quiz type and const
+export type StatusTakeQuiz = 'START' | 'CONTINUE' | 'EXHAUSTED';
+
+export const StatusTakeQuiz = {
+  START: 'START' as StatusTakeQuiz,
+  CONTINUE: 'CONTINUE' as StatusTakeQuiz,
+  EXHAUSTED: 'EXHAUSTED' as StatusTakeQuiz,
+} as const;
+
+// Difficulty type and const
+export type DifficultyQuiz = 'EASY' | 'MEDIUM' | 'HARD';
+
+export const DifficultyQuiz = {
+  EASY: 'EASY' as DifficultyQuiz,
+  MEDIUM: 'MEDIUM' as DifficultyQuiz,
+  HARD: 'HARD' as DifficultyQuiz,
+} as const;
+
+// Question Type type and const
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
+
+export const QuestionType = {
+  MULTIPLE_CHOICE: 'MULTIPLE_CHOICE' as QuestionType,
+  TRUE_FALSE: 'TRUE_FALSE' as QuestionType,
+} as const;
+
+// Quiz Attempt History Entry
+export interface QuizAttemptHistory {
+  attemptId: string;
+  score: number;
+  isPassed: boolean;
+  submittedAt: string;
+  durationTaken: number; // in minutes
+  status: 'completed' | 'in-progress' | 'abandoned';
+}
+
+// User-specific quiz context
+export interface QuizUserStatus {
+  hasAttempted: boolean;
+  attemptsCount: number;
+  attemptsLeft: number;
+  highestScore: number;
+  isPassed: boolean;
+  canAttempt: boolean;
+}
+
+// Quiz Types
+export interface Quiz {
+  id: string;
+  title: string;
+  description?: string;
+  teacherId: string;
+  teacherName?: string;
+  roadmapId?: string;
+  roadmapName?: string;
+  nodeId?: string;
+  difficulty?: DifficultyQuiz;
+  visible: boolean;
+  startDate?: string;
+  endDate?: string;
+  questionCount: number;
+  durationMinutes?: number;
+  passingScore?: number;
+  maxAttempts?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  // Quiz take status from API (START = new attempt, CONTINUE = resume in-progress attempt)
+  statusTakeQuiz?: StatusTakeQuiz;
+  // User-specific context
+  userStatus?: QuizUserStatus;
+  history?: QuizAttemptHistory[];
+}
+
+export interface QuizFormData {
+  title: string;
+  description?: string;
+  roadmapId?: string;
+  nodeId?: string;
+  visible?: boolean;
+  startDate?: string;
+  endDate?: string;
+  durationMinutes?: number;
+  maxAttempts?: number;
+}
+
+// Question Types
+export interface Question {
+  id: string;
+  quizId: string;
+  questionText: string;
+  questionType: QuestionType;
+  orderIndex: number;
+  codeSnippet?: string;
+  imageUrl?: string;
+  explanation?: string;
+  correctAnswer: string; // option text
+  points: number;
+  options: QuestionOption[];
+}
+
+// Question UI status type
+export type QuestionStatusUi = 'new' | 'modified' | 'unchanged';
+
+// Extended Question interface for UI rendering with status
+export interface QuestionUI extends Question {
+  statusUi: QuestionStatusUi;
+}
+
+export interface QuestionOption {
+  id: string;
+  optionText: string;
+  imageUrl?: string;
+  isCorrect: boolean;
+  orderIndex: number;
+}
+
+export interface QuestionFormData {
+  questionText: string;
+  questionType: QuestionType;
+  codeSnippet?: string;
+  imageUrl?: string;
+  explanation?: string;
+  correctAnswer: string;
+  points: number;
+  options: QuestionOptionFormData[];
+}
+export interface QuestionOptionFormData {
+  optionText: string;
+  imageUrl?: string;
+  isCorrect: boolean;
+  orderIndex: number;
+}
+
+// Quiz Result Types
+export interface QuizResult {
+  id: string;
+  studentId: string;
+  studentName?: string;
+  quizId: string;
+  quizTitle?: string;
+  score: number;
+  answers: QuizResultAnswer[];
+  completionTime: string;
+  attemptNumber: number;
+  isPassed: boolean;
+  createdAt?: string;
+}
+
+export interface QuizResultAnswer {
+  id: string;
+  resultId?: string;
+  questionId: string;
+  questionText?: string;
+  userAnswer: string;
+  isCorrect: boolean;
+  correctAnswer?: string;
+  points?: number;
+}
+
+export interface QuizResultFormData {
+  quizId: string;
+  answers: {
+    questionId: string;
+    userAnswer: string;
+  }[];
+}
+
+// API Response Types
+export interface QuizListResponse {
+  quizzes: Quiz[];
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+  totalElements: number;
+}
+
+export interface QuizResultListResponse {
+  results: QuizResult[];
+  total: number;
+}
+
+// Quiz Attempt Summary (for history list)
+export interface QuizAttemptSummaryEntry {
+  id: string;
+  quizId: string;
+  quizTitle?: string;
+  score: number;
+  completionTime?: string;
+  attemptNumber: number;
+  isPassed: boolean;
+  startedAt?: string;
+  submittedAt?: string;
+}
+
+// Quiz Attempt Types
+export type QuizAttemptMode = 'START' | 'CONTINUE';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+export interface GetQuizAttemptResponse {
+  mode: QuizAttemptMode;
+  QuizAttemptStatus?: QuizAttemptStatus;
+}
+export interface QuizAttemptStatus {
+  attemptId: string;
+  attemptNumber: number;
+  attemptStatus: AttemptStatus;
+
+  quiz: Quiz;
+  questions: QuestionAttempt[];
+  currentQuestionIndex: number;
+
+  answers?: Record<string, QuizAnswerPayload>; // questionId -> selected answer
+  flaggedQuestionIds: string[]; // questionIds
+
+  startTime: string;
+  timeRemaining: number; // in seconds
+}
+export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
+export interface QuestionAttempt {
+  id: string;
+  questionText: string;
+  questionType: QuestionType;
+  orderIndex: number;
+  codeSnippet?: string;
+  imageUrl?: string;
+  points: number;
+  options: QuestionOptionAttempt[];
+}
+export interface QuestionOptionAttempt {
+  id: string;
+  optionText: string;
+  imageUrl?: string;
+  orderIndex: number;
+}
+
+export interface QuizSubmission {
+  attemptId: string;
+  answers: QuizAnswerPayload[];
+}
+
+export interface QuizAnswerPayload {
+  questionId: string;
+
+  // Single / True-False
+  selectedOptionId?: string;
+
+  // Multiple choice
+  selectedOptionIds?: string[];
+
+  // Text
+  textAnswer?: string;
+}

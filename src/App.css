@@ -1,0 +1,16 @@
+:root {
+  --text-primary: #e8e8e8;
+  --purely-white: #ffffff;
+  --inside-card-bg: hsl(217, 10%, 25%);
+  --background-primary: #1b1f23;
+  --border-color: #032650;
+  --linear-one: #090b0c;
+  --linear-second: #070e14;
+  --linear-third: #032650;
+  --brand-gradient: linear-gradient(
+    269deg,
+    rgba(59, 130, 246, 0.25) 0%,
+    rgba(29, 78, 216, 0.25) 45%,
+    rgba(255, 250, 250, 1) 100%
+  );
+}

@@ -1,0 +1,318 @@
+import type { EdgeMarkerType } from '@xyflow/react';
+import type { CSSProperties } from 'react';
+import type { Resource } from '../Node';
+
+export type RoadmapResponse = {
+  id: string;
+  name: string;
+  description?: string;
+  nodes: NodeResponse[];
+  edges: EdgeResponse[];
+  scope: string;
+  category: RoadmapCategory | null;
+  ownerId: string;
+  permission?: string | null;
+  imageUrl?: string;
+  totalStar: number;
+  starred?: boolean;
+};
+
+export type CreateRoadmapRequest = {
+  name: string;
+  description: string;
+  roadmapCategoryId: string;
+  teacherIds: string[];
+  studentIds: string[];
+};
+
+export type EditRoadmapRequest = {
+  name: string;
+  description: string;
+  roadmapCategoryId: string;
+};
+
+export type NodeRequest = {
+  nodeId: string;
+  content?: string | undefined;
+  label: string | undefined;
+  trackingStatus?: string | undefined;
+  nodeType?: string;
+  resources?: Resource[];
+  style: {
+    position: {
+      x: number | undefined;
+      y: number | undefined;
+    };
+    measured: {
+      width: number | undefined;
+      height: number | undefined;
+    };
+    type: string | undefined;
+    decoration: CSSProperties | undefined;
+    zIndex?: number;
+    locked?: boolean;
+  };
+};
+export type EdgeRequest = {
+  edgeId: string;
+  source: string;
+  target: string;
+  style: {
+    sourceHandle: string | null | undefined;
+    targetHandle: string | null | undefined;
+    type: string | undefined;
+    animated: boolean | undefined;
+    decoration: CSSProperties | undefined;
+    markerEnd: EdgeMarkerType | undefined;
+    markerStart: EdgeMarkerType | undefined;
+    [key: string]: unknown;
+  };
+};
+export type NodeResponse = {
+  nodeId: string;
+  content?: string | undefined;
+  label: string | undefined;
+  trackingStatus?: string | undefined;
+  nodeType?: string;
+  resources?: Resource[];
+  style: {
+    position: {
+      x: number | undefined;
+      y: number | undefined;
+    };
+    measured: {
+      width: number | undefined;
+      height: number | undefined;
+    };
+    type: string | undefined;
+    decoration: CSSProperties | undefined;
+    zIndex?: number;
+    locked?: boolean;
+  };
+};
+
+export type EdgeResponse = {
+  edgeId: string;
+  source: string;
+  target: string;
+  style: {
+    sourceHandle: string | null | undefined;
+    targetHandle: string | null | undefined;
+    type: string | undefined;
+    animated: boolean | undefined;
+    decoration: CSSProperties | undefined;
+    markerEnd: EdgeMarkerType | undefined;
+    markerStart: EdgeMarkerType | undefined;
+    [key: string]: unknown;
+  };
+};
+
+export type RoadmapCategory = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+export type FileResponse = {
+  originalFileName: string;
+  url: string;
+};
+
+export type AddRoadmapResourceRequest = {
+  url: string;
+  title?: string;
+  type?: string;
+  fileId?: string;
+};
+
+export type RoadmapResourceResponse = {
+  id: string;
+  fileId?: string;
+  url: string;
+  title?: string;
+  type?: string;
+  addedAt?: string;
+  addedBy?: string;
+};
+
+export type UpdateRoadmapImageRequest = {
+  imageUrl: string;
+};
+
+export type UpdateRoadmapImageResponse = {
+  imageUrl: string;
+};
+
+export type RoadmapTrackingProgressResponse = {
+  roadmapId: string;
+  nodeTrackingStatus: NodeTrackingResponse[];
+};
+
+export const NodeTrackingEnum = {
+  PENDING: 'PENDING',
+  IN_PROGRESS: 'IN_PROGRESS',
+  DONE: 'DONE',
+  SKIP: 'SKIP',
+} as const;
+
+export type NodeTracking =
+  (typeof NodeTrackingEnum)[keyof typeof NodeTrackingEnum];
+
+export type NodeTrackingResponse = {
+  nodeId: string;
+  trackingStatus: NodeTracking;
+};
+export type NodeTrackingUpdate = {
+  nodeId: string;
+  status: NodeTracking;
+};
+
+export const AccessStatusRoadmapEnum = {
+  PUBLIC: 'PUBLIC',
+  GROUP: 'GROUP',
+} as const;
+
+export type AccessStatusRoadmap =
+  (typeof AccessStatusRoadmapEnum)[keyof typeof AccessStatusRoadmapEnum];
+
+export const AccessPermissionEnum = {
+  VIEW: 'VIEW',
+  EDIT: 'EDIT',
+} as const;
+
+export type AccessPermission =
+  (typeof AccessPermissionEnum)[keyof typeof AccessPermissionEnum];
+
+export type RoadmapAccessPermission = {
+  userId: string;
+  permission: AccessPermission;
+};
+
+export type RoadmapInfo = {
+  name: string;
+  description: string;
+  category: RoadmapCategory;
+};
+
+export type RoadmapInfoBrief = {
+  id: string;
+  name: string;
+};
+
+export type SaveGeneratedRoadmapResponse = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+export type RoadmapReactionResponse = {
+  id: string;
+  userId: string;
+  roadmapId: string;
+  content: string;
+  isDeleted: boolean;
+  actorProfile: {
+    userId: string;
+    displayName: string;
+    avatarUrl: string;
+  };
+  createdDate: string;
+  updatedDate: string;
+};
+
+// Roadmap Notes
+export type RoadmapNoteResponse = {
+  id: string;
+  roadmapId: string;
+  userId: string;
+  content: string;
+  createdDate: string;
+  updatedDate: string;
+};
+
+export type CreateRoadmapNoteRequest = {
+  content: string;
+};
+
+export type UpdateRoadmapNoteRequest = {
+  content: string;
+};
+
+export const RoleEnum = {
+  STUDENT: 'STUDENT',
+  TEACHER: 'TEACHER',
+} as const;
+
+export type Role = (typeof RoleEnum)[keyof typeof RoleEnum];
+
+export type AddTeacherRequest = {
+  userId: string;
+  permission?: AccessPermission;
+};
+
+export type AddStudentRequest = {
+  userId: string;
+  permission?: AccessPermission;
+};
+
+export type UpdateUserRoleRequest = {
+  role: Role;
+};
+
+export type RolePermissionResponse = {
+  userId: string;
+  permission: AccessPermission;
+  role: Role;
+};
+
+export type RemoveRoadmapPermissionResponse = {
+  userId: string;
+  removed: boolean;
+};
+
+export type ImportJobStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'PARTIAL';
+
+export type ImportError = {
+  rowIndex: number;
+  email: string;
+  errorMessage: string;
+};
+
+export type ImportJobResponse = {
+  jobId: string;
+  status: ImportJobStatus;
+  totalRows: number;
+  successCount: number;
+  failureCount: number;
+  errors: ImportError[];
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type RoadmapFocusTrackingResponse = {
+  id: string;
+  roadmapId: string;
+  userId: string;
+  claimTargetMinutes: number;
+  focusedMinutes: number;
+  claimReached: boolean;
+  trashSession: boolean;
+  createdDate: string;
+};
+
+export type CreateFocusSessionRequest = {
+  claimTargetMinutes: number;
+};
+
+export type UpdateFocusedMinutesRequest = {
+  focusedMinutes: number;
+};
+
+export type FocusSessionStatisticsResponse = {
+  totalSessions: number;
+  validSessions: number;
+  trashSessions: number;
+  reachedClaimSessions: number;
+  totalFocusedMinutes: number;
+  totalClaimTargetMinutes: number;
+};

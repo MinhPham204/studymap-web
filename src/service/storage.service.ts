@@ -1,0 +1,147 @@
+import type { ApiResponse } from '../types/dto/api-response.dto';
+import axiosInstance from './axios-instance';
+
+const CONTEXT_PATH = '/storage';
+
+const triggerBrowserDownload = (blob: Blob, fileName: string) => {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = objectUrl;
+  link.download = fileName;
+  link.style.display = 'none';
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(objectUrl);
+};
+
+export interface FileUploadResponse {
+  fileId: string;
+  name: string;
+  originalName: string;
+  contentType: string;
+  size: number;
+  md5Checksum: string;
+  downloadUrl: string;
+  createdAt: string | null;
+}
+
+export interface FileInfoResponse {
+  fileId: string;
+  name: string;
+  originalName: string;
+  contentType: string;
+  size: number;
+  md5Checksum: string;
+  downloadUrl: string;
+  createdAt: string | null;
+}
+
+export interface RoadmapStorageUsageSummary {
+  totalBytes: number;
+  totalFiles: number;
+  roadmapCount: number;
+}
+
+export interface RoadmapStorageUsageItem {
+  roadmapId: string;
+  totalBytes: number;
+  fileCount: number;
+  lastUploadedAt: string | null;
+  maxStorage?: number;
+  usedStorageFormatted?: string;
+  maxStorageFormatted?: string;
+  usedPercent?: number;
+}
+
+export const storageService = {
+  upload: (
+    file: File,
+    customName?: string,
+    roadmapId?: string,
+    roadmapAssetType?: string,
+  ): Promise<ApiResponse<FileUploadResponse>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (customName) {
+      formData.append('customName', customName);
+    }
+    if (roadmapId) {
+      formData.append('roadmapId', roadmapId);
+    }
+    if (roadmapAssetType) {
+      formData.append('roadmapAssetType', roadmapAssetType);
+    }
+
+    return axiosInstance.post(`${CONTEXT_PATH}/file/upload`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 0,
+    });
+  },
+
+  getFileInfo: (fileId: string): Promise<ApiResponse<FileInfoResponse>> => {
+    return axiosInstance.get(`${CONTEXT_PATH}/file/${fileId}`);
+  },
+
+  getMyFiles: (): Promise<ApiResponse<FileInfoResponse[]>> => {
+    return axiosInstance.get(`${CONTEXT_PATH}/file/my-files`);
+  },
+
+  deleteFile: (fileId: string): Promise<ApiResponse<string>> => {
+    return axiosInstance.delete(`${CONTEXT_PATH}/file/${fileId}`);
+  },
+
+  getDownloadUrl: (fileId: string): string => {
+    return `${CONTEXT_PATH}/file/${fileId}/download`;
+  },
+
+  downloadFromUrl: async (
+    downloadUrl: string,
+    fileName = 'download',
+  ): Promise<void> => {
+    const blob = (await axiosInstance.get(downloadUrl, {
+      responseType: 'blob',
+      headers: {
+        Accept: '*/*',
+      },
+      timeout: 0,
+    })) as Blob;
+
+    triggerBrowserDownload(blob, fileName);
+  },
+
+  downloadFile: async (
+    fileId: string,
+    fileName = 'download',
+  ): Promise<void> => {
+    await storageService.downloadFromUrl(
+      storageService.getDownloadUrl(fileId),
+      fileName,
+    );
+  },
+
+  getAccessUrl: (fileId: string): string => {
+    return `${CONTEXT_PATH}/file/${fileId}/access`;
+  },
+
+  getMyRoadmapStorageSummary: (): Promise<
+    ApiResponse<RoadmapStorageUsageSummary>
+  > => {
+    return axiosInstance.get(`${CONTEXT_PATH}/file/my-roadmap-storage/summary`);
+  },
+
+  getMyRoadmapStorageItems: (): Promise<
+    ApiResponse<RoadmapStorageUsageItem[]>
+  > => {
+    return axiosInstance.get(`${CONTEXT_PATH}/file/my-roadmap-storage/items`);
+  },
+
+  getFilesByRoadmap: (roadmapId: string): Promise<ApiResponse<FileInfoResponse[]>> => {
+    return axiosInstance.get(`${CONTEXT_PATH}/file/my-roadmap-storage/${roadmapId}/files`);
+  },
+};

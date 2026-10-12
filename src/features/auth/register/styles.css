@@ -1,0 +1,343 @@
+/* =========================================================
+   PHẦN 1: FIX LAYOUT & BACKGROUND CHO REACT
+   ========================================================= */
+
+/* Xóa bỏ .login-pf body bị sai trong React. Áp dụng background thẳng vào container ngoài cùng */
+.login-pf.login-pf-page {
+  /* Nếu bạn chưa có ảnh trong public/img/, nó sẽ hiển thị màu nền xám này */
+  background-color: #f0f0f0;
+  background-image: url("/images/keycloak-bg.png"); /* Đường dẫn trỏ ra thư mục public/img/ */
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-attachment: fixed;
+  background-size: cover;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Container của cái thẻ trắng chứa form */
+#kc-container-wrapper {
+  width: 100%;
+  max-width: 500px;
+  padding: 0 15px;
+}
+
+/* Box chứa form đăng ký */
+.card-pf {
+  margin: 0 auto;
+  box-shadow: var(--pf-global--BoxShadow--lg, 0 3px 6px rgba(0, 0, 0, 0.1));
+  padding: 20px 30px; /* Thêm padding cho đẹp */
+  background-color: #ffffff; /* Bắt buộc phải có nền trắng */
+  border-top: 4px solid var(--pf-global--primary-color--100, #0066cc);
+  border-radius: 3px;
+}
+
+/* Đảm bảo các input có khoảng cách */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: #363636;
+}
+
+/* =========================================================
+   PHẦN 2: CÁC STYLE GỐC CỦA KEYCLOAK ĐƯỢC GIỮ NGUYÊN
+   ========================================================= */
+
+textarea.pf-c-form-control {
+  height: auto;
+}
+
+.pf-c-alert__title {
+  font-size: var(--pf-global--FontSize--xs);
+}
+
+p.instruction {
+  margin: 5px 0;
+}
+
+.pf-c-button.pf-m-control {
+  border-color: rgba(230, 230, 230, 0.5);
+}
+.login-pf-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+#kc-page-title {
+  margin-top: 0px;
+  margin-bottom: 20px;
+  font-size: 24px;
+}
+
+#kc-locale ul {
+  background-color: var(--pf-global--BackgroundColor--100);
+  display: none;
+  top: 20px;
+  min-width: 100px;
+  padding: 0;
+}
+
+#kc-locale-dropdown {
+  display: inline-block;
+}
+
+#kc-locale-dropdown:hover ul {
+  display: block;
+}
+
+#kc-locale-dropdown a {
+  color: var(--pf-global--Color--200);
+  text-align: right;
+  font-size: var(--pf-global--FontSize--sm);
+}
+
+#kc-locale-dropdown button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--pf-global--Color--200);
+  text-align: right;
+  font-size: var(--pf-global--FontSize--sm);
+}
+
+button#kc-current-locale-link::after {
+  content: "\2c5";
+  margin-left: var(--pf-global--spacer--xs);
+}
+
+.login-pf a:hover {
+  color: #0099d3;
+}
+
+#kc-logo {
+  width: 100%;
+}
+
+div.kc-logo-text {
+  background-image: url("/img/keycloak-logo-text.png"); /* Đường dẫn trỏ ra thư mục public/img/ */
+  background-repeat: no-repeat;
+  background-position: center;
+  height: 63px;
+  width: 300px;
+  margin: 0 auto;
+}
+
+div.kc-logo-text span {
+  display: none;
+}
+
+#kc-header {
+  color: #000000;
+  overflow: visible;
+  white-space: nowrap;
+  margin-bottom: 20px;
+}
+
+#kc-header-wrapper {
+  font-size: 29px;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  line-height: 1.2em;
+  padding: 0 10px;
+  white-space: normal;
+}
+
+#kc-content {
+  width: 100%;
+}
+
+#kc-attempted-username {
+  font-size: 20px;
+  font-family: inherit;
+  font-weight: normal;
+  padding-right: 10px;
+}
+
+#kc-username {
+  text-align: center;
+  margin-bottom: -10px;
+}
+
+#kc-content-wrapper {
+  margin-top: 10px;
+}
+
+#kc-form-wrapper {
+  margin-top: 10px;
+}
+
+#kc-info {
+  margin: 20px -40px -30px;
+}
+
+#kc-info-wrapper {
+  font-size: 13px;
+  padding: 15px 35px;
+  background-color: #f0f0f0;
+}
+
+#kc-form-options span {
+  display: block;
+}
+
+#kc-form-options .checkbox {
+  margin-top: 0;
+  color: #72767b;
+}
+
+#kc-form-options p {
+  cursor: pointer;
+  color: var(--pf-global--primary-color--100, #0066cc);
+  margin-top: 15px;
+}
+#kc-form-options p:hover {
+  text-decoration: underline;
+}
+
+#kc-terms-text {
+  margin-bottom: 20px;
+}
+
+#kc-registration-terms-text {
+  max-height: 100px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 5px;
+}
+
+#kc-registration {
+  margin-bottom: 0;
+}
+
+.subtitle {
+  text-align: right;
+  margin-top: 30px;
+  color: #909090;
+}
+
+.required {
+  color: var(--pf-global--danger-color--200, #c9190b);
+}
+
+.kc-input-error-message {
+  font-size: 12px;
+  display: block;
+  margin-top: 5px;
+}
+
+/* Các khoảng cách form */
+#kc-form-buttons {
+  margin-top: 30px;
+}
+
+.no-bottom-margin {
+  margin-bottom: 0;
+}
+
+/* =========================================================
+   PHẦN 3: ĐIỀU CHỈNH TRÊN THIẾT BỊ DI ĐỘNG (MOBILE)
+   ========================================================= */
+
+@media (max-width: 767px) {
+  .login-pf.login-pf-page {
+    background-image: none;
+    background-color: white; /* Bỏ nền xanh trên mobile cho đỡ rối */
+    padding-top: 20px;
+    align-items: flex-start;
+  }
+
+  #kc-header {
+    padding-left: 15px;
+    padding-right: 15px;
+    float: none;
+    text-align: left;
+  }
+
+  #kc-header-wrapper {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 0;
+    color: #72767b;
+    letter-spacing: 0;
+  }
+
+  div.kc-logo-text {
+    margin: 0;
+    width: 150px;
+    height: 32px;
+    background-size: 100%;
+  }
+
+  .card-pf {
+    max-width: none;
+    margin: 0;
+    padding: 20px 15px;
+    border-top: 0;
+    box-shadow: none;
+  }
+}
+
+/* =========================================================
+   PHẦN BỔ SUNG: FIX GIAO DIỆN INPUT & BUTTON (BỊ MẤT CSS)
+   ========================================================= */
+
+/* Style chuẩn cho thẻ input, select giống Keycloak */
+.pf-c-form-control {
+  display: block;
+  width: 100%;
+  background-color: #ffffff;
+  color: #363636;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid #f0f0f0;
+  border-bottom: 1px solid #8a8d90; /* Đường kẻ dưới màu xám đặc trưng */
+  border-radius: 2px;
+  outline: none;
+  transition: all 0.2s ease-in-out;
+  box-sizing: border-box;
+}
+
+/* Hiệu ứng khi click vào ô input */
+.pf-c-form-control:focus {
+  border-bottom: 2px solid #0066cc; /* Viền dưới đổi màu xanh dương */
+  padding-bottom: 7px; /* Bù trừ 1px khi viền dày lên để text không bị nhảy */
+}
+
+/* Fix nút bấm màu xanh (Register/Login) */
+.pf-c-button.pf-m-primary {
+  display: inline-block;
+  width: 100%;
+  background-color: #0066cc; /* Màu xanh Keycloak */
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  border: none;
+  border-radius: 3px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+  margin-top: 10px;
+}
+
+/* Hiệu ứng rê chuột vào nút bấm */
+.pf-c-button.pf-m-primary:hover {
+  background-color: #004080;
+}
+
+/* Nếu bạn có dùng class này cho checkbox/radio thì thêm vào luôn */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #0066cc;
+  cursor: pointer;
+}

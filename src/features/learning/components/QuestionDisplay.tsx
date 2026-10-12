@@ -1,0 +1,158 @@
+import React from "react";
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaFlag,
+} from "react-icons/fa";
+import type {
+  QuestionAttempt,
+  QuestionOptionAttempt,
+} from "../../../types/dto/quiz";
+
+interface QuestionDisplayProps {
+  question: QuestionAttempt;
+  questionNumber: number;
+  totalQuestions: number;
+  selectedOptionId?: string;
+  isFlagged: boolean;
+  onSelectAnswer: (questionId: string, optionId: string) => void;
+  onToggleFlag: () => void;
+  onPrevious: () => void;
+  onNext: () => void;
+}
+
+const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
+
+const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
+  question,
+  questionNumber,
+  totalQuestions,
+  selectedOptionId,
+  isFlagged,
+  onSelectAnswer,
+  onToggleFlag,
+  onPrevious,
+  onNext,
+}) => {
+  const LETTER_COLORS = [
+    "bg-blue-100 text-blue-700 group-hover:bg-blue-200",
+    "bg-violet-100 text-violet-700 group-hover:bg-violet-200",
+    "bg-sky-100 text-sky-700 group-hover:bg-sky-200",
+    "bg-indigo-100 text-indigo-700 group-hover:bg-indigo-200",
+    "bg-cyan-100 text-cyan-700 group-hover:bg-cyan-200",
+    "bg-teal-100 text-teal-700 group-hover:bg-teal-200",
+  ];
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_4px_24px_rgba(59,130,246,0.08)]">
+      {/* Question header */}
+      <div className="border-b border-blue-100 bg-blue-50 px-6 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white shadow-sm">
+              {questionNumber}
+            </span>
+            <span className="text-sm text-slate-500">of {totalQuestions}</span>
+          </div>
+
+          <button
+            className={`flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-200 border ${
+              isFlagged
+                ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                : "border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-blue-600"
+            }`}
+            onClick={onToggleFlag}
+          >
+            <FaFlag className={`text-xs ${isFlagged ? "text-amber-500" : "text-slate-400"}`} />
+            {isFlagged ? "Flagged" : "Flag"}
+          </button>
+        </div>
+      </div>
+
+      {/* Question body */}
+      <div className="px-6 py-6 sm:px-8 sm:py-8 bg-white">
+        <p className="mb-6 text-base leading-7 text-slate-800 sm:text-lg font-medium">
+          {question.questionText}
+        </p>
+
+        {question.codeSnippet && (
+          <pre className="mb-6 overflow-x-auto rounded-xl border border-blue-100 bg-slate-900 px-4 py-4 text-sm text-slate-100">
+            <code>{question.codeSnippet}</code>
+          </pre>
+        )}
+
+        {question.imageUrl && (
+          <img
+            src={question.imageUrl}
+            alt="Question"
+            className="mb-6 max-w-full rounded-xl border border-blue-100 object-cover shadow-sm"
+          />
+        )}
+
+        <div className="space-y-3">
+          {question.options.map((option: QuestionOptionAttempt, index: number) => {
+            const label = OPTION_LABELS[index] ?? String(index + 1);
+            const isSelected = selectedOptionId === option.id;
+            const letterColor = LETTER_COLORS[index] ?? LETTER_COLORS[0];
+
+            return (
+              <button
+                key={option.id}
+                className={`group w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-300 ${
+                  isSelected
+                    ? "border-blue-400 bg-blue-50 shadow-sm"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50/50"
+                }`}
+                onClick={() => onSelectAnswer(question.id, option.id)}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-sm font-bold transition-colors ${
+                      isSelected
+                        ? "bg-blue-600 text-white"
+                        : letterColor
+                    }`}
+                  >
+                    {label}
+                  </span>
+                  <span className={`text-sm leading-6 ${isSelected ? "font-semibold text-blue-700" : "text-slate-700"}`}>
+                    {option.optionText}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Navigation footer */}
+      <div className="border-t border-blue-100 bg-white px-6 py-4 sm:px-8">
+        <div className="flex items-center justify-between">
+          <button
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-transparent px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-400 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={onPrevious}
+            disabled={questionNumber === 1}
+          >
+            <FaArrowLeft className="text-xs" />
+            Previous
+          </button>
+
+          <span className="text-xs text-slate-400">
+            {questionNumber} / {totalQuestions}
+          </span>
+
+          <button
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-blue-500 bg-transparent px-4 py-2 text-sm font-semibold text-blue-600 transition-all hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={onNext}
+            disabled={questionNumber === totalQuestions}
+          >
+            Next
+            <FaArrowRight className="text-xs" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default QuestionDisplay;

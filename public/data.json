@@ -1,0 +1,307 @@
+﻿{
+  "name": "HCMUTE - Object Oriented Software Engineering",
+  "description": "Step-by-step guide to learning Object-Oriented Software Engineering",
+  "nodes": [
+    {
+      "id": "node-1",
+      "label": "Understand the basics",
+      "content": "Build a strong foundation before modeling systems. Review software engineering goals, object-oriented thinking, abstraction, encapsulation, inheritance, and polymorphism. Focus on why OOSE exists: to align software structure with real-world domain behavior and improve maintainability.",
+      "resources": [
+        { "title": "Object-Oriented Analysis and Design - Wikipedia", "url": "https://en.wikipedia.org/wiki/Object-oriented_analysis_and_design" },
+        { "title": "IEEE SWEBOK Guide (Knowledge Areas)", "url": "https://www.computer.org/education/bodies-of-knowledge/software-engineering" },
+        { "title": "SOLID Principles Overview", "url": "https://en.wikipedia.org/wiki/SOLID" }
+      ],
+      "position": { "x": 80, "y": 40 }
+    },
+    {
+      "id": "node-2",
+      "label": "Waterfall Model",
+      "content": "Study Waterfall as a baseline lifecycle: requirements, design, implementation, testing, deployment, maintenance. Learn where it works well (stable, regulated projects) and where it struggles (frequent change). Use it as a comparison point for iterative and agile methods.",
+      "resources": [
+        { "title": "Waterfall Model - Overview", "url": "https://en.wikipedia.org/wiki/Waterfall_model" },
+        { "title": "Classic SDLC Phases", "url": "https://www.techtarget.com/searchsoftwarequality/definition/waterfall-model" },
+        { "title": "NIST Software Development Guidance", "url": "https://www.nist.gov/itl/ssd/software-quality-group" }
+      ],
+      "position": { "x": 80, "y": 160 }
+    },
+    {
+      "id": "node-3",
+      "label": "Spiral Model",
+      "content": "Understand the Spiral model as risk-driven development. Each loop includes objective setting, risk analysis, engineering, and evaluation. Practice identifying project risks early and choosing mitigation actions per iteration.",
+      "resources": [
+        { "title": "Spiral Model - Wikipedia", "url": "https://en.wikipedia.org/wiki/Spiral_model" },
+        { "title": "Barry Boehm Publications", "url": "https://csse.usc.edu/boehm/" },
+        { "title": "Risk Management Basics", "url": "https://www.pmi.org/learning/library/project-risk-management-overview-5959" }
+      ],
+      "position": { "x": 80, "y": 280 }
+    },
+    {
+      "id": "node-4",
+      "label": "Iterative, Incremental Frameworks",
+      "content": "Learn how iterative and incremental delivery shortens feedback loops. Distinguish iteration (refining) from increment (adding usable value). Apply this to OOSE by delivering small vertical slices with tested domain behavior.",
+      "resources": [
+        { "title": "Iterative and Incremental Development", "url": "https://en.wikipedia.org/wiki/Iterative_and_incremental_development" },
+        { "title": "Scrum Guide", "url": "https://scrumguides.org/" },
+        { "title": "Extreme Programming (XP)", "url": "https://www.agilealliance.org/glossary/xp/" }
+      ],
+      "position": { "x": 80, "y": 400 }
+    },
+    {
+      "id": "node-5",
+      "label": "Drawing Process",
+      "content": "Practice visual modeling workflow: identify actors, define use cases, draw domain concepts, map interactions, and refine class structure. Move from rough sketches to precise UML artifacts that support implementation decisions.",
+      "resources": [
+        { "title": "UML Diagram Types", "url": "https://www.uml-diagrams.org/uml-25-diagrams.html" },
+        { "title": "C4 Model for Software Architecture", "url": "https://c4model.com/" },
+        { "title": "PlantUML", "url": "https://plantuml.com/" }
+      ],
+      "position": { "x": 80, "y": 520 }
+    },
+    {
+      "id": "node-6",
+      "label": "Introduction",
+      "content": "Frame OOSE as a disciplined path from problem understanding to maintainable code. Clarify lifecycle artifacts, team roles, and quality goals. Emphasize traceability from requirement to design to test.",
+      "resources": [
+        { "title": "OOSE Fundamentals", "url": "https://www.geeksforgeeks.org/software-engineering/object-oriented-analysis-and-design/" },
+        { "title": "ISO/IEC/IEEE 12207 Overview", "url": "https://www.iso.org/standard/63712.html" },
+        { "title": "Software Engineering at Google (Book)", "url": "https://abseil.io/resources/swe-book" }
+      ],
+      "position": { "x": 80, "y": 640 }
+    },
+    {
+      "id": "node-7",
+      "label": "Components",
+      "content": "Break systems into components with explicit responsibilities and interfaces. Identify boundaries for UI, application services, domain, infrastructure, and integrations. Evaluate coupling, cohesion, and replaceability.",
+      "resources": [
+        { "title": "Component-Based Software Engineering", "url": "https://en.wikipedia.org/wiki/Component-based_software_engineering" },
+        { "title": "Clean Architecture", "url": "https://8thlight.com/blog/uncle-bob/2012/08/13/the-clean-architecture.html" },
+        { "title": "Hexagonal Architecture", "url": "https://alistair.cockburn.us/hexagonal-architecture/" }
+      ],
+      "position": { "x": 80, "y": 760 }
+    },
+    {
+      "id": "node-8",
+      "label": "Use Case Description",
+      "content": "Write complete use cases: trigger, preconditions, main flow, alternate flows, postconditions, and business rules. Keep language user-centric and testable. Every use case should map to acceptance criteria and system responsibilities.",
+      "resources": [
+        { "title": "Use Case - Wikipedia", "url": "https://en.wikipedia.org/wiki/Use_case" },
+        { "title": "Writing Effective Use Cases (Cockburn)", "url": "https://alistair.cockburn.us/books/writing-effective-use-cases/" },
+        { "title": "User Story vs Use Case", "url": "https://www.atlassian.com/agile/project-management/user-stories" }
+      ],
+      "position": { "x": 80, "y": 880 }
+    },
+    {
+      "id": "node-9",
+      "label": "Real Life Problem",
+      "content": "Model a concrete scenario (for example: university course registration). Capture constraints, exceptional cases, and stakeholder goals. Convert messy real-world statements into precise domain concepts, workflows, and invariants.",
+      "resources": [
+        { "title": "Domain-Driven Design Community", "url": "https://dddcommunity.org/" },
+        { "title": "Event Storming Primer", "url": "https://www.eventstorming.com/" },
+        { "title": "Problem Framing in Product Discovery", "url": "https://www.thoughtworks.com/insights/blog/product/problem-framing" }
+      ],
+      "position": { "x": 80, "y": 1000 }
+    },
+    {
+      "id": "node-10",
+      "label": "Pattern",
+      "content": "Introduce design patterns as reusable solutions to recurring design problems. Focus on intent, trade-offs, and misuse signs rather than memorizing templates. Practice selecting patterns only when they reduce complexity.",
+      "resources": [
+        { "title": "Design Patterns - Wikipedia", "url": "https://en.wikipedia.org/wiki/Software_design_pattern" },
+        { "title": "Refactoring Guru Pattern Catalog", "url": "https://refactoring.guru/design-patterns/catalog" },
+        { "title": "Gang of Four Book Summary", "url": "https://sourcemaking.com/design_patterns" }
+      ],
+      "position": { "x": 80, "y": 1120 }
+    },
+    {
+      "id": "node-11",
+      "label": "GRASP Pattern",
+      "content": "Study GRASP principles (Information Expert, Creator, Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected Variations). Apply GRASP to assign responsibilities before writing classes.",
+      "resources": [
+        { "title": "GRASP (Object-Oriented Design)", "url": "https://en.wikipedia.org/wiki/GRASP_(object-oriented_design)" },
+        { "title": "Responsibility Assignment Guide", "url": "https://www.cs.sjsu.edu/~pearce/modules/patterns/enterprise/grasp.htm" },
+        { "title": "Low Coupling High Cohesion Explained", "url": "https://www.baeldung.com/cs/high-cohesion-low-coupling" }
+      ],
+      "position": { "x": 80, "y": 1240 }
+    },
+    {
+      "id": "node-12",
+      "label": "Some Experience",
+      "content": "Reflect on implementation experience: what design held up, what changed, and why. Track technical debt, refactoring opportunities, and defects linked to weak modeling. Build a continuous improvement checklist for future projects.",
+      "resources": [
+        { "title": "Retrospectives in Agile", "url": "https://www.atlassian.com/team-playbook/plays/retrospective" },
+        { "title": "Technical Debt Quadrant", "url": "https://martinfowler.com/bliki/TechnicalDebtQuadrant.html" },
+        { "title": "Postmortem Culture", "url": "https://sre.google/sre-book/postmortem-culture/" }
+      ],
+      "position": { "x": 80, "y": 1360 }
+    },
+    {
+      "id": "node-13",
+      "label": "SRS Introduction",
+      "content": "Learn the Software Requirements Specification (SRS) purpose and structure: scope, functional requirements, non-functional requirements, interfaces, constraints, assumptions, and acceptance criteria. Good SRS reduces ambiguity and rework.",
+      "resources": [
+        { "title": "Software Requirements Specification", "url": "https://en.wikipedia.org/wiki/Software_requirements_specification" },
+        { "title": "IEEE 29148 Requirements Standard", "url": "https://www.iso.org/standard/72089.html" },
+        { "title": "SRS Template (SEBoK)", "url": "https://www.sebokwiki.org/wiki/Requirements_Representation" }
+      ],
+      "position": { "x": 80, "y": 1480 }
+    },
+    {
+      "id": "node-14",
+      "label": "Overview Description",
+      "content": "Create a high-level product overview: business context, users, goals, system boundary, and key capabilities. This section aligns stakeholders before diving into detailed requirements and architecture.",
+      "resources": [
+        { "title": "System Context Diagram", "url": "https://c4model.com/#SystemContextDiagram" },
+        { "title": "Product Vision Board", "url": "https://www.romanpichler.com/tools/product-vision-board/" },
+        { "title": "Stakeholder Analysis Basics", "url": "https://www.mindtools.com/a09v5ne/stakeholder-analysis" }
+      ],
+      "position": { "x": 80, "y": 1600 }
+    },
+    {
+      "id": "node-15",
+      "label": "Requirements Engineering",
+      "content": "Practice the full requirements engineering cycle: elicitation, analysis, specification, validation, and change management. Use interviews, workshops, prototypes, and observation to discover real needs and constraints.",
+      "resources": [
+        { "title": "Requirements Engineering - Wikipedia", "url": "https://en.wikipedia.org/wiki/Requirements_engineering" },
+        { "title": "BABOK Guide Overview", "url": "https://www.iiba.org/standards-and-resources/babok/" },
+        { "title": "EARS Requirement Syntax", "url": "https://alistairmavin.com/ears/" }
+      ],
+      "position": { "x": 80, "y": 1720 }
+    },
+    {
+      "id": "node-16",
+      "label": "Modeling Requirements",
+      "content": "Translate textual requirements into models: use case diagrams, domain models, state machines, sequence diagrams, and activity flows. Validate each model against business rules and acceptance scenarios.",
+      "resources": [
+        { "title": "UML Use Case Diagram", "url": "https://www.uml-diagrams.org/use-case-diagrams.html" },
+        { "title": "UML Class Diagram", "url": "https://www.uml-diagrams.org/class-diagrams-overview.html" },
+        { "title": "UML Sequence Diagram", "url": "https://www.uml-diagrams.org/sequence-diagrams.html" }
+      ],
+      "position": { "x": 80, "y": 1840 }
+    },
+    {
+      "id": "node-17",
+      "label": "Properties",
+      "content": "Capture quality attributes and system properties such as performance, reliability, availability, security, usability, and scalability. Define measurable scenarios so these properties can be tested, not only discussed.",
+      "resources": [
+        { "title": "Quality Attribute Workshop (QAW)", "url": "https://resources.sei.cmu.edu/library/asset-view.cfm?assetid=508099" },
+        { "title": "ISO/IEC 25010 Quality Model", "url": "https://iso25000.com/index.php/en/iso-25000-standards/iso-25010" },
+        { "title": "Architecture Tradeoff Analysis", "url": "https://resources.sei.cmu.edu/library/asset-view.cfm?assetid=513889" }
+      ],
+      "position": { "x": 80, "y": 1960 }
+    },
+    {
+      "id": "node-18",
+      "label": "Architectural Design Decisions",
+      "content": "Document architecture choices with rationale, alternatives, consequences, and constraints. Use Architecture Decision Records (ADRs) to track why decisions were made and when they should be revisited.",
+      "resources": [
+        { "title": "Architecture Decision Records", "url": "https://adr.github.io/" },
+        { "title": "Documenting Architecture Decisions", "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" },
+        { "title": "ThoughtWorks Technology Radar", "url": "https://www.thoughtworks.com/radar" }
+      ],
+      "position": { "x": 80, "y": 2080 }
+    },
+    {
+      "id": "node-19",
+      "label": "Architectural Views",
+      "content": "Present architecture from multiple viewpoints: logical, development, process, physical, and scenarios. Different stakeholders need different views to assess fit, risk, and feasibility.",
+      "resources": [
+        { "title": "4+1 View Model", "url": "https://en.wikipedia.org/wiki/4%2B1_architectural_view_model" },
+        { "title": "C4 Model Levels", "url": "https://c4model.com/diagrams" },
+        { "title": "arc42 Documentation Template", "url": "https://arc42.org/" }
+      ],
+      "position": { "x": 80, "y": 2200 }
+    },
+    {
+      "id": "node-20",
+      "label": "Architectural Patterns",
+      "content": "Compare architectural patterns such as layered, hexagonal, event-driven, microservices, and monolith-first modular designs. Select patterns based on domain complexity, team maturity, and operational requirements.",
+      "resources": [
+        { "title": "Architectural Pattern - Wikipedia", "url": "https://en.wikipedia.org/wiki/Architectural_pattern" },
+        { "title": "Microservices Guide", "url": "https://martinfowler.com/microservices/" },
+        { "title": "Monolith First", "url": "https://martinfowler.com/bliki/MonolithFirst.html" }
+      ],
+      "position": { "x": 80, "y": 2320 }
+    },
+    {
+      "id": "node-21",
+      "label": "Application Architectures",
+      "content": "Explore architecture styles for web, mobile, enterprise, and distributed systems. Learn how domain boundaries, API contracts, and data ownership shape application architecture in real projects.",
+      "resources": [
+        { "title": "REST API Design Best Practices", "url": "https://restfulapi.net/" },
+        { "title": "gRPC Concepts", "url": "https://grpc.io/docs/what-is-grpc/introduction/" },
+        { "title": "Cloud Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" }
+      ],
+      "position": { "x": 80, "y": 2440 }
+    },
+    {
+      "id": "node-22",
+      "label": "SOLID Principles",
+      "content": "Apply SOLID to class and module design. Use Single Responsibility to reduce change impact, Open-Closed for extension safety, Liskov for substitutability, Interface Segregation for focused contracts, and Dependency Inversion for testable boundaries.",
+      "resources": [
+        { "title": "SOLID in Practice", "url": "https://www.baeldung.com/solid-principles" },
+        { "title": "Clean Code Notes", "url": "https://gist.github.com/wojteklu/73c6914cc446146b8b533c0988cf8d29" },
+        { "title": "Refactoring Catalog", "url": "https://refactoring.com/catalog/" }
+      ],
+      "position": { "x": 80, "y": 2560 }
+    },
+    {
+      "id": "node-23",
+      "label": "DRY Principle",
+      "content": "Use DRY to eliminate knowledge duplication, not just repeated lines. Centralize business rules, validation logic, and cross-cutting behavior responsibly. Balance DRY with readability and avoid over-abstraction.",
+      "resources": [
+        { "title": "DRY Principle - Wikipedia", "url": "https://en.wikipedia.org/wiki/Don%27t_repeat_yourself" },
+        { "title": "AHA Programming", "url": "https://kentcdodds.com/blog/aha-programming" },
+        { "title": "Refactoring to Remove Duplication", "url": "https://refactoring.guru/smells/duplicate-code" }
+      ],
+      "position": { "x": 80, "y": 2680 }
+    },
+    {
+      "id": "node-24",
+      "label": "Agile Software Development",
+      "content": "Understand agile values, iterative delivery, team collaboration, and customer feedback cycles. Connect agile practices (planning, review, retrospective, CI/CD, TDD) with OOSE artifacts so design evolves with evidence.",
+      "resources": [
+        { "title": "Agile Manifesto", "url": "https://agilemanifesto.org/" },
+        { "title": "Continuous Integration", "url": "https://martinfowler.com/articles/continuousIntegration.html" },
+        { "title": "Test-Driven Development", "url": "https://martinfowler.com/bliki/TestDrivenDevelopment.html" }
+      ],
+      "position": { "x": 80, "y": 2800 }
+    },
+    {
+      "id": "node-25",
+      "label": "System Architecture - Large and Complex",
+      "content": "Conclude with large-scale architecture concerns: bounded contexts, distributed transactions, observability, resilience, security, and governance. Learn how to decompose systems responsibly and operate them with measurable reliability.",
+      "resources": [
+        { "title": "Domain-Driven Design Reference", "url": "https://domainlanguage.com/ddd/reference/" },
+        { "title": "Microservices Patterns", "url": "https://microservices.io/" },
+        { "title": "Google SRE Book", "url": "https://sre.google/sre-book/table-of-contents/" }
+      ],
+      "position": { "x": 80, "y": 2920 }
+    }
+  ],
+  "edges": [
+    { "source": "node-1", "target": "node-2" },
+    { "source": "node-2", "target": "node-3" },
+    { "source": "node-3", "target": "node-4" },
+    { "source": "node-4", "target": "node-5" },
+    { "source": "node-5", "target": "node-6" },
+    { "source": "node-6", "target": "node-7" },
+    { "source": "node-7", "target": "node-8" },
+    { "source": "node-8", "target": "node-9" },
+    { "source": "node-9", "target": "node-10" },
+    { "source": "node-10", "target": "node-11" },
+    { "source": "node-11", "target": "node-12" },
+    { "source": "node-12", "target": "node-13" },
+    { "source": "node-13", "target": "node-14" },
+    { "source": "node-14", "target": "node-15" },
+    { "source": "node-15", "target": "node-16" },
+    { "source": "node-16", "target": "node-17" },
+    { "source": "node-17", "target": "node-18" },
+    { "source": "node-18", "target": "node-19" },
+    { "source": "node-19", "target": "node-20" },
+    { "source": "node-20", "target": "node-21" },
+    { "source": "node-21", "target": "node-22" },
+    { "source": "node-22", "target": "node-23" },
+    { "source": "node-23", "target": "node-24" },
+    { "source": "node-24", "target": "node-25" }
+  ]
+}

@@ -1,0 +1,307 @@
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { LoadingState } from "../components/Spinner/Spinner";
+import { USER_ROLES } from "../constants/app-config";
+import { QuizAttemptProvider } from "../features/learning/context/QuizAttemptProvider";
+import ProtectedRoute from "./ProtectedRoute";
+
+const Account = lazy(() => import("../features/auth/account"));
+const Register = lazy(() => import("../features/auth/register/Register"));
+const AboutUs = lazy(() => import("../pages/AboutUs"));
+const AIPreviewRoadmapPage = lazy(() => import("../pages/AIPreviewRoadmapPage"));
+const Billing = lazy(() => import("../pages/Billing"));
+const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
+const PaymentCancel = lazy(() => import("../pages/PaymentCancel"));
+const CommunityPage = lazy(() => import("../pages/CommunityPage"));
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const EditorRoadmapPage = lazy(() => import("../pages/EditorRoadmapPage"));
+const EditorGuidePage = lazy(() => import("../pages/EditorGuidePage"));
+const Forbidden = lazy(() => import("../pages/errors/Forbidden"));
+const HomePage = lazy(() => import("../pages/HomePage"));
+const Layout = lazy(() => import("../pages/Layout"));
+const QuizAttemptPage = lazy(() => import("../pages/QuizAttemptPage"));
+const QuizQuestionsPage = lazy(() => import("../pages/QuizQuestionsPage"));
+const QuizAnalyticsPage = lazy(() => import("../pages/QuizAnalyticsPage"));
+const QuizResultPage = lazy(() => import("../pages/QuizResultPage"));
+const ViewRoadmapPage = lazy(() => import("../pages/ViewRoadmapPage"));
+const AssignmentSubmissionPage = lazy(
+  () => import("../pages/assignment/AssignmentSubmissionPage"),
+);
+const AssignmentSubmissionsPage = lazy(
+  () => import("../pages/assignment/AssignmentSubmissionsPage"),
+);
+const StudentAssignmentsWorkspacePage = lazy(
+  () => import("../pages/assignment/StudentAssignmentsWorkspacePage"),
+);
+const TeacherAssignmentsWorkspacePage = lazy(
+  () => import("../pages/assignment/TeacherAssignmentsWorkspacePage"),
+);
+const GenerateRoadmapPage = lazy(() => import("../pages/roadmap/GenerateRoadmapPage"));
+const GenerationProgressPage = lazy(() => import("../pages/roadmap/GenerationProgressPage"));
+const GenerationHistoryPage = lazy(() => import("../pages/roadmap/GenerationHistoryPage"));
+const TeacherFlashcardsPage = lazy(() => import("../pages/flashcard/TeacherFlashcardsPage"));
+const StudentFlashcardsPage = lazy(() => import("../pages/flashcard/StudentFlashcardsPage"));
+const FlashcardStudyPage = lazy(() => import("../pages/flashcard/FlashcardStudyPage"));
+const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossaryPage"));
+
+function AppRoute() {
+  return (
+    <div>
+      <Suspense
+        fallback={
+          <LoadingState
+            fullScreen
+            size="md"
+            label="Loading page..."
+            description="Preparing the next view."
+          />
+        }
+      >
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<HomePage />}></Route>
+          <Route path="/about" element={<AboutUs />} />
+          <Route
+            path="/guide"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <EditorGuidePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community/:id" element={<ViewRoadmapPage />} />
+          <Route
+            path="/billing"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <Billing />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/billing/success"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <PaymentSuccess />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/billing/cancel"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <PaymentCancel />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute
+                requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}
+              >
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/storage"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <Account sectionOverride="storage" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/subscription"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <Account sectionOverride="subscription" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/ai-generations"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <Account sectionOverride="ai-generations" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/:section"
+            element={
+              <ProtectedRoute
+                requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}
+              >
+                <Account />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="/forbidden" element={<Forbidden />} />
+        </Route>
+
+        <Route
+          path="/roadmap/:id"
+          element={
+            <ProtectedRoute
+              requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}
+            >
+              <ViewRoadmapPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/:roadmapId/assignments/:assignmentId/submit"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}>
+              <AssignmentSubmissionPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/:roadmapId/assignments/:assignmentId/submissions"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <AssignmentSubmissionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/edt/:id"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <EditorRoadmapPage />
+            </ProtectedRoute>
+          }
+        ></Route>
+        <Route
+          path="/assignments/student"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}>
+              <StudentAssignmentsWorkspacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assignments/teacher"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <TeacherAssignmentsWorkspacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/flashcards/teacher"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <TeacherFlashcardsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/flashcards/student"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}>
+              <StudentFlashcardsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/flashcards/study/:sessionId"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}>
+              <FlashcardStudyPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/roadmap/ai-prev/:id"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <AIPreviewRoadmapPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/generate"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <GenerateRoadmapPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/generation/:jobId"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <GenerationProgressPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/generation/history"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <GenerationHistoryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmap/:roadmapId/glossary"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}>
+              <RoadmapGlossaryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quizzes/:quizId/questions"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <QuizQuestionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quizzes/:quizId/attempt"
+          element={
+            <ProtectedRoute
+              requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}
+            >
+              <QuizAttemptProvider>
+                <QuizAttemptPage />
+              </QuizAttemptProvider>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quizzes/:quizId/results/:resultId"
+          element={
+            <ProtectedRoute
+              requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}
+            >
+              <QuizResultPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quizzes/:quizId/analytics"
+          element={
+            <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+              <QuizAnalyticsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/invite" element={<Register />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      </Suspense>
+    </div>
+  );
+}
+
+export default AppRoute;

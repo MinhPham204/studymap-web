@@ -1,0 +1,6 @@
+﻿Front,Back,Hint
+Cấu trúc dữ liệu mảng (Array) là gì?,"Một tập hợp các phần tử có cùng kiểu dữ liệu, được lưu trữ liên tiếp nhau trong bộ nhớ.",Truy cập phần tử qua chỉ số (index).
+Ngăn xếp (Stack) hoạt động theo nguyên lý nào?,"LIFO (Last In, First Out) - Vào sau, ra trước.",Ví dụ như chồng đĩa.
+Hàng đợi (Queue) hoạt động theo nguyên lý nào?,"FIFO (First In, First Out) - Vào trước, ra trước.",Ví dụ như xếp hàng mua vé.
+Đệ quy (Recursion) trong lập trình là gì?,Một kỹ thuật mà trong đó một hàm tự gọi lại chính nó để giải quyết một bài toán nhỏ hơn.,Cần có điều kiện dừng (base case) để tránh lặp vô hạn.
+Ký pháp Big O dùng để làm gì?,Mô tả hiệu năng hoặc độ phức tạp (thời gian/bộ nhớ) của một thuật toán khi kích thước đầu vào tăng lên.,Tập trung vào tốc độ tăng trưởng của hàm.

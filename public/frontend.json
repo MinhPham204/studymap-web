@@ -1,0 +1,3755 @@
+{
+  "name": "Frontend Developer",
+  "description": "Step by step guide to becoming a modern frontend developer in 2026",
+  "nodes": [
+    {
+      "id": "VlNNwIEDWqQXtqkHWJYzC",
+      "label": "Internet",
+      "content": "The Internet is a global network of interconnected computers using TCP/IP protocols, connecting billions of devices worldwide. Revolutionized communication, commerce, education, and entertainment. Enables web browsing, streaming, and diverse applications while presenting privacy and security challenges.",
+      "resources": [
+        {
+          "title": "Introduction to Internet",
+          "url": "https://roadmap.sh/guides/what-is-internet"
+        },
+        {
+          "title": "The Internet",
+          "url": "https://en.wikipedia.org/wiki/Internet"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "id": "yCnn-NfSxIybUQ2iTuUGq",
+      "label": "How does the internet work?",
+      "content": "# How Does The Internet Work\n\nThe internet is a global network connecting computers and devices for information sharing. Enables browsing, email, streaming, and communication through interconnected systems. Acts as worldwide infrastructure facilitating access to online resources and services.",
+      "resources": [
+        {
+          "title": "Introduction to Internet",
+          "url": "https://roadmap.sh/guides/what-is-internet"
+        },
+        {
+          "title": "How does the Internet Work?",
+          "url": "https://cs.fyi/guide/how-does-internet-work"
+        },
+        {
+          "title": "How Does the Internet Work? MDN Docs",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn/Common_questions/How_does_the_Internet_work"
+        },
+        {
+          "title": "How the Internet Works in 5 Minutes",
+          "url": "https://www.youtube.com/watch?v=7_LPdttKXPc"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 40
+      }
+    },
+    {
+      "id": "R12sArWVpbIs_PHxBqVaR",
+      "label": "What is HTTP?",
+      "content": "HTTP (Hypertext Transfer Protocol) enables browser-server communication through requests and responses. Stateless protocol using methods like GET and POST. HTTPS provides encrypted security. Newer versions (HTTP/2, HTTP/3) offer improved performance. Fundamental for web development understanding.",
+      "resources": [
+        {
+          "title": "Everything you need to know about HTTP",
+          "url": "https://cs.fyi/guide/http-in-depth"
+        },
+        {
+          "title": "What is HTTP?",
+          "url": "https://www.cloudflare.com/en-gb/learning/ddos/glossary/hypertext-transfer-protocol-http/"
+        },
+        {
+          "title": "How HTTPS Works",
+          "url": "https://howhttps.works"
+        },
+        {
+          "title": "HTTP/3 Is Now a Standard: Why Use It and How to Get Started",
+          "url": "https://thenewstack.io/http-3-is-now-a-standard-why-use-it-and-how-to-get-started/"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 136
+      }
+    },
+    {
+      "id": "ZhSuu2VArnzPDp6dPQQSC",
+      "label": "What is Domain Name?",
+      "content": "# Domain Name\n\nDomain names are human-friendly web addresses (e.g., [google.com](http://google.com)) substituting numerical IP addresses. Comprise second-level (\"google\") and top-level (\".com\") domains. Registered through registrars, essential for branding and online presence. DNS translates names to IP addresses for accessibility.",
+      "resources": [
+        {
+          "title": "What is a Domain Name?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn/Common_questions/What_is_a_domain_name"
+        },
+        {
+          "title": "What is a Domain Name? | Domain name vs. URL",
+          "url": "https://www.cloudflare.com/en-gb/learning/dns/glossary/what-is-a-domain-name/"
+        },
+        {
+          "title": "What is a Domain Name?",
+          "url": "https://www.youtube.com/watch?v=lMHzpBwPuG8"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 232
+      }
+    },
+    {
+      "id": "aqMaEY8gkKMikiqleV5EP",
+      "label": "What is hosting?",
+      "content": "# Hosting\n\nWeb hosting stores website files on servers, making sites accessible online. Types include shared (multiple sites per server) and dedicated (exclusive server) hosting. Providers offer additional services like email, domains, and security certificates. Critical for website performance and accessibility.",
+      "resources": [
+        {
+          "title": "What is Web Hosting?",
+          "url": "https://www.namecheap.com/hosting/what-is-web-hosting-definition/"
+        },
+        {
+          "title": "Different Types of Web Hosting Explained",
+          "url": "https://www.youtube.com/watch?v=AXVZYzw8geg"
+        },
+        {
+          "title": "Where to Host a Fullstack Project on a Budget",
+          "url": "https://www.youtube.com/watch?v=Kx_1NYYJS7Q"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 328
+      }
+    },
+    {
+      "id": "hkxw9jPGYphmjhTjw8766",
+      "label": "DNS and how it works?",
+      "content": "# DNS\n\nDNS (Domain Name System) translates human-readable domain names into IP addresses through a global, decentralized server network. Enables easy internet navigation by converting names like [www.example.com](http://www.example.com) to numeric addresses browsers can connect to.",
+      "resources": [
+        {
+          "title": "What is DNS?",
+          "url": "https://www.cloudflare.com/en-gb/learning/dns/what-is-dns/"
+        },
+        {
+          "title": "Mess with DNS - DNS Playground",
+          "url": "https://messwithdns.net/"
+        },
+        {
+          "title": "How DNS works (comic)",
+          "url": "https://howdns.works/"
+        },
+        {
+          "title": "DNS and How does it Work?",
+          "url": "https://www.youtube.com/watch?v=Wj0od2ag5sk"
+        },
+        {
+          "title": "Explore top posts about DNS",
+          "url": "https://app.daily.dev/tags/dns?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 424
+      }
+    },
+    {
+      "id": "P82WFaTPgQEPNp5IIuZ1Y",
+      "label": "Browsers and how they work?",
+      "content": "# Browsers\n\nWeb browsers request and display websites by interpreting HTML, CSS, and JavaScript. Use rendering engines (Blink, Gecko) for display and JavaScript engines (V8) for code execution. Handle security, bookmarks, history, and user interactions for web navigation.",
+      "resources": [
+        {
+          "title": "How Browsers Work",
+          "url": "https://www.ramotion.com/blog/what-is-web-browser/"
+        },
+        {
+          "title": "Populating the Page: How Browsers Work",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/How_browsers_work"
+        },
+        {
+          "title": "How Do Web Browsers Work?",
+          "url": "https://www.youtube.com/watch?v=5rLFYtXHo9s"
+        },
+        {
+          "title": "Explore top posts about Browsers",
+          "url": "https://app.daily.dev/tags/browsers?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 520
+      }
+    },
+    {
+      "id": "yWG2VUkaF5IJVVut6AiSy",
+      "label": "HTML",
+      "content": "HTML (Hypertext Markup Language) is the standard for creating web pages, structuring content with elements and attributes. Browsers interpret HTML tags to render pages. HTML5, the current standard, adds semantic elements, multimedia support, and form controls. It works with CSS for styling and JavaScript for interactivity, forming web development's foundation.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated HTML Roadmap",
+          "url": "https://roadmap.sh/html"
+        },
+        {
+          "title": "Responsive Web Design Certification - Co-Learn HTML & CSS with guided projects",
+          "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/"
+        },
+        {
+          "title": "HTML Full Course for Beginners",
+          "url": "https://youtu.be/mJgBOIoGihA"
+        },
+        {
+          "title": "HTML Full Course - Build a Website Tutorial",
+          "url": "https://www.youtube.com/watch?v=pQN-pnXPaVg"
+        },
+        {
+          "title": "Explore top posts about HTML",
+          "url": "https://app.daily.dev/tags/html?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 720
+      }
+    },
+    {
+      "id": "ZhJhf1M2OphYbEmduFq-9",
+      "label": "CSS",
+      "content": "CSS (Cascading Style Sheets) styles HTML documents, controlling layout, colors, and fonts. Separates design from content using selectors to target elements. Features responsive design with media queries, cascade rules, inheritance, and specificity. Modern CSS includes Flexbox, Grid, animations, and transitions.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated CSS Roadmap",
+          "url": "https://roadmap.sh/css"
+        },
+        {
+          "title": "Responsive Web Design Certification - Co-Learn HTML & CSS with guided projects",
+          "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/"
+        },
+        {
+          "title": "Web.dev by Google — Learn CSS",
+          "url": "https://web.dev/learn/css/"
+        },
+        {
+          "title": "CSS Complete Course",
+          "url": "https://youtu.be/n4R2E7O-Ngo"
+        },
+        {
+          "title": "HTML & CSS Full Course - Beginner to Pro",
+          "url": "https://www.youtube.com/watch?v=G3e-cpL7ofc"
+        },
+        {
+          "title": "Explore top posts about CSS",
+          "url": "https://app.daily.dev/tags/css?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 816
+      }
+    },
+    {
+      "id": "ODcfFEorkfJNupoQygM53",
+      "label": "JavaScript",
+      "content": "JavaScript is a versatile programming language that makes websites interactive. Runs in browsers, servers (Node.js), and desktop applications. Features dynamic typing, event-driven programming, and constant evolution. Essential for modern web development across frontend and backend.",
+      "resources": [
+        {
+          "title": "Visit Dedicated JavaScript Roadmap",
+          "url": "https://roadmap.sh/javascript"
+        },
+        {
+          "title": "The Modern JavaScript Tutorial",
+          "url": "https://javascript.info/"
+        },
+        {
+          "title": "Build 30 Javascript projects in 30 days",
+          "url": "https://javascript30.com/"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 912
+      }
+    },
+    {
+      "id": "MXnFhZlNB1zTsBFDyni9H",
+      "label": "VCS Hosting",
+      "content": "# Repo Hosting Services\n\nRepository hosting services (GitHub, GitLab, Bitbucket) provide platforms for storing, managing, and collaborating on software projects using Git version control. Facilitate teamwork, code sharing, project tracking, and distributed software development workflows.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Git & GitHub Roadmap",
+          "url": "https://roadmap.sh/git-github"
+        },
+        {
+          "title": "GitHub Website",
+          "url": "https://github.com"
+        },
+        {
+          "title": "GitLab Website",
+          "url": "https://about.gitlab.com"
+        },
+        {
+          "title": "Codeberg Website",
+          "url": "https://codeberg.org/"
+        },
+        {
+          "title": "BitBucket Website",
+          "url": "https://bitbucket.com"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 1208
+      }
+    },
+    {
+      "id": "NIY7c4TQEEHx0hATu-k5C",
+      "label": "Version Control",
+      "content": "# Version Control Systems\n\nVersion Control Systems (VCS) like Git track code changes and enable developer collaboration through modification history. Features include branching, merging, reverting, remote repositories, pull requests, and code reviews. Essential for modern software development productivity, quality, and teamwork.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Git & GitHub Roadmap",
+          "url": "https://roadmap.sh/git-github"
+        },
+        {
+          "title": "Git Documentation",
+          "url": "https://git-scm.com/docs"
+        },
+        {
+          "title": "Learn Git by Atlassian",
+          "url": "https://www.atlassian.com/git"
+        },
+        {
+          "title": "What is a Version Control System and why you should always use it",
+          "url": "https://www.youtube.com/watch?v=IeXhYROClZk"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 1112
+      }
+    },
+    {
+      "id": "R_I4SGYqLk5zze5I1zS_E",
+      "label": "Git",
+      "content": "Git is a distributed version control system tracking code changes and enabling collaborative development. Features branching, merging, and complete project history. Allows offline work with local repositories. Fast, flexible, and the most popular VCS for software projects.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Git & GitHub Roadmap",
+          "url": "https://roadmap.sh/git-github"
+        },
+        {
+          "title": "Git Cheat Sheet",
+          "url": "https://cs.fyi/guide/git-cheatsheet"
+        },
+        {
+          "title": "Tutorial: Git for Absolutely Everyone",
+          "url": "https://thenewstack.io/tutorial-git-for-absolutely-everyone/"
+        },
+        {
+          "title": "Git & GitHub Crash Course For Beginners",
+          "url": "https://www.youtube.com/watch?v=SWYqp7iY_Tc"
+        },
+        {
+          "title": "Explore top posts about Git",
+          "url": "https://app.daily.dev/tags/git?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 1112
+      }
+    },
+    {
+      "id": "IqvS1V-98cxko3e9sBQgP",
+      "label": "Package Managers",
+      "content": "Package managers automate software package installation, updates, and dependency management. Examples include npm (JavaScript), pip (Python), and yarn. Enable code sharing, reuse, and consistent project setups. Essential for modern development workflows and team collaboration.",
+      "resources": [
+        {
+          "title": "PNPM: The Faster, More Performant NPM",
+          "url": "https://pnpm.io/"
+        },
+        {
+          "title": "Yarn - Getting Started",
+          "url": "https://yarnpkg.com/en/docs/getting-started"
+        },
+        {
+          "title": "An Absolute Beginners Guide to Using npm",
+          "url": "https://nodesource.com/blog/an-absolute-beginners-guide-to-using-npm/"
+        },
+        {
+          "title": "NPM Crash Course",
+          "url": "https://www.youtube.com/watch?v=jHDhaSSKmB0"
+        },
+        {
+          "title": "Yarn Crash Course",
+          "url": "https://www.youtube.com/watch?v=g9_6KmiBISk"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 1504
+      }
+    },
+    {
+      "id": "qmTVMJDsEhNIkiwE_UTYu",
+      "label": "GitHub",
+      "content": "GitHub is the leading Git repository hosting platform for open-source and private projects. Owned by Microsoft since 2018, it's essential for modern software development, project showcasing, and open-source contributions. Central hub for developer collaboration and code sharing.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Git & GitHub Roadmap",
+          "url": "https://roadmap.sh/git-github"
+        },
+        {
+          "title": "GitHub: Quickstart",
+          "url": "https://docs.github.com/en/get-started/quickstart/hello-world"
+        },
+        {
+          "title": "Learn GitHub by doing",
+          "url": "https://skills.github.com/"
+        },
+        {
+          "title": "What is GitHub?",
+          "url": "https://www.youtube.com/watch?v=w3jLJU7DT5E"
+        },
+        {
+          "title": "Explore top posts about GitHub",
+          "url": "https://app.daily.dev/tags/github?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 1208
+      }
+    },
+    {
+      "id": "zIoSJMX3cuzCgDYHjgbEh",
+      "label": "GitLab",
+      "content": "GitLab is a comprehensive DevOps platform offering integrated development tools including Git hosting, CI/CD, issue tracking, and deployment. Available as cloud service or self-hosted solution. Popular with enterprises seeking unified development workflows and built-in automation capabilities.",
+      "resources": [
+        {
+          "title": "GitLab Website",
+          "url": "https://gitlab.com/"
+        },
+        {
+          "title": "GitLab Documentation",
+          "url": "https://docs.gitlab.com/"
+        },
+        {
+          "title": "Development: Connect git to GitLab for Small Projects",
+          "url": "https://thenewstack.io/development-connect-git-to-gitlab-for-small-projects/"
+        },
+        {
+          "title": "Explore top posts about GitLab",
+          "url": "https://app.daily.dev/tags/gitlab?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 1304
+      }
+    },
+    {
+      "id": "yrq3nOwFREzl-9EKnpU-e",
+      "label": "yarn",
+      "content": "# Yarn\n\nYarn is Facebook's JavaScript package manager offering fast, reliable, secure alternative to npm. Features lockfile consistency, parallel installations, offline mode, and checksum verification. Yarn Berry with Plug'n'Play improves performance for large projects.",
+      "resources": [
+        {
+          "title": "Yarn - Getting Started",
+          "url": "https://yarnpkg.com/en/docs/getting-started"
+        },
+        {
+          "title": "Yarn Crash Course",
+          "url": "https://www.youtube.com/watch?v=g9_6KmiBISk"
+        },
+        {
+          "title": "Explore top posts about Yarn",
+          "url": "https://app.daily.dev/tags/yarn?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 1696
+      }
+    },
+    {
+      "id": "SLxA5qJFp_28TRzr1BjxZ",
+      "label": "pnpm",
+      "content": "pnpm (performant npm) is a fast, disk-efficient JavaScript package manager using global storage with symlinks. Saves disk space, ensures strict package.json compliance, supports monorepos, and provides better security through dependency isolation. Growing popularity for speed and efficiency.",
+      "resources": [
+        {
+          "title": "PNPM Website",
+          "url": "https://pnpm.io"
+        },
+        {
+          "title": "Meet PNPM: The Faster, More Performant NPM",
+          "url": "https://blog.bitsrc.io/pnpm-javascript-package-manager-4b5abd59dc9"
+        },
+        {
+          "title": "Get started with pnpm",
+          "url": "https://www.youtube.com/watch?v=MvbReZDSKHI"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 1600
+      }
+    },
+    {
+      "id": "ib_FHinhrw8VuSet-xMF7",
+      "label": "npm",
+      "content": "npm (Node Package Manager) is the primary JavaScript package manager for finding, sharing, and managing code dependencies. Uses package.json to track project requirements and enables consistent builds across environments. Remains the most popular choice despite alternatives like Yarn and pnpm.",
+      "resources": [
+        {
+          "title": "NPM Website",
+          "url": "https://www.npmjs.com/"
+        },
+        {
+          "title": "NPM Documentation",
+          "url": "https://docs.npmjs.com/"
+        },
+        {
+          "title": "How to NPM",
+          "url": "https://github.com/workshopper/how-to-npm"
+        },
+        {
+          "title": "Modern JavaScript for Dinosaurs",
+          "url": "https://peterxjang.com/blog/modern-javascript-explained-for-dinosaurs.html"
+        },
+        {
+          "title": "NPM Tutorial for Beginners",
+          "url": "https://www.youtube.com/watch?v=2V1UUhBJ62Y"
+        },
+        {
+          "title": "Explore top posts about NPM",
+          "url": "https://app.daily.dev/tags/npm?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 1504
+      }
+    },
+    {
+      "id": "eXezX7CVNyC1RuyU_I4yP",
+      "label": "Learn a Framework",
+      "content": "# Pick a Framework\n\nWeb frameworks are development toolkits providing libraries, structure, rules, and tools for building applications. Different frameworks offer varying features based on project needs. Popular examples include React, Angular, and Vue, each with unique strengths and capabilities.",
+      "resources": [
+        {
+          "title": "15 Crazy New JS Framework Features You Don't Know Yet",
+          "url": "https://www.youtube.com/watch?v=466U-2D86bc"
+        },
+        {
+          "title": "Which JS Framework is Best?",
+          "url": "https://www.youtube.com/watch?v=cuHDQhDhvPE"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 1992
+      }
+    },
+    {
+      "id": "-bHFIiXnoUQSov64WI9yo",
+      "label": "Angular",
+      "content": "Angular is Google's TypeScript framework for building single-page applications (SPAs). Features reusable components, two-way data binding, dependency injection, and robust template system. Includes testing tools, routing, and state management. Ideal for large, complex enterprise applications.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Angular Roadmap",
+          "url": "https://roadmap.sh/angular"
+        },
+        {
+          "title": "Getting started with Angular",
+          "url": "https://angular.dev/tutorials/learn-angular"
+        },
+        {
+          "title": "Angular for Beginners Course",
+          "url": "https://www.youtube.com/watch?v=3qBXWUpoPHo"
+        },
+        {
+          "title": "Explore top posts about Angular",
+          "url": "https://app.daily.dev/tags/angular?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2088
+      }
+    },
+    {
+      "id": "ERAdwL1G9M1bnx-fOm5ZA",
+      "label": "Vue.js",
+      "content": "Vue.js is a JavaScript framework for building website interfaces. It's easy to start with and can be added to projects bit by bit. Vue uses templates and a virtual DOM (a lightweight copy of the real page) to show things on screen efficiently. It has a system of reusable components, making code organized. While Vue mainly handles what users see, it works well with other tools for things like managing data or page navigation. It's known for being easy to learn, flexible, and fast, making it popular for all kinds of projects.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Vue Roadmap",
+          "url": "https://roadmap.sh/vue"
+        },
+        {
+          "title": "Vue.js Website",
+          "url": "https://vuejs.org/"
+        },
+        {
+          "title": "Vue.js Course for Beginners",
+          "url": "https://www.youtube.com/watch?v=VeNfHj6MhgA"
+        },
+        {
+          "title": "Explore top posts about Vue.js",
+          "url": "https://app.daily.dev/tags/vuejs?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 1992
+      }
+    },
+    {
+      "id": "tG5v3O4lNIFc2uCnacPak",
+      "label": "React",
+      "content": "React is a JavaScript tool from Facebook for building UIs, especially for single-page apps. It lets you create reusable UI parts that update when data changes. React uses a virtual DOM for speed and has a one-way data flow. This component style makes code neat and reusable. React also works with tools like Redux for data management and React Native for mobile apps. It's popular because it's clear, fast, and has a big community.",
+      "resources": [
+        {
+          "title": "Visit Dedicated React Roadmap",
+          "url": "https://roadmap.sh/react"
+        },
+        {
+          "title": "Full Stack React Developer Course",
+          "url": "https://www.youtube.com/watch?v=Bvwq_S0n2pk"
+        },
+        {
+          "title": "React Website",
+          "url": "https://react.dev"
+        },
+        {
+          "title": "Explore top posts about React",
+          "url": "https://app.daily.dev/tags/react?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 1896
+      }
+    },
+    {
+      "id": "ZR-qZ2Lcbu3FtqaMd3wM4",
+      "label": "Svelte",
+      "content": "Svelte is a JavaScript tool for building UIs. Unlike others, Svelte does its main work during build time, not in the browser. It turns your code into small, fast, plain JavaScript. Svelte uses components and has a simple syntax, so you write less code. It includes features for managing data, styling, and animations. Because Svelte doesn't use a virtual DOM, pages load and update quickly. It's liked for its simplicity and speed.",
+      "resources": [
+        {
+          "title": "Svelte Course Playlist for beginners",
+          "url": "https://www.youtube.com/playlist?list=PL4cUxeGkcC9hlbrVO_2QFVqVPhlZmz7tO"
+        },
+        {
+          "title": "Svelte Website",
+          "url": "https://svelte.dev/"
+        },
+        {
+          "title": "Svelte and the Future of Frontend Development",
+          "url": "https://thenewstack.io/svelte-and-the-future-of-front-end-development/"
+        },
+        {
+          "title": "Explore top posts about Svelte",
+          "url": "https://app.daily.dev/tags/svelte?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2184
+      }
+    },
+    {
+      "id": "DxOSKnqAjZOPP-dq_U7oP",
+      "label": "Solid JS",
+      "content": "# SolidJS\n\nSolidJS is a JavaScript tool for building website interfaces that is known for being very fast and efficient. It updates only the parts of the page that change, which makes it perform well. SolidJS doesn't use a virtual DOM; instead, it directly changes the real DOM. Its syntax is like React, so many developers find it familiar. It supports JSX, has built-in ways to manage data, and is small in size. SolidJS is getting popular for its speed, simplicity, and smart way of handling updates.",
+      "resources": [
+        {
+          "title": "SolidJS Website",
+          "url": "https://www.solidjs.com/"
+        },
+        {
+          "title": "SolidJS Tutorial",
+          "url": "https://www.solidjs.com/tutorial/introduction_basics"
+        },
+        {
+          "title": "SolidJS in 100 Seconds",
+          "url": "https://www.youtube.com/watch?v=hw3Bx5vxKl0"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2280
+      }
+    },
+    {
+      "id": "XDTD8el6OwuQ55wC-X4iV",
+      "label": "CSS Frameworks",
+      "content": "# Modern CSS\n\nModern CSS creates responsive designs using media queries, flexible typography, CSS-in-JS, and frameworks like Tailwind. Features CSS Logical Properties for internationalization and CSS Houdini for custom styling. Goals: performance, maintainability, and accessible designs across all devices.",
+      "resources": [
+        {
+          "title": "Modern CSS: A Comprehensive Guide",
+          "url": "https://moderncss.dev/"
+        },
+        {
+          "title": "CSS-Tricks: Modern CSS",
+          "url": "https://css-tricks.com/modern-css/"
+        },
+        {
+          "title": "Explore top posts about CSS",
+          "url": "https://app.daily.dev/tags/css?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 1992
+      }
+    },
+    {
+      "id": "eghnfG4p7i-EDWfp3CQXC",
+      "label": "Tailwind",
+      "content": "# Tailwind CSS\n\nTailwind CSS is a utility-first CSS framework providing small, composable classes for rapid custom design development. Features mobile-first approach, automatic unused style removal (purging), and flexible customization. Enables quick responsive design prototyping without writing custom CSS.",
+      "resources": [
+        {
+          "title": "Tailwind CSS Full Course for Beginners",
+          "url": "https://www.youtube.com/watch?v=lCxcTsOHrjo"
+        },
+        {
+          "title": "Tailwind Website",
+          "url": "https://tailwindcss.com"
+        },
+        {
+          "title": "Online Playground",
+          "url": "https://play.tailwindcss.com"
+        },
+        {
+          "title": "Should You Use Tailwind CSS?",
+          "url": "https://www.youtube.com/watch?v=hdGsFpZ0J2E"
+        },
+        {
+          "title": "Official Screencasts",
+          "url": "https://www.youtube.com/c/TailwindLabs/videos"
+        },
+        {
+          "title": "Explore top posts about CSS",
+          "url": "https://app.daily.dev/tags/css?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2088
+      }
+    },
+    {
+      "id": "9VcGfDBBD8YcKatj4VcH1",
+      "label": "Linters & Formatters",
+      "content": "# Linters formatters\n\nLinters and formatters improve code quality by finding errors, bugs, and style issues (linters) and automatically fixing formatting like indentation and spacing (formatters). Ensure consistency, readability, and early error detection. Examples: ESLint, Prettier.",
+      "resources": [
+        {
+          "title": "What Is a Linter?",
+          "url": "https://www.testim.io/blog/what-is-a-linter-heres-a-definition-and-quick-start-guide/"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 3640
+      }
+    },
+    {
+      "id": "hkSc_1x09m7-7BO7WzlDT",
+      "label": "Module Bundlers",
+      "content": "Module bundlers combine multiple JavaScript files into optimized bundles for browsers. Handle dependencies, code transformation, and splitting for performance. Examples: Webpack, Rollup, Parcel. Enable modern JavaScript features, improve load times, and streamline development workflows.",
+      "resources": [
+        {
+          "title": "Rollup Bundler",
+          "url": "https://rollupjs.org/"
+        },
+        {
+          "title": "Webpack Website",
+          "url": "https://webpack.js.org/"
+        },
+        {
+          "title": "The Complete JavaScript Module Bundlers Guide",
+          "url": "https://snipcart.com/blog/javascript-module-bundler"
+        },
+        {
+          "title": "Module Bundlers Explained",
+          "url": "https://www.youtube.com/watch?v=5IG4UmULyoA"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3640
+      }
+    },
+    {
+      "id": "NS-hwaWa5ebSmNNRoxFDp",
+      "label": "Parcel",
+      "content": "Parcel is a zero-configuration web app bundler handling JavaScript, CSS, HTML automatically. Features dependency resolution, code transformation, optimization, live reloading, code splitting, and tree-shaking by default. Known for simplicity and speed, ideal for rapid prototyping.",
+      "resources": [
+        {
+          "title": "Parcel Website",
+          "url": "https://parceljs.org/plugin-system/bundler/"
+        },
+        {
+          "title": "How to Build a Web App with Parcel.js",
+          "url": "https://www.youtube.com/watch?v=R02ehdTzi3I"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 4216
+      }
+    },
+    {
+      "id": "sCjErk7rfWAUvhl8Kfm3n",
+      "label": "Rollup",
+      "content": "Rollup is a JavaScript bundler creating efficient bundles from ES modules. Excels at tree-shaking to remove unused code and supports multiple output formats. Produces smaller bundles than alternatives, ideal for libraries and modern JavaScript projects requiring optimization.",
+      "resources": [
+        {
+          "title": "Rollup Website and Docs",
+          "url": "https://rollupjs.org/"
+        },
+        {
+          "title": "How to Set Up JavaScript Bundling Using Rollup",
+          "url": "https://www.youtube.com/watch?v=ICYLOZuFMz8"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 4120
+      }
+    },
+    {
+      "id": "4W7UXfdKIUsm1bUrjdTVT",
+      "label": "esbuild",
+      "content": "esbuild is an extremely fast JavaScript bundler and minifier written in Go. Handles modern JavaScript, TypeScript, and JSX with near-instant bundling. Simple API with excellent performance for development and as foundation for other tools. Trades some advanced features for speed.",
+      "resources": [
+        {
+          "title": "Let's Learn esbuild! (with Sunil Pai) — Learn With Jason",
+          "url": "https://www.youtube.com/watch?v=KLdF1yu_bmI"
+        },
+        {
+          "title": "Esbuild Website",
+          "url": "https://esbuild.github.io/"
+        },
+        {
+          "title": "What Is ESBuild?",
+          "url": "https://www.youtube.com/watch?v=ZY8Vu8cbWF0"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3928
+      }
+    },
+    {
+      "id": "0Awx3zEI5_gYEIrD7IVX6",
+      "label": "Vite",
+      "content": "Vite is a modern build tool using native ES modules for instant server starts and fast Hot Module Replacement. Supports Vue, React, Svelte with Rollup for production builds. Features CSS pre-processors and TypeScript integration. Enhances developer experience with faster development cycles.",
+      "resources": [
+        {
+          "title": "Vite - The Build Tool for the Web",
+          "url": "https://vite.dev"
+        },
+        {
+          "title": "Vite Documentation",
+          "url": "https://vite.dev/guide/"
+        },
+        {
+          "title": "Vite Crash Course",
+          "url": "https://youtu.be/LQQ3CR2JTX8"
+        },
+        {
+          "title": "Vite Tutorial Video",
+          "url": "https://www.youtube.com/watch?v=VAeRhmpcWEQ"
+        },
+        {
+          "title": "Explore top posts about Vite",
+          "url": "https://app.daily.dev/tags/vite?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3736
+      }
+    },
+    {
+      "id": "zbkpu_gvQ4mgCiZKzS1xv",
+      "label": "Prettier",
+      "content": "Prettier automatically formats code for consistency across JavaScript, TypeScript, CSS, and other languages. Enforces opinionated style rules, eliminating style debates and saving time. Integrates with editors and pre-commit hooks. Popular for maintaining uniform code appearance across teams.",
+      "resources": [
+        {
+          "title": "Prettier Website",
+          "url": "https://prettier.io"
+        },
+        {
+          "title": "Why Prettier",
+          "url": "https://prettier.io/docs/en/why-prettier.html"
+        },
+        {
+          "title": "How to set up Prettier",
+          "url": "https://www.youtube.com/watch?v=DqfQ4DPnRqI"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 3832
+      }
+    },
+    {
+      "id": "NFjsI712_qP0IOmjuqXar",
+      "label": "ESLint",
+      "content": "ESLint is a JavaScript linter checking code for problems, maintaining consistent style, and finding errors. Highly configurable with custom or preset rules. Supports modern JavaScript, JSX, TypeScript. Integrates with editors and build tools, offers automatic fixing for team consistency.",
+      "resources": [
+        {
+          "title": "ESLint Website",
+          "url": "https://eslint.org/"
+        },
+        {
+          "title": "What is ESLint and How to Use ESLint to Detect and Fix Code for JavaScript Projects",
+          "url": "https://2coffee.dev/en/articles/what-is-eslint-and-how-to-use-eslint-to-detect-fix-code-for-javascript-projects"
+        },
+        {
+          "title": "ESLint Quickstart - find errors automatically",
+          "url": "https://www.youtube.com/watch?v=qhuFviJn-es"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 3928
+      }
+    },
+    {
+      "id": "igg4_hb3XE3vuvY8ufV-4",
+      "label": "Testing",
+      "content": "# Testing your apps\n\nTesting verifies software functionality and quality through unit, integration, functional, UI/UX, performance, security, accessibility, and compatibility testing. Modern approaches use automated tools, CI/CD pipelines, TDD, and BDD methodologies. Early bug detection improves application reliability.",
+      "resources": [
+        {
+          "title": "The Different Types of Software Tests",
+          "url": "https://www.atlassian.com/continuous-delivery/software-testing/types-of-software-testing"
+        },
+        {
+          "title": "How to Test Web Applications - dotJS 2024",
+          "url": "https://www.youtube.com/watch?v=l3qjQpYBR8c"
+        },
+        {
+          "title": "Explore top posts about Testing",
+          "url": "https://app.daily.dev/tags/testing?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4608
+      }
+    },
+    {
+      "id": "hVQ89f6G0LXEgHIOKHDYq",
+      "label": "Vitest",
+      "content": "Vitest is a fast JavaScript/TypeScript testing framework optimized for Vite with Jest-compatible API. Features live test updates, snapshot testing, mocking, code coverage, parallel execution, and watch mode. Designed for Vite projects but works with any JavaScript project.",
+      "resources": [
+        {
+          "title": "Vitest - Next Generation Testing Framework",
+          "url": "https://vitest.dev/"
+        },
+        {
+          "title": "Vitest Documentation",
+          "url": "https://vitest.dev/guide/"
+        },
+        {
+          "title": "Vitest Simplified",
+          "url": "https://www.youtube.com/watch?v=snCLQmINqCU"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4704
+      }
+    },
+    {
+      "id": "g5itUjgRXd9vs9ujHezFl",
+      "label": "Jest",
+      "content": "Jest is Facebook's JavaScript testing framework for unit testing with auto mocking, code coverage, and snapshot testing. Works with React, Angular, Vue. Features parallel test execution, watch mode, and built-in assertion library. Top choice for JavaScript developers.",
+      "resources": [
+        {
+          "title": "Jest Website",
+          "url": "https://jestjs.io/"
+        },
+        {
+          "title": "JavaScript Testing With Jest",
+          "url": "https://youtu.be/IPiUDhwnZxA?si=2_lE2bDo2fRuo2CU"
+        },
+        {
+          "title": "Explore top posts about Jest",
+          "url": "https://app.daily.dev/tags/jest?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4992
+      }
+    },
+    {
+      "id": "jramLk8FGuaEH4YpHIyZT",
+      "label": "Playwright",
+      "content": "Playwright is Microsoft's cross-browser automation testing framework supporting Chromium, Firefox, WebKit across platforms. Works with JavaScript, TypeScript, Python, .NET. Features auto-waiting, network control, mobile simulation. Excellent for modern web app testing with debugging tools.",
+      "resources": [
+        {
+          "title": "Playwright Website",
+          "url": "https://playwright.dev/"
+        },
+        {
+          "title": "Playwright, a Time-Saving End-to-End Testing Framework",
+          "url": "https://thenewstack.io/playwright-a-time-saving-end-to-end-testing-framework/"
+        },
+        {
+          "title": "Get started with end-to-end testing: Playwright",
+          "url": "https://www.youtube.com/playlist?list=PLQ6Buerc008ed-F9OksF7ek37wR3y916p"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4800
+      }
+    },
+    {
+      "id": "DaynCz5RR26gjT6N6gTDL",
+      "label": "Cypress",
+      "content": "Cypress is a JavaScript end-to-end testing framework running tests directly in browsers. Built on Mocha with excellent asynchronous testing support. Features time-travel debugging, automatic waiting, and real-time reloading. Supports BDD/TDD approaches for comprehensive web application testing.",
+      "resources": [
+        {
+          "title": "Cypress Website",
+          "url": "https://www.cypress.io/"
+        },
+        {
+          "title": "Cypress Documentation",
+          "url": "https://docs.cypress.io/"
+        },
+        {
+          "title": "Cypress End-to-End Testing",
+          "url": "https://www.youtube.com/watch?v=BQqzfHQkREo"
+        },
+        {
+          "title": "Explore top posts about Cypress",
+          "url": "https://app.daily.dev/tags/cypress?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4896
+      }
+    },
+    {
+      "id": "U5mD5FmVx7VWeKxDpQxB5",
+      "label": "Auth Strategies",
+      "content": "# Authentication Strategies\n\nAuthentication strategies verify a user's identity to grant access. Common methods include Basic Auth (username/password), Session-based (server remembers login), Token-based (like JWT, a secure digital key), OAuth (for third-party access like \"Login with Google\"), and SSO (Single Sign-On, one login for many apps). Knowing these helps choose the right security for your app.",
+      "resources": [
+        {
+          "title": "Basic Authentication",
+          "url": "https://roadmap.sh/guides/basic-authentication"
+        },
+        {
+          "title": "Session Based Authentication",
+          "url": "https://roadmap.sh/guides/session-based-authentication-visually-explained"
+        },
+        {
+          "title": "Token Based Authentication",
+          "url": "https://roadmap.sh/guides/token-authentication"
+        },
+        {
+          "title": "JWT Authentication",
+          "url": "https://roadmap.sh/guides/jwt-authentication"
+        },
+        {
+          "title": "OAuth",
+          "url": "https://roadmap.sh/guides/oauth"
+        },
+        {
+          "title": "SSO - Single Sign On",
+          "url": "https://roadmap.sh/guides/sso"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 4416
+      }
+    },
+    {
+      "id": "RDWbG3Iui6IPgp0shvXtg",
+      "label": "Web Security",
+      "content": "# Web Security Knowledge\n\nWeb security protects websites from cyber threats through HTTPS/TLS, XSS/SQL injection/CSRF prevention, CSP, secure authentication, input validation, and regular updates. Involves understanding OWASP Top Ten vulnerabilities, access controls, secure coding practices, and threat awareness for comprehensive protection.",
+      "resources": [
+        {
+          "title": "OWASP Website",
+          "url": "https://owasp.org/"
+        },
+        {
+          "title": "OWASP Cheatsheets",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/AJAX_Security_Cheat_Sheet.html"
+        },
+        {
+          "title": "Content Security Policy (CSP)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP"
+        },
+        {
+          "title": "OWASP ZAP Step-by-Step Tutorial",
+          "url": "https://www.youtube.com/playlist?list=PLH8n_ayg-60J9i3nsLybper-DR3zJw6Z5"
+        },
+        {
+          "title": "Explore top posts about Security",
+          "url": "https://app.daily.dev/tags/security?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 4416
+      }
+    },
+    {
+      "id": "AfH2zCbqzw0Nisg1yyISS",
+      "label": "CORS",
+      "content": "CORS (Cross-Origin Resource Sharing) controls web page access to resources from different domains through HTTP headers. Servers specify allowed origins while browsers send preflight requests for permission. Prevents unauthorized access while enabling legitimate cross-origin requests for modern multi-domain applications.",
+      "resources": [
+        {
+          "title": "Cross-Origin Resource Sharing (CORS)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+        },
+        {
+          "title": "Understanding CORS",
+          "url": "https://rbika.com/blog/understanding-cors"
+        },
+        {
+          "title": "CORS in 6 minutes",
+          "url": "https://www.youtube.com/watch?v=PNtFSVU-YTI"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 4608
+      }
+    },
+    {
+      "id": "uum7vOhOUR38vLuGZy8Oa",
+      "label": "HTTPS",
+      "content": "HTTPS (Hypertext Transfer Protocol Secure) is HTTP's encrypted version, securing data transmission between browsers and websites. Essential for protecting sensitive information like banking and email. Ensures privacy and security through data encryption for online communications.",
+      "resources": [
+        {
+          "title": "What is HTTPS?",
+          "url": "https://www.cloudflare.com/en-gb/learning/ssl/what-is-https/"
+        },
+        {
+          "title": "Why HTTPS Matters",
+          "url": "https://developers.google.com/web/fundamentals/security/encrypt-in-transit/why-https"
+        },
+        {
+          "title": "Enabling HTTPS on Your Servers",
+          "url": "https://web.dev/enable-https/"
+        },
+        {
+          "title": "How HTTPS works (comic)",
+          "url": "https://howhttps.works/"
+        },
+        {
+          "title": "SSL, TLS, HTTP, HTTPS Explained",
+          "url": "https://www.youtube.com/watch?v=hExRDVZHhig"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 4704
+      }
+    },
+    {
+      "id": "rmcm0CZbtNVC9LZ14-H6h",
+      "label": "CSP",
+      "content": "# Content Security Policy\n\nContent Security Policy (CSP) prevents XSS and clickjacking attacks by specifying trusted content sources through HTTP headers. Website creators define safe sources for scripts, styles, images, and other resources. Limits malicious code execution and provides violation reporting for security monitoring.",
+      "resources": [
+        {
+          "title": "MDN Content Security Policy (CSP)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP"
+        },
+        {
+          "title": "Web.dev - Content Security Policy (CSP)",
+          "url": "https://web.dev/csp/"
+        },
+        {
+          "title": "Explore top posts about Security",
+          "url": "https://app.daily.dev/tags/security?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 4800
+      }
+    },
+    {
+      "id": "JanR7I_lNnUCXhCMGLdn-",
+      "label": "OWASP Risks",
+      "content": "# OWASP Security Risks\n\nOWASP (Open Web Application Security Project) identifies top web application security risks including injection attacks, broken authentication, data exposure, and vulnerable dependencies. Provides guidance on secure coding practices, regular security testing, and comprehensive protection strategies for web applications.",
+      "resources": [
+        {
+          "title": "OWASP Website",
+          "url": "https://owasp.org/"
+        },
+        {
+          "title": "OWASP Cheatsheets",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/AJAX_Security_Cheat_Sheet.html"
+        },
+        {
+          "title": "OWASP Web Application Security Testing Checklist",
+          "url": "https://github.com/0xRadi/OWASP-Web-Checklist"
+        },
+        {
+          "title": "OWASP Top 10: A Guide to the Worst Software Vulnerabilities",
+          "url": "https://thenewstack.io/owasp-top-10-a-guide-to-the-worst-software-vulnerabilities/"
+        },
+        {
+          "title": "Explore top posts about Security",
+          "url": "https://app.daily.dev/tags/security?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 4896
+      }
+    },
+    {
+      "id": "ruoFa3M4bUE3Dg6GXSiUI",
+      "label": "Web Components",
+      "content": "Web Components create reusable HTML elements using Custom Elements, Shadow DOM, and HTML Templates. Work across browsers and frameworks with encapsulated styles and structure. Enable modular, shareable code with reduced style conflicts. Standard for building interoperable web parts.",
+      "resources": [
+        {
+          "title": "Web Components - MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Web_Components"
+        },
+        {
+          "title": "WebComponents.org",
+          "url": "https://webcomponents.github.io/"
+        },
+        {
+          "title": "Web Components Crash Course",
+          "url": "https://www.youtube.com/watch?v=PCWaFLy3VUo"
+        },
+        {
+          "title": "Explore top posts about Web Components",
+          "url": "https://app.daily.dev/tags/web-components?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 7440
+      }
+    },
+    {
+      "id": "NQ95TJCe3E1IwEuBa__D6",
+      "label": "Type Checkers",
+      "content": "Type checkers are tools that analyze code to verify that the types of values used in a program are consistent with their declared or inferred types. They help catch type-related errors during development, before the code is run, by identifying mismatches between expected and actual data types. This process ensures that operations are performed on compatible data, reducing the likelihood of runtime errors and improving code reliability.",
+      "resources": [
+        {
+          "title": "Type checking",
+          "url": "https://finchtrade.com/glossary/type-checking"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5880
+      }
+    },
+    {
+      "id": "VxiQPgcYDFAT6WgSRWpIA",
+      "label": "Custom Elements",
+      "content": "Custom Elements enable creating your own HTML tags as part of Web Components. Build reusable webpage components with custom behavior instead of nested standard HTML. Keeps HTML cleaner and components more manageable with encapsulated functionality.",
+      "resources": [
+        {
+          "title": "Using Custom Elements - MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_custom_elements"
+        },
+        {
+          "title": "Web Components | Custom Elements",
+          "url": "https://www.youtube.com/watch?v=1GT35DSdZbI"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 7632
+      }
+    },
+    {
+      "id": "Hk8AVonOd693_y1sykPqd",
+      "label": "HTML Templates",
+      "content": "The `<template>` HTML element holds hidden content for later use by JavaScript. Acts as a reusable blueprint for creating dynamic page elements. Enables efficient content templating and component-based development patterns in web applications.",
+      "resources": [
+        {
+          "title": "Using Templates and Slots - MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_templates_and_slots"
+        },
+        {
+          "title": "Explore top posts about HTML",
+          "url": "https://app.daily.dev/tags/html?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 7536
+      }
+    },
+    {
+      "id": "-SpsNeOZBkQfDA-rwzgPg",
+      "label": "Shadow DOM",
+      "content": "Shadow DOM creates private, encapsulated DOM trees inside elements, isolating HTML, CSS, and JavaScript from the main page. Prevents style and script conflicts, enabling cleaner, reusable components. Essential for web components requiring self-contained functionality.",
+      "resources": [
+        {
+          "title": "Using shadow DOM | MDN web docs",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM"
+        },
+        {
+          "title": "DOM vs Virtual DOM vs Shadow DOM",
+          "url": "https://youtu.be/7Tok22qxPzQ?si=2cw36PNSgFTcNHWx"
+        },
+        {
+          "title": "Explore top posts about DOM",
+          "url": "https://app.daily.dev/tags/dom?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 7728
+      }
+    },
+    {
+      "id": "Cxspmb14_0i1tfw-ZLxEu",
+      "label": "SSR",
+      "content": "# Server-side rendering\n\nServer-side rendering (SSR) generates complete HTML on the server before sending to browsers. Improves initial load times, SEO, and performance on slow devices. Frameworks: Next.js (React), Nuxt.js (Vue). Increases server load but enhances user experience.",
+      "resources": [
+        {
+          "title": "Server-Side Rendering (SSR)",
+          "url": "https://vuejs.org/guide/scaling-up/ssr.html"
+        },
+        {
+          "title": "What are Server Side Rendering (SSR) & Client Side Rendering (CSR)",
+          "url": "https://www.youtube.com/watch?v=ObrSuDYMl1s"
+        },
+        {
+          "title": "What is server-side rendering for web development?",
+          "url": "https://www.youtube.com/watch?v=okvg3MRAPs0"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 500,
+        "y": 5488
+      }
+    },
+    {
+      "id": "OL8I6nOZ8hGGWmtxg_Mv8",
+      "label": "Svelte",
+      "content": "Svelte is a compile-time JavaScript framework building UIs with minimal runtime overhead. Compiles components to optimized vanilla JavaScript without virtual DOM. Features simple syntax, built-in state management, styling, and animations. Known for small bundle sizes and fast performance.",
+      "resources": [
+        {
+          "title": "Svelte Course Playlist for beginners",
+          "url": "https://www.youtube.com/playlist?list=PL4cUxeGkcC9hlbrVO_2QFVqVPhlZmz7tO"
+        },
+        {
+          "title": "Svelte Website",
+          "url": "https://svelte.dev/"
+        },
+        {
+          "title": "All About Svelte, the Much-Loved, State-Driven Web Framework",
+          "url": "https://thenewstack.io/all-about-svelte-the-much-loved-state-driven-web-framework/"
+        },
+        {
+          "title": "Svelte and the Future of Frontend Development",
+          "url": "https://thenewstack.io/svelte-and-the-future-of-front-end-development/"
+        },
+        {
+          "title": "Explore top posts about Svelte",
+          "url": "https://app.daily.dev/tags/svelte?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 5584
+      }
+    },
+    {
+      "id": "3TE_iYvbklXK0be-5f2M7",
+      "label": "Vue.js",
+      "content": "Vue.js is a progressive JavaScript framework for building user interfaces. Features template syntax, virtual DOM, and component-based architecture. Easy to learn and incrementally adoptable. Works well with ecosystem tools for routing and state management. Known for flexibility, performance, and gentle learning curve.",
+      "resources": [
+        {
+          "title": "Vue.js Website",
+          "url": "https://vuejs.org/"
+        },
+        {
+          "title": "Meet Vue.js, the Flexible JavaScript Framework",
+          "url": "https://thenewstack.io/meet-vue-js-flexible-javascript-framework/"
+        },
+        {
+          "title": "Vue.js Course for Beginners",
+          "url": "https://www.youtube.com/watch?v=VeNfHj6MhgA"
+        },
+        {
+          "title": "Explore top posts about Vue.js",
+          "url": "https://app.daily.dev/tags/vuejs?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 5488
+      }
+    },
+    {
+      "id": "k6rp6Ua9qUEW_DA_fOg5u",
+      "label": "Angular",
+      "content": "Angular is a popular tool from Google for building websites and web apps. It uses TypeScript (a type of JavaScript) to create large, efficient single-page applications (SPAs), where content loads in one go without needing to reload the whole page. Angular builds UIs with reusable components, like building blocks. It has features like two-way data binding (data updates automatically in different places), dependency injection (helps manage code parts), and a strong template system. Angular also offers tools for testing, page navigation, and managing app data, making it great for big, complex projects.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Angular Roadmap",
+          "url": "https://roadmap.sh/angular"
+        },
+        {
+          "title": "Getting started with Angular",
+          "url": "https://angular.dev/tutorials/learn-angular"
+        },
+        {
+          "title": "Angular for Beginners Course",
+          "url": "https://www.youtube.com/watch?v=3qBXWUpoPHo"
+        },
+        {
+          "title": "Explore top posts about Angular",
+          "url": "https://app.daily.dev/tags/angular?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 5392
+      }
+    },
+    {
+      "id": "SGDf_rbfmFSHlxI-Czzlz",
+      "label": "React",
+      "content": "React is Facebook's JavaScript library for building user interfaces with reusable components. Uses virtual DOM for performance and one-way data flow. Features component-based architecture, works with Redux for state management and React Native for mobile. Popular for its clarity, speed, and ecosystem.",
+      "resources": [
+        {
+          "title": "Visit Dedicated React Roadmap",
+          "url": "https://roadmap.sh/react"
+        },
+        {
+          "title": "Full Stack React Developer Course",
+          "url": "https://www.youtube.com/watch?v=Bvwq_S0n2pk"
+        },
+        {
+          "title": "React Website",
+          "url": "https://react.dev"
+        },
+        {
+          "title": "Explore top posts about React",
+          "url": "https://app.daily.dev/tags/react?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5392
+      }
+    },
+    {
+      "id": "KJRkrFZIihCUBrOf579EU",
+      "label": "react-router",
+      "content": "React Router enables client-side routing in React applications, creating single-page apps with multiple views. Handles URL management, provides route definition components, and supports lazy loading and route guards. The standard navigation solution for React applications.",
+      "resources": [
+        {
+          "title": "React Router Website",
+          "url": "https://reactrouter.com/en/main"
+        },
+        {
+          "title": "A Complete Guide to Routing in React",
+          "url": "https://hygraph.com/blog/routing-in-react"
+        },
+        {
+          "title": "React Router - Complete tutorial",
+          "url": "https://www.youtube.com/watch?v=oTIJunBa6MA"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 5392
+      }
+    },
+    {
+      "id": "zNFYAJaSq0YZXL5Rpx1NX",
+      "label": "Next.js",
+      "content": "Next.js is a React framework supporting server-side rendering and static site generation. Features automatic code splitting, file-based routing, CSS support, API routes, and optimized performance. Includes live updates, smart preloading, and easy deployment. Ideal for SEO-friendly applications.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated Next.js Roadmap",
+          "url": "https://roadmap.sh/nextjs"
+        },
+        {
+          "title": "Official Website",
+          "url": "https://nextjs.org/"
+        },
+        {
+          "title": "Next.js for Beginners - Full Course at freeCodeCamp YouTube Channel",
+          "url": "https://youtu.be/1WmNXEVia8I"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5488
+      }
+    },
+    {
+      "id": "BBsXxkbbEG-gnbM1xXKrj",
+      "label": "Nuxt.js",
+      "content": "Nuxt.js is a Vue.js framework providing structure, automatic routing, and server-side rendering. Supports static site generation, code splitting, and data fetching. Offers flexible rendering options with focus on developer experience and performance. Popular for SEO-friendly Vue applications with plugin ecosystem.",
+      "resources": [
+        {
+          "title": "Nuxt.js Fundamentals",
+          "url": "https://vueschool.io/courses/nuxtjs-fundamentals"
+        },
+        {
+          "title": "Nuxt Website",
+          "url": "https://nuxtjs.org/"
+        },
+        {
+          "title": "Get Started with Nuxt",
+          "url": "https://explorers.netlify.com/learn/get-started-with-nuxt"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5584
+      }
+    },
+    {
+      "id": "P4st_telfCwKLSAU2WsQP",
+      "label": "Svelte Kit",
+      "content": "SvelteKit is a full-stack framework for building websites and applications with Svelte. Features file-based routing, code splitting, server-side rendering, and static site generation. Designed for simplicity and performance with excellent developer experience and easy deployment options.",
+      "resources": [
+        {
+          "title": "Svelte Kit",
+          "url": "https://kit.svelte.dev/"
+        },
+        {
+          "title": "Svelte Kit Docs",
+          "url": "https://kit.svelte.dev/docs/introduction"
+        },
+        {
+          "title": "Sveltekit in 100 Seconds",
+          "url": "https://www.youtube.com/watch?v=H1eEFfAkIik"
+        },
+        {
+          "title": "Explore top posts about Svelte",
+          "url": "https://app.daily.dev/tags/svelte?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5680
+      }
+    },
+    {
+      "id": "L7AllJfKvClaam3y-u6DP",
+      "label": "GraphQL",
+      "content": "# Graphql\n\nGraphQL is Facebook's query language for APIs allowing clients to request exactly the data needed. Reduces over-fetching and under-fetching compared to REST. Ideal for mobile applications, complex APIs, and rapidly changing requirements with strong typing.",
+      "resources": [
+        {
+          "title": "visit Dedicated GraphQL Roadmap",
+          "url": "https://roadmap.sh/graphql"
+        },
+        {
+          "title": "Introduction to GraphQL",
+          "url": "https://graphql.org/learn/"
+        },
+        {
+          "title": "Introduction to GraphQL",
+          "url": "https://thenewstack.io/introduction-to-graphql/"
+        },
+        {
+          "title": "How to Execute a Simple GraphQL Query",
+          "url": "https://thenewstack.io/how-to-execute-a-simple-graphql-query/"
+        },
+        {
+          "title": "GraphQL Course for Beginners",
+          "url": "https://www.youtube.com/watch?v=ed8SzALpx1Q"
+        },
+        {
+          "title": "Explore top posts about GraphQL",
+          "url": "https://app.daily.dev/tags/graphql?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7440
+      }
+    },
+    {
+      "id": "5eUbDdOTOfaOhUlZAmmXW",
+      "label": "Apollo",
+      "content": "Apollo GraphQL is a comprehensive platform for GraphQL applications. Apollo Client handles caching, data fetching, and state management. Apollo Server builds GraphQL APIs. Includes tools for schema management, performance monitoring, and developer tooling for faster, scalable apps.",
+      "resources": [
+        {
+          "title": "Visit Dedicated GraphQL Roadmap",
+          "url": "https://roadmap.sh/graphql"
+        },
+        {
+          "title": "Apollo Website",
+          "url": "https://www.apollographql.com"
+        },
+        {
+          "title": "Apollo Docs",
+          "url": "https://www.apollographql.com/docs/"
+        },
+        {
+          "title": "Explore top posts about Apollo",
+          "url": "https://app.daily.dev/tags/apollo?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7536
+      }
+    },
+    {
+      "id": "0moPO23ol33WsjVXSpTGf",
+      "label": "Relay Modern",
+      "content": "Relay is Facebook's JavaScript library for data-heavy React applications using GraphQL. Co-locates data requirements with components, enabling efficient fetching and updates. Handles caching, real-time updates, and optimistic UI changes. Ideal for complex applications requiring sophisticated data management.",
+      "resources": [
+        {
+          "title": "Relay Website",
+          "url": "https://relay.dev/"
+        },
+        {
+          "title": "facebook/relay",
+          "url": "https://github.com/facebook/relay"
+        },
+        {
+          "title": "ELI5 - Relay",
+          "url": "https://www.youtube.com/watch?v=A4POd93GI_I"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7632
+      }
+    },
+    {
+      "id": "n0q32YhWEIAUwbGXexoqV",
+      "label": "SSG",
+      "content": "# Static Site Generators\n\nStatic Site Generators (SSGs) build websites as pre-generated HTML files from content and templates. Make sites fast, secure, and easy to host. Examples: Jekyll, Hugo, Eleventy. Ideal for blogs, documentation, and content-focused sites with excellent performance.",
+      "resources": [
+        {
+          "title": "What is a Static Site Generator?",
+          "url": "https://www.cloudflare.com/learning/performance/static-site-generator/"
+        },
+        {
+          "title": "Get Back to Basics With Static Website Generators",
+          "url": "https://thenewstack.io/get-back-basics-static-website-generators/"
+        },
+        {
+          "title": "What is a static site generator",
+          "url": "https://www.youtube.com/watch?v=Qms4k6y7OgI"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 500,
+        "y": 6176
+      }
+    },
+    {
+      "id": "CMrss8E2W0eA6DVEqtPjT",
+      "label": "Vuepress",
+      "content": "VuePress is a Vue.js-powered static site generator optimized for documentation. Creates fast, SEO-friendly sites with Vue-based theming, syntax highlighting, and Markdown support with Vue components. Features built-in search, responsive layouts, and plugin/theme customization. Ideal for documentation and simple websites.",
+      "resources": [
+        {
+          "title": "Vuepress",
+          "url": "https://vuepress.vuejs.org/"
+        },
+        {
+          "title": "What is VuePress?",
+          "url": "https://www.youtube.com/watch?v=iRhRdY7SQJg"
+        },
+        {
+          "title": "Explore top posts about Vue.js",
+          "url": "https://app.daily.dev/tags/vuejs?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 6272
+      }
+    },
+    {
+      "id": "XWJxV42Dpu2D3xDK10Pn3",
+      "label": "Nuxt.js",
+      "content": "Nuxt.js is a Vue.js framework providing structure, automatic routing, and server-side rendering. Supports static site generation, code splitting, and data fetching. Offers flexible rendering options with focus on developer experience and performance. Popular for SEO-friendly Vue applications with plugin ecosystem.",
+      "resources": [
+        {
+          "title": "Nuxt.js Fundamentals",
+          "url": "https://vueschool.io/courses/nuxtjs-fundamentals"
+        },
+        {
+          "title": "Nuxt Website",
+          "url": "https://nuxtjs.org/"
+        },
+        {
+          "title": "Get Started with Nuxt",
+          "url": "https://explorers.netlify.com/learn/get-started-with-nuxt"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 6464
+      }
+    },
+    {
+      "id": "iUxXq7beg55y76dkwhM13",
+      "label": "Astro",
+      "content": "Astro is a static site generator supporting multiple frameworks (React, Vue, Svelte) with partial hydration. Renders components to static HTML, sending JavaScript only when needed. Features file-based routing and markdown support. Ideal for blogs, documentation, and marketing sites.",
+      "resources": [
+        {
+          "title": "Astro Web Framework Crash Course",
+          "url": "https://www.youtube.com/watch?v=e-hTm5VmofI"
+        },
+        {
+          "title": "Astro Website",
+          "url": "https://astro.build/"
+        },
+        {
+          "title": "Getting Started with Astro",
+          "url": "https://docs.astro.build/en/getting-started/"
+        },
+        {
+          "title": "What is Astro?",
+          "url": "https://www.contentful.com/blog/what-is-astro/"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 6080
+      }
+    },
+    {
+      "id": "io0RHJWIcVxDhcYkV9d38",
+      "label": "Eleventy",
+      "content": "Eleventy (11ty) is a flexible static site generator supporting multiple template languages (HTML, Markdown, JavaScript). Creates pages from data sources, adds no client-side JavaScript for fast loading. Highly customizable with useful plugins for navigation and image processing.",
+      "resources": [
+        {
+          "title": "Eleventy",
+          "url": "https://www.11ty.dev/"
+        },
+        {
+          "title": "A collection of 11ty starters, projects, plugins, and resources",
+          "url": "https://11ty.rocks/"
+        },
+        {
+          "title": "Introduction to Eleventy",
+          "url": "https://www.youtube.com/watch?v=-dM6AmNmMFA"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 6368
+      }
+    },
+    {
+      "id": "V70884VcuXkfrfHyLGtUg",
+      "label": "Next.js",
+      "content": "Next.js is a React framework supporting server-side rendering and static site generation. Features automatic code splitting, file-based routing, CSS support, API routes, and optimized performance. Includes live updates, smart preloading, and easy deployment. Ideal for SEO-friendly applications.",
+      "resources": [
+        {
+          "title": "Next.js Website",
+          "url": "https://nextjs.org/"
+        },
+        {
+          "title": "Visit the Dedicated Next.js Roadmap",
+          "url": "https://roadmap.sh/nextjs"
+        },
+        {
+          "title": "Next.js for Beginners - Full Course at freeCodeCamp YouTube Channel",
+          "url": "https://youtu.be/1WmNXEVia8I"
+        },
+        {
+          "title": "Explore top posts about JavaScript",
+          "url": "https://app.daily.dev/tags/javascript?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 6176
+      }
+    },
+    {
+      "id": "PoM77O2OtxPELxfrW1wtl",
+      "label": "PWAs",
+      "content": "# Progressive Web Apps\n\nProgressive Web Apps (PWAs) are web applications behaving like native apps using HTML, CSS, JavaScript. Feature offline functionality, push notifications, home screen installation, and service workers for caching. Cross-platform, discoverable, and cost-effective alternative to native apps.",
+      "resources": [
+        {
+          "title": "Learn PWA",
+          "url": "https://web.dev/learn/pwa/"
+        },
+        {
+          "title": "MDN - Progressive Web Apps",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/"
+        },
+        {
+          "title": "Progressive Web Apps in 2024",
+          "url": "https://www.youtube.com/watch?v=3ODP6tTpjqA"
+        },
+        {
+          "title": "Explore top posts about Web Development",
+          "url": "https://app.daily.dev/tags/webdev?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 7440
+      }
+    },
+    {
+      "id": "VOGKiG2EZVfCBAaa7Df0W",
+      "label": "Mobile Apps",
+      "content": "# Mobile applications",
+      "resources": [
+        {
+          "title": "React Native",
+          "url": "https://reactnative.dev/"
+        },
+        {
+          "title": "Flutter",
+          "url": "https://flutter.dev"
+        },
+        {
+          "title": "Ionic",
+          "url": "https://ionicframework.com"
+        },
+        {
+          "title": "NativeScript",
+          "url": "https://nativescript.org/"
+        },
+        {
+          "title": "Explore top posts about Mobile Development",
+          "url": "https://app.daily.dev/tags/mobile?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 7928
+      }
+    },
+    {
+      "id": "dsTegXTyupjS8iU6I7Xiv",
+      "label": "React Native",
+      "content": "React Native enables building native mobile apps for iOS and Android using JavaScript and React. Compiles to native components for authentic look and performance. Features code sharing, hot reloading, and device API access. Ideal for React developers transitioning to mobile development.",
+      "resources": [
+        {
+          "title": "Visit Dedicated React Roadmap",
+          "url": "https://roadmap.sh/react-native"
+        },
+        {
+          "title": "React Native Website",
+          "url": "https://reactnative.dev/"
+        },
+        {
+          "title": "Explore top posts about React",
+          "url": "https://app.daily.dev/tags/react?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 8024
+      }
+    },
+    {
+      "id": "dIQXjFEUAJAGxxfAYceHU",
+      "label": "Flutter",
+      "content": "Flutter is Google's cross-platform framework building apps for iOS, Android, web, desktop from single Dart codebase. Features rich widget library, hot reload, and custom rendering engine for consistent UI. Popular for mobile development, expanding to web and desktop platforms.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Flutter Roadmap",
+          "url": "https://roadmap.sh/flutter"
+        },
+        {
+          "title": "Flutter course for beginners",
+          "url": "https://www.youtube.com/watch?v=VPvVD8t02U8"
+        },
+        {
+          "title": "Flutter Website",
+          "url": "https://flutter.dev"
+        },
+        {
+          "title": "Flutter for Desktop",
+          "url": "https://flutter.dev/multi-platform/desktop"
+        },
+        {
+          "title": "12 Ways Flutter Streamlines App Development",
+          "url": "https://thenewstack.io/12-ways-flutter-streamlines-app-development/"
+        },
+        {
+          "title": "Explore top posts about Flutter",
+          "url": "https://app.daily.dev/tags/flutter?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 8120
+      }
+    },
+    {
+      "id": "Pxyk3nBlWbgmMjsA93E70",
+      "label": "Ionic",
+      "content": "",
+      "resources": [],
+      "position": {
+        "x": 250,
+        "y": 8216
+      }
+    },
+    {
+      "id": "KMA7NkxFbPoUDtFnGBFnj",
+      "label": "Desktop Apps",
+      "content": "# Desktop Applications in JavaScript\n\nJavaScript builds desktop apps using Electron, NW.js, or Tauri for cross-platform development (Windows, Mac, Linux). Electron powers VS Code and Discord. Provides file system access and native integration. Trade-offs: faster development vs. performance and resource usage compared to native apps.",
+      "resources": [
+        {
+          "title": "Electron Website",
+          "url": "https://www.electronjs.org/"
+        },
+        {
+          "title": "NW.js Website",
+          "url": "https://nwjs.io/"
+        },
+        {
+          "title": "Tauri Website",
+          "url": "https://tauri.app/"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 7928
+      }
+    },
+    {
+      "id": "mQHpSyMR4Rra4mqAslgiS",
+      "label": "Electron",
+      "content": "Electron builds cross-platform desktop apps using web technologies (HTML, CSS, JavaScript) with Chromium and Node.js. Provides native OS access and powers apps like VS Code. Enables rapid development but can be resource-intensive. Popular choice for web developers.",
+      "resources": [
+        {
+          "title": "Electron Website",
+          "url": "https://www.electronjs.org/"
+        },
+        {
+          "title": "Electron Docs",
+          "url": "https://www.electronjs.org/docs/latest/"
+        },
+        {
+          "title": "Create a Desktop App With JavaScript & Electron",
+          "url": "https://www.youtube.com/watch?v=ML743nrkMHw"
+        },
+        {
+          "title": "Explore top posts about Electron",
+          "url": "https://app.daily.dev/tags/electron?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 8024
+      }
+    },
+    {
+      "id": "GJctl0tVXe4B70s35RkLT",
+      "label": "Tauri",
+      "content": "Tauri builds small, secure desktop apps using web technologies with Rust backend. Uses system webview instead of bundled browser, resulting in smaller apps. Features strong security and JavaScript framework compatibility. Focuses on performance and minimal resource usage compared to Electron.",
+      "resources": [
+        {
+          "title": "Tauri Website",
+          "url": "https://tauri.app/"
+        },
+        {
+          "title": "Tauri Docs",
+          "url": "https://tauri.app/v1/guides/"
+        },
+        {
+          "title": "How Tauri Turns Web Designs into Compact Native Apps",
+          "url": "https://thenewstack.io/how-tauri-turns-web-designs-into-compact-native-apps/"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 8120
+      }
+    },
+    {
+      "id": "2MRvAK9G9RGM_auWytcKh",
+      "label": "Flutter",
+      "content": "Flutter is Google's cross-platform framework building apps for iOS, Android, web, desktop from single Dart codebase. Features rich widget library, hot reload, and custom rendering engine for consistent UI. Popular for mobile development, expanding to web and desktop platforms.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Flutter Roadmap",
+          "url": "https://roadmap.sh/flutter"
+        },
+        {
+          "title": "Flutter course for beginners",
+          "url": "https://www.youtube.com/watch?v=VPvVD8t02U8"
+        },
+        {
+          "title": "Flutter Website",
+          "url": "https://flutter.dev"
+        },
+        {
+          "title": "Flutter for Desktop",
+          "url": "https://flutter.dev/multi-platform/desktop"
+        },
+        {
+          "title": "12 Ways Flutter Streamlines App Development",
+          "url": "https://thenewstack.io/12-ways-flutter-streamlines-app-development/"
+        },
+        {
+          "title": "Explore top posts about Flutter",
+          "url": "https://app.daily.dev/tags/flutter?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 8216
+      }
+    },
+    {
+      "id": "h26uS3muFCabe6ekElZcI",
+      "label": "SWC",
+      "content": "# SWC (Speedy Web Compiler)\n\nSWC (Speedy Web Compiler) is a Rust-based JavaScript/TypeScript compiler and bundler, much faster than Babel. Supports modern JavaScript features, JSX, and TypeScript compilation. Popular for large projects and as performance foundation for other build tools.",
+      "resources": [
+        {
+          "title": "SWC Website",
+          "url": "https://swc.rs/"
+        },
+        {
+          "title": "SWC Documentation",
+          "url": "https://swc.rs/docs/"
+        },
+        {
+          "title": "Why SWC is the Future of JavaScript Tooling",
+          "url": "https://dev.to/somelink/why-swc-is-the-future-of-javascript-tooling"
+        },
+        {
+          "title": "Introduction to Speedy Web Compiler",
+          "url": "https://www.youtube.com/watch?v=RXQlPpbdn_E"
+        },
+        {
+          "title": "Explore top posts about SWC",
+          "url": "https://app.daily.dev/tags/swc?ref=roadmapsh"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3832
+      }
+    },
+    {
+      "id": "wA2fSYsbBYU02VJXAvUz8",
+      "label": "Astro",
+      "content": "Astro is a static site generator supporting multiple frameworks (React, Vue, Svelte) with partial hydration. Renders components to static HTML, sending JavaScript only when needed. Features file-based routing and markdown support. Ideal for blogs, documentation, and marketing sites.",
+      "resources": [
+        {
+          "title": "Astro Web Framework Crash Course",
+          "url": "https://www.youtube.com/watch?v=e-hTm5VmofI"
+        },
+        {
+          "title": "Astro Website",
+          "url": "https://astro.build/"
+        },
+        {
+          "title": "What is Astro?",
+          "url": "https://www.contentful.com/blog/what-is-astro/"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 5584
+      }
+    },
+    {
+      "id": "j2H1qGosbveayviOCVkUs",
+      "label": "Bun",
+      "content": "Bun is a JavaScript runtime, bundler, transpiler, and package manager, all-in-one. It's designed to be a faster, more efficient alternative to Node.js and npm, aiming to improve performance and developer experience through its speed and comprehensive toolset. Bun uses JavaScriptCore, Apple's JavaScript engine, which is known for its performance.",
+      "resources": [
+        {
+          "title": "Bun",
+          "url": "https://bun.com/"
+        },
+        {
+          "title": "Bun Docs",
+          "url": "https://bun.com/docs"
+        },
+        {
+          "title": "bun",
+          "url": "https://github.com/oven-sh/bun"
+        },
+        {
+          "title": "What Is Bun? An All-in-One Runtime Taking on Node.js",
+          "url": "https://kinsta.com/blog/bun-sh/"
+        },
+        {
+          "title": "Bun is disrupting JavaScript land",
+          "url": "https://www.youtube.com/watch?v=dWqNgzZwVJQ"
+        },
+        {
+          "title": "Bun Crash Course | JavaScript Runtime, Bundler & Transpiler",
+          "url": "https://www.youtube.com/watch?v=U4JVw8K19uY"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 1792
+      }
+    },
+    {
+      "id": "UvCVChB6NZ_yUg0RdIJ2o",
+      "label": "Biome",
+      "content": "Biome is a high-performance tool for web projects, designed to format and lint code. It aims to replace a suite of existing tools like Prettier, ESLint, and others, offering a unified solution for code quality and consistency. Biome supports languages like JavaScript, TypeScript, JSX, and JSON, helping developers maintain a clean and standardized codebase.",
+      "resources": [
+        {
+          "title": "Biome",
+          "url": "https://biomejs.dev/"
+        },
+        {
+          "title": "biome",
+          "url": "https://github.com/biomejs/biome"
+        },
+        {
+          "title": "Biome: The All-in-One Toolchain for Modern Frontend Projects",
+          "url": "https://blog.openreplay.com/biome-toolchain-modern-frontend-projects/"
+        },
+        {
+          "title": "Getting Started with Biome: A Modern Web Development Toolchain 🚀",
+          "url": "https://medium.com/devmap/getting-started-with-biome-a-modern-web-development-toolchain-7c9046cebbfc"
+        },
+        {
+          "title": "The EASIEST Way To Switch From ESLint & Prettier to Biome — Ultracite",
+          "url": "https://www.youtube.com/watch?v=lEkXbneUnWg"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 3736
+      }
+    },
+    {
+      "id": "hE-DbpBpYrfB8tmBEjTnG",
+      "label": "Rolldown",
+      "content": "Rolldown is a fast JavaScript bundler written in Rust, designed to be a drop-in replacement for Rollup. It takes your JavaScript and related assets (like CSS and images) and packages them into optimized bundles that can be efficiently loaded in a web browser. Rolldown aims to improve build performance and provide a smoother development experience compared to existing JavaScript bundlers.",
+      "resources": [
+        {
+          "title": "Rolldown",
+          "url": "https://rolldown.rs/"
+        },
+        {
+          "title": "Rolldown Docs",
+          "url": "https://rolldown.rs/guide/getting-started"
+        },
+        {
+          "title": "Getting Started",
+          "url": "https://rolldown.rs/guide/getting-started"
+        },
+        {
+          "title": "rolldown",
+          "url": "https://github.com/rolldown/rolldown"
+        },
+        {
+          "title": "Rolldown: why it matters",
+          "url": "https://dev.to/justinschroeder/rolldown-why-it-matters-4129"
+        },
+        {
+          "title": "Alexander Lichter | Rolldown: How Vite bundles at the speed of Rust | ViteConf 2025",
+          "url": "https://www.youtube.com/watch?v=3PFLeteDuyQ"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 4024
+      }
+    },
+    {
+      "id": "f9zlP6lGhfe6HBHVYiySu",
+      "label": "Tanstack Start",
+      "content": "Tanstack Start is a full-stack framework built on React that simplifies the process of creating web applications with server-side rendering (SSR). It provides tools and conventions for routing, data fetching, and deployment, allowing developers to focus on building features rather than configuring infrastructure. It aims to streamline the development workflow for React-based SSR applications.",
+      "resources": [
+        {
+          "title": "Tanstack Start",
+          "url": "https://tanstack.com/start/latest"
+        },
+        {
+          "title": "Tanstack Start Docs",
+          "url": "https://tanstack.com/start/latest/docs/framework/react/overview"
+        },
+        {
+          "title": "Getting Started",
+          "url": "https://tanstack.com/start/latest/docs/framework/react/getting-started"
+        },
+        {
+          "title": "An introduction to the TanStack Start framework",
+          "url": "https://blog.logrocket.com/tanstack-start-overview/"
+        },
+        {
+          "title": "TanStack Start Full Course 2025 | Become a TanStack Start Pro in 1 Hour",
+          "url": "https://www.youtube.com/watch?v=s4I4JtOZNgg"
+        },
+        {
+          "title": "Tanstack Start is now my Go-To Framework",
+          "url": "https://www.youtube.com/watch?v=TWWS_lo4kOA"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 5488
+      }
+    },
+    {
+      "id": "A1ZUy16cVRYqmHxoCtUb0",
+      "label": "Deployment",
+      "content": "Deployment is the process of making a website or web application available for users to access on the internet. It involves taking the code, assets (like images and fonts), and configuration files and placing them on a server or hosting platform. This process often includes steps like bundling the code, optimizing assets for performance, and configuring the server to properly serve the application.",
+      "resources": [
+        {
+          "title": "A Beginner’s Guide To Web Deployment",
+          "url": "https://medium.com/devjavu/a-beginners-guide-to-web-deployment-b4ce704fe097"
+        },
+        {
+          "title": "Deploying frontend applications — the fun way",
+          "url": "https://hackernoon.com/deploying-frontend-applications-the-fun-way-bc3f69e15331"
+        },
+        {
+          "title": "Top 5 Platforms to Deploy Your Frontend Projects",
+          "url": "https://strapi.io/blog/top-platforms-for-frontend-projects"
+        },
+        {
+          "title": "How To Deploy a Website (to the internet)",
+          "url": "https://www.youtube.com/watch?v=NBrQp6-721c"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6080
+      }
+    },
+    {
+      "id": "vpzh9bNXCxgdDFQLsot2_",
+      "label": "GitHub Pages",
+      "content": "GitHub Pages is a free static site hosting service that takes HTML, CSS, and JavaScript files directly from a GitHub repository and publishes them as a website. It's ideal for hosting project documentation, portfolios, blogs, and other static websites. Pages supports custom domains, HTTPS, and Jekyll for automatic site generation. Each repository can have one project site, while user and organization accounts get one primary site at [username.github.io](http://username.github.io).",
+      "resources": [
+        {
+          "title": "GitHub Pages Documentation",
+          "url": "https://docs.github.com/en/pages"
+        },
+        {
+          "title": "GitHub Pages Quickstart",
+          "url": "https://docs.github.com/en/pages/quickstart"
+        },
+        {
+          "title": "How do I use GitHub Pages?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/Using_GitHub_pages"
+        },
+        {
+          "title": "GitHub Pages Tutorial - Host a Website for Free",
+          "url": "https://www.youtube.com/watch?v=8hrJ4oN1u_8"
+        },
+        {
+          "title": "GitHub Pages - Full Tutorial",
+          "url": "https://www.youtube.com/watch?v=o5g-lUuFgpg"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6176
+      }
+    },
+    {
+      "id": "kPJ0jZo5AbOzvZgv0zwp0",
+      "label": "Vercel",
+      "content": "Vercel is a platform designed for deploying and hosting web applications, particularly those built with modern frontend frameworks and static site generators. It provides features like automatic deployments from Git repositories, serverless functions, and a global content delivery network (CDN) to ensure fast and reliable performance. Vercel simplifies the process of taking a frontend project from development to production.",
+      "resources": [
+        {
+          "title": "Vercel Documentation",
+          "url": "https://vercel.com/docs"
+        },
+        {
+          "title": "Vercel Quick Start",
+          "url": "https://vercel.com/docs/getting-started-with-vercel"
+        },
+        {
+          "title": "Vercel Tutorial - Host a Website for Free",
+          "url": "https://www.youtube.com/watch?v=Vx5nPGdsFaU"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6272
+      }
+    },
+    {
+      "id": "_Uh-UFNe2wP2TV0x2lKY_",
+      "label": "Cloudflare",
+      "content": "Cloudflare is a service that sits between your website and its visitors, acting as a reverse proxy. It provides a range of features including a content delivery network (CDN) to speed up website loading times by caching content closer to users, DDoS protection to safeguard against malicious attacks, and SSL/TLS encryption to secure data transmission. It essentially helps improve website performance, security, and reliability.",
+      "resources": [
+        {
+          "title": "Cloudflare",
+          "url": "https://www.cloudflare.com/en-gb/"
+        },
+        {
+          "title": "Getting started",
+          "url": "https://developers.cloudflare.com/pages/get-started/"
+        },
+        {
+          "title": "What is Cloudflare?",
+          "url": "https://www.youtube.com/watch?v=XHvmX3FhTwU"
+        },
+        {
+          "title": "Learn Cloudflare Workers 101 - Full Course for Beginners",
+          "url": "https://www.youtube.com/watch?v=H7Qe96fqg1M"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6368
+      }
+    },
+    {
+      "id": "o8GstE5gxcGByh-D7lwqT",
+      "label": "Netlify",
+      "content": "Netlify is a web development platform that simplifies building, deploying, and hosting websites and web applications. It automates the process of deploying static sites and single-page applications by directly connecting to your Git repository. When changes are pushed to the repository, Netlify automatically builds and deploys the updated version of your site. It also offers features like continuous deployment, serverless functions, and a global CDN for improved performance.",
+      "resources": [
+        {
+          "title": "Netlify",
+          "url": "https://www.netlify.com/"
+        },
+        {
+          "title": "Netlify Docs",
+          "url": "https://docs.netlify.com/"
+        },
+        {
+          "title": "Get Started with Netlify",
+          "url": "https://docs.netlify.com/start/get-started-guide/"
+        },
+        {
+          "title": "Getting started with Netlify Edge Functions",
+          "url": "https://www.youtube.com/watch?v=6pEVhH37xQE&list=PLzlG0L9jlhEPMR8haUPkxj2hJ_3jh5qa6"
+        },
+        {
+          "title": "Netlify Dev Crash Course | Easy Dev & Deploy",
+          "url": "https://www.youtube.com/watch?v=FMhVXOA54x8"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6464
+      }
+    },
+    {
+      "id": "PJRsqg5Vx9gQTodxaeZfz",
+      "label": "Railway",
+      "content": "Railway is a cloud platform that simplifies deploying web applications and services. It allows developers to deploy directly from their Git repositories, automatically handling infrastructure concerns like server provisioning, networking, and scaling. It supports various languages and frameworks, making it a versatile option for deploying frontend projects.",
+      "resources": [
+        {
+          "title": "Railway",
+          "url": "https://railway.com/"
+        },
+        {
+          "title": "Quick Start Tutorial",
+          "url": "https://docs.railway.com/quick-start"
+        },
+        {
+          "title": "Fastest Way to Deploy a Full Stack Web App (Railway)",
+          "url": "https://www.youtube.com/watch?v=JQIKobOcQ9k"
+        },
+        {
+          "title": "Intro to Railway - Config Free Deploys",
+          "url": "https://www.youtube.com/watch?v=DyQz2DgSToU"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6560
+      }
+    },
+    {
+      "id": "wfGz8pshGQARZ7qStGoSD",
+      "label": "Render",
+      "content": "Render is a unified cloud platform that simplifies the process of deploying and hosting web applications, static websites, and backend services. It automates infrastructure management, allowing developers to focus on writing code rather than configuring servers. Render supports various programming languages and frameworks, offering features like automatic scaling, continuous deployment, and SSL certificates.",
+      "resources": [
+        {
+          "title": "Render",
+          "url": "https://render.com/"
+        },
+        {
+          "title": "Render Docs + Quickstarts",
+          "url": "https://render.com/docs"
+        },
+        {
+          "title": "Render: Cloud Deployment with Less Engineering",
+          "url": "https://thenewstack.io/render-cloud-deployment-with-less-engineering/"
+        },
+        {
+          "title": "Deploy any application with one click using Render | Cloud Application Platform",
+          "url": "https://www.youtube.com/watch?v=yWxBUcG_C7g"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6656
+      }
+    },
+    {
+      "id": "6d8cjWZ4BuUjwT0seiuzJ",
+      "label": "Performance",
+      "content": "Performance, in the context of web development, refers to how quickly and efficiently a website or web application loads and responds to user interactions. It encompasses various aspects like loading times, rendering speed, and overall responsiveness. Optimizing performance ensures a smooth and enjoyable user experience, leading to increased engagement and satisfaction.",
+      "resources": [
+        {
+          "title": "Web performance",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        },
+        {
+          "title": "9 Essential Strategies for Web Performance Optimization",
+          "url": "https://www.shopify.com/enterprise/blog/web-performance-optimization"
+        },
+        {
+          "title": "The ultimate guide to web performance",
+          "url": "https://www.youtube.com/watch?v=0fONene3OIA"
+        },
+        {
+          "title": "Frontend System Design: The 2025 Web Performance Roadmap",
+          "url": "https://www.youtube.com/watch?v=KUdqbIHn8Ic"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6856
+      }
+    },
+    {
+      "id": "dz7_QXoO7X0WmS5xuAhhJ",
+      "label": "Lighthouse",
+      "content": "Lighthouse is an open-source, automated tool for improving the quality of web pages. You can run it against any web page, public or requiring authentication. It has audits for performance, accessibility, progressive web apps, SEO, and more. Lighthouse provides reports with actionable insights to help developers improve their website's user experience.",
+      "resources": [
+        {
+          "title": "Lighthouse",
+          "url": "https://chromewebstore.google.com/detail/lighthouse/blipmdconlkpinefehnmjammfjpmpbjk?hl=es&pli=1"
+        },
+        {
+          "title": "Introduction to Lighthouse",
+          "url": "https://developer.chrome.com/docs/lighthouse/overview"
+        },
+        {
+          "title": "lighthouse",
+          "url": "https://github.com/GoogleChrome/lighthouse"
+        },
+        {
+          "title": "Google Lighthouse: What It Is & How to Use It",
+          "url": "https://www.semrush.com/blog/google-lighthouse/"
+        },
+        {
+          "title": "What Is Google Lighthouse and How to Use It?",
+          "url": "https://www.youtube.com/watch?v=VyaHwvPWuZU"
+        },
+        {
+          "title": "Use Google Lighthouse to Speed up Site (2025)",
+          "url": "https://www.youtube.com/watch?v=_eM7hmORXZA"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 6856
+      }
+    },
+    {
+      "id": "JWU9jc12_ewaIKt3qWLcp",
+      "label": "DevTools Usage",
+      "content": "DevTools are a set of web developer tools built directly into web browsers. They allow you to inspect and debug HTML, CSS, and JavaScript, monitor network activity, analyze performance bottlenecks, and more. By using DevTools, frontend developers can understand how their code is executed in the browser and identify areas for optimization.",
+      "resources": [
+        {
+          "title": "What are browser developer tools?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/What_are_browser_developer_tools"
+        },
+        {
+          "title": "What are Developer Tools?",
+          "url": "https://aws.amazon.com/what-is/developer-tools/"
+        },
+        {
+          "title": "Google DevTools",
+          "url": "https://developer.chrome.com/docs/devtools"
+        },
+        {
+          "title": "Understand Browser Dev Tools Network Tab (and avoid these mistakes...)",
+          "url": "https://www.youtube.com/watch?v=2CC0fugc_2o"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 6952
+      }
+    },
+    {
+      "id": "66ya3WdtlkjQyBTc3Lein",
+      "label": "Service Workers",
+      "content": "Service Workers are JavaScript files that act as proxy servers between web browsers and web servers. They can intercept network requests, cache resources, and deliver push notifications, even when the user is offline. This allows for improved performance and offline capabilities for web applications.",
+      "resources": [
+        {
+          "title": "Service Worker API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API"
+        },
+        {
+          "title": "Service workers",
+          "url": "https://web.dev/learn/pwa/service-workers"
+        },
+        {
+          "title": "Service worker overview - Chrome",
+          "url": "https://developer.chrome.com/docs/workbox/service-worker-overview"
+        },
+        {
+          "title": "What is a service workers",
+          "url": "https://www.youtube.com/watch?v=A6MHtKkA0CA"
+        },
+        {
+          "title": "How does a service worker work?",
+          "url": "https://www.youtube.com/watch?v=__xAtWgfzvc"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7048
+      }
+    },
+    {
+      "id": "FyNXhHq1VIASNq-LI7JIu",
+      "label": "Streamed Responses",
+      "content": "Streamed responses involve sending data from a server to a client in chunks, rather than waiting for the entire response to be ready before sending anything. This allows the browser to start processing and rendering content sooner, improving perceived performance and user experience, especially for large datasets or long-running processes. Instead of a single, large download, the data arrives incrementally.",
+      "resources": [
+        {
+          "title": "Streams API",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API"
+        },
+        {
+          "title": "Streaming API responses for AI - OpenAI",
+          "url": "https://platform.openai.com/docs/guides/streaming-responses"
+        },
+        {
+          "title": "Streaming Responses in AI: How AI Outputs Are Generated in Real-Time",
+          "url": "https://dev.to/pranshu_kabra_fe98a73547a/streaming-responses-in-ai-how-ai-outputs-are-generated-in-real-time-18kb"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7240
+      }
+    },
+    {
+      "id": "ap4h4v5Sr4jBH3GwWSH8x",
+      "label": "Design Systems",
+      "content": "A design system is a structured collection of reusable components, guidelines, standards, and best practices that ensure consistency across an application's visual design and user experience. It typically includes typography, colors, spacing, icons, UI components, interaction patterns, and documentation on how to use everything correctly.",
+      "resources": [
+        {
+          "title": "Design system 101: What is a design system?",
+          "url": "https://www.figma.com/blog/design-systems-101-what-is-a-design-system/"
+        },
+        {
+          "title": "Design Systems 101",
+          "url": "https://www.nngroup.com/articles/design-systems-101/"
+        },
+        {
+          "title": "Welcome to design systems - Lesson 1 : Introduction to design systems",
+          "url": "https://www.youtube.com/watch?v=YLo6g58vUm0"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 6952
+      }
+    },
+    {
+      "id": "3HgiMfqihjWceSxd6ei8s",
+      "label": "Web APIs",
+      "content": "Web APIs are interfaces provided by web browsers that allow JavaScript code to interact with the browser environment and the wider web. These APIs provide access to functionalities like manipulating the Document Object Model (DOM), handling user input, making network requests, managing browser history, and accessing device hardware like the camera or microphone. They essentially bridge the gap between JavaScript and the capabilities of the browser and the underlying operating system.",
+      "resources": [
+        {
+          "title": "Web APIs",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API"
+        },
+        {
+          "title": "Web APIs - Introduction",
+          "url": "https://www.w3schools.com/js/js_api_intro.asp"
+        },
+        {
+          "title": "What is a Web API?",
+          "url": "https://www.youtube.com/watch?v=_7rT-ixivWU"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 5192
+      }
+    },
+    {
+      "id": "e-k6EhoxYG9h0x6vWOrDh",
+      "label": "Accessibility",
+      "content": "Website accessibility ensures sites are usable by everyone, including people with disabilities. Involves alt text for images, keyboard navigation, color contrast, and captions. Benefits all users, supports legal compliance, and expands audience reach.\n\nVisit the following resources to learn more:",
+      "resources": [
+        {
+          "title": "Accessibility for Developers by Google",
+          "url": "https://web.dev/accessibility"
+        },
+        {
+          "title": "Complete Playlist on Accessibility",
+          "url": "https://youtube.com/playlist?list=PLNYkxOF6rcICWx0C9LVWWVqvHlYJyqw7g"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 7536
+      }
+    },
+    {
+      "id": "tWDmeXItfQDxB8Jij_V4L",
+      "label": "Cache-Control",
+      "content": "Cache-Control is an HTTP header used to specify caching directives in HTTP requests and responses. These directives control how browsers and other intermediaries (like CDNs) should cache content. By setting appropriate Cache-Control headers, developers can influence whether a resource is stored, for how long, and under what conditions, ultimately impacting website loading speed and reducing server load.",
+      "resources": [
+        {
+          "title": "Cache-Control header",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
+        },
+        {
+          "title": "What is cache-control? | Cache explained",
+          "url": "https://www.cloudflare.com/en-gb/learning/cdn/glossary/what-is-cache-control/"
+        },
+        {
+          "title": "Two-Minute Tech Tuesdays - Cache-Control Header",
+          "url": "https://www.youtube.com/watch?v=8TBWJo094yA"
+        },
+        {
+          "title": "Deep Dive into HTTP Caching: cache-control, no-cache, no-store, max-age, ETag and etc.",
+          "url": "https://www.youtube.com/watch?v=Cy2ZJOBgk84"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 7144
+      }
+    },
+    {
+      "id": "RcC1fVuePQZ59AsJfeTdR",
+      "label": "Claude Code",
+      "content": "Claude Code is a family of large language models designed for code generation and understanding. It excels at tasks like code completion, bug finding, documentation, and even translating code between different programming languages. Essentially, it's a tool that helps developers write, understand, and maintain code more efficiently by leveraging artificial intelligence.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated Claude Code Roadmap",
+          "url": "https://roadmap.sh/claude-code"
+        },
+        {
+          "title": "Claude Code Overview",
+          "url": "https://code.claude.com/docs/en/overview"
+        },
+        {
+          "title": "Introducing Claude Code",
+          "url": "https://www.youtube.com/watch?v=AJpK3YTTKZ4"
+        },
+        {
+          "title": "Claude Code Clearly Explained (and how to use it)",
+          "url": "https://www.youtube.com/watch?v=zxMjOqM7DFs&t=82s"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2480
+      }
+    },
+    {
+      "id": "HQrxxDxKN8gizvXRU5psW",
+      "label": "Copilot",
+      "content": "# GitHub Copilot\n\nGitHub Copilot is an AI-powered code-completion tool that helps developers write code faster and with fewer errors. It uses a combination of machine learning algorithms and access to GitHub's vast repository of open-source code to provide context-aware suggestions for coding tasks. Copilot can generate entire functions, methods, or even entire classes based on the context of the code being written. This feature aims to reduce the time spent on coding by providing immediate and relevant suggestions, allowing developers to focus more on high-level design and problem-solving.",
+      "resources": [
+        {
+          "title": "Quickstart for GitHub Copilot",
+          "url": "https://docs.github.com/en/copilot/quickstart"
+        },
+        {
+          "title": "Tutorials for GitHub Copilot",
+          "url": "https://docs.github.com/en/copilot/tutorials"
+        },
+        {
+          "title": "Github Copilot Tutorial",
+          "url": "https://www.tutorialspoint.com/github-copilot/index.htm"
+        },
+        {
+          "title": "Intro to GitHob Copilot in Visual Studio",
+          "url": "https://www.youtube.com/watch?v=z1ycDvspv8U"
+        },
+        {
+          "title": "GitHub Copilot in VSCode: Top 10 Features Explained",
+          "url": "https://www.youtube.com/watch?v=2nPoiUJpDaU"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2672
+      }
+    },
+    {
+      "id": "CKlkVK_7GZ7xzIUHJqZr8",
+      "label": "Cursor",
+      "content": "Cursor is an AI-powered code editor designed to enhance developer productivity. It leverages large language models to offer features like code completion, generation, and refactoring suggestions. By understanding code context, Cursor aims to automate repetitive tasks and provide intelligent assistance throughout the development process.",
+      "resources": [
+        {
+          "title": "Cursor",
+          "url": "https://cursor.com/"
+        },
+        {
+          "title": "Cursor Docs",
+          "url": "https://cursor.com/docs"
+        },
+        {
+          "title": "Cursor Learn",
+          "url": "https://cursor.com/learn"
+        },
+        {
+          "title": "Cursor AI: A Guide With 10 Practical Examples",
+          "url": "https://www.datacamp.com/tutorial/cursor-ai-code-editor"
+        },
+        {
+          "title": "Cursor AI Tutorial for Beginners",
+          "url": "https://www.youtube.com/watch?v=3289vhOUdKA"
+        },
+        {
+          "title": "Cursor Tutorial for Beginners (AI Code Editor)",
+          "url": "https://www.youtube.com/watch?v=ocMOZpuAMw4"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2576
+      }
+    },
+    {
+      "id": "E7-LveK7jO2npxVTLUDfw",
+      "label": "Antigravity",
+      "content": "Antigravity is an AI-powered code completion tool designed to enhance developer productivity. Created by Google, it learns from your coding style and project context to provide intelligent suggestions, autocompletions, and code generation snippets directly within your integrated development environment (IDE). This allows developers to write code faster and more efficiently, reducing errors and streamlining the development process.",
+      "resources": [
+        {
+          "title": "Google Antigravity",
+          "url": "https://antigravity.google/"
+        },
+        {
+          "title": "Getting Started with Google Antigravity",
+          "url": "https://codelabs.developers.google.com/getting-started-google-antigravity#0"
+        },
+        {
+          "title": "Hands-On With Antigravity: Google’s Newest AI Coding Experiment",
+          "url": "https://thenewstack.io/hands-on-with-antigravity-googles-newest-ai-coding-experiment/"
+        },
+        {
+          "title": "Welcome to Google Antigravity 🚀",
+          "url": "https://www.youtube.com/watch?v=SVCBA-pBgt0"
+        },
+        {
+          "title": "Antigravity + Stitch MCP: AI Agents That Build Complete Websites",
+          "url": "https://www.youtube.com/watch?v=7wa4Ey_tCCE"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 2768
+      }
+    },
+    {
+      "id": "yKNdBbahm_h81xdMDT-qx",
+      "label": "How LLMs work",
+      "content": "# How LLMs Work\n\nLLMs, or Large Language Models, are advanced AI models trained on vast datasets to understand and generate human-like text. They can perform a wide range of natural language processing tasks, such as text generation, translation, summarization, and question answering. LLMs function as sophisticated prediction engines that process text sequentially, predicting the next token based on relationships between previous tokens and patterns from training data. They don't predict single tokens directly but generate probability distributions over possible next tokens, which are then sampled using parameters like temperature and top-K. The model repeatedly adds predicted tokens to the sequence, building responses iteratively. This token-by-token prediction process, combined with massive training datasets, enables LLMs to generate coherent, contextually relevant text across diverse applications and domains.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated AI Engineer Roadmap",
+          "url": "https://roadmap.sh/ai-engineer"
+        },
+        {
+          "title": "What is a large language model (LLM)?",
+          "url": "https://www.cloudflare.com/en-gb/learning/ai/what-is-large-language-model/"
+        },
+        {
+          "title": "Understanding AI",
+          "url": "https://leerob.com/ai"
+        },
+        {
+          "title": "New to LLMs? Start Here",
+          "url": "https://towardsdatascience.com/new-to-llms-start-here/"
+        },
+        {
+          "title": "How Large Language Models Work",
+          "url": "https://www.youtube.com/watch?v=5sLYAQS9sWQ"
+        },
+        {
+          "title": "Large Language Models Made Easy (LLMs)",
+          "url": "https://www.youtube.com/watch?v=osKyvYJ3PRM"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2576
+      }
+    },
+    {
+      "id": "IZKl6PxbvgNkryAkdy3-p",
+      "label": "AI vs Traditional Coding",
+      "content": "# AI vs. Traditional Software Development\n\nTraditional software development relies on developers explicitly writing code to instruct computers on how to perform tasks. This involves defining every step and logic manually. AI-assisted coding, however, leverages machine learning models trained on vast amounts of code to automate parts of the development process. Instead of writing all the code from scratch, developers can use AI to generate code snippets, suggest improvements, and even debug errors, potentially leading to faster development cycles and reduced human error.",
+      "resources": [
+        {
+          "title": "Unlocking the value of AI in software development",
+          "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/unlocking-the-value-of-ai-in-software-development"
+        },
+        {
+          "title": "What is vibe coding?",
+          "url": "https://www.ibm.com/think/topics/vibe-coding"
+        },
+        {
+          "title": "How AI is transforming work at Anthropic",
+          "url": "https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic"
+        },
+        {
+          "title": "I Systems vs Traditional Coding",
+          "url": "https://www.youtube.com/watch?v=P7lryCIvxgA"
+        },
+        {
+          "title": "ibe Coding Fundamentals In 33 minutes",
+          "url": "https://www.youtube.com/watch?v=iLCDSY2XX7E"
+        },
+        {
+          "title": "hat is Vibe Coding?",
+          "url": "https://www.youtube.com/watch?v=5OWurmg41tI"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2672
+      }
+    },
+    {
+      "id": "0TMdly8yiqnNR8sx36iqc",
+      "label": "Code Reviews",
+      "content": "# AI-Powered Code Reviews\n\nAI-powered code reviews leverage machine learning models to analyze source code and identify potential issues, such as bugs, security vulnerabilities, code style violations, and performance bottlenecks. These tools can automate parts of the code review process, freeing up developers to focus on more complex problems and improving the overall quality and maintainability of the codebase.",
+      "resources": [
+        {
+          "title": "Common workflows - Claude Code",
+          "url": "https://code.claude.com/docs/en/common-workflows"
+        },
+        {
+          "title": "AI Code Reviews",
+          "url": "https://github.com/resources/articles/ai-code-reviews"
+        },
+        {
+          "title": "AI Code Review: How to Make it Work for You",
+          "url": "https://www.startearly.ai/post/ai-code-review-how-to-make-it-work-for-you"
+        },
+        {
+          "title": "Automatic code reviews with OpenAI Codex",
+          "url": "https://www.youtube.com/watch?v=HwbSWVg5Ln4&t=83s"
+        },
+        {
+          "title": "You've Been Using AI the Hard Way (Use This Instead)",
+          "url": "https://www.youtube.com/watch?v=MsQACpcuTkU"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2864
+      }
+    },
+    {
+      "id": "q7NpwqQXUp4wt2to-yFiP",
+      "label": "Docs Generation",
+      "content": "# Documentation Generation with AI\n\nAI-powered documentation generation leverages machine learning models to automatically create and maintain software documentation. These tools can analyze code, comments, and other project artifacts to produce API references, tutorials, and other types of documentation, reducing the manual effort required and ensuring accuracy and consistency. This helps developers by freeing them from manual tasks and ensuring that their APIs are well documented.",
+      "resources": [
+        {
+          "title": "AI code documentation: Benefits and top tips",
+          "url": "https://www.ibm.com/think/insights/ai-code-documentation-benefits-top-tips"
+        },
+        {
+          "title": "AI Code Documentation Generators: A Guide",
+          "url": "https://overcast.blog/ai-code-documentation-generators-a-guide-b6cd72cd0ec4"
+        },
+        {
+          "title": "Automate Your Documentation with Claude Code & GitHub Actions: A Step-by-Step Guide",
+          "url": "https://medium.com/@fra.bernhardt/automate-your-documentation-with-claude-code-github-actions-a-step-by-step-guide-2be2d315ed45"
+        },
+        {
+          "title": "How I Built a Tool to Auto-Generate GitHub Documentation with LLMs",
+          "url": "https://www.youtube.com/watch?v=QYchuz6nBR8"
+        },
+        {
+          "title": "How to Generate API Documentation Using AI",
+          "url": "https://www.youtube.com/watch?v=1529XqH50Xs"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 3056
+      }
+    },
+    {
+      "id": "UTupdqjOyLh7-56_0SXJ8",
+      "label": "Learn the Basics",
+      "content": "# Generative AI for Frontend Development\n\nGenerative AI uses algorithms to create new content, like code or designs, based on the data it's trained on. This means it can help frontend developers by automatically generating things like UI elements, suggesting code snippets, or even creating entire webpage layouts based on specific requirements and examples. Essentially, it's a tool that can automate repetitive tasks and inspire new ideas in the frontend development workflow.",
+      "resources": [
+        {
+          "title": "AI in software development - IBM",
+          "url": "https://www.ibm.com/think/topics/ai-in-software-development"
+        },
+        {
+          "title": "AI in software development",
+          "url": "https://github.com/resources/articles/ai-in-software-development"
+        },
+        {
+          "title": "The right way to implement AI into your frontend development workflow",
+          "url": "https://blog.logrocket.com/frontend-ai-tools-for-developers/"
+        },
+        {
+          "title": "5 Best AI Models For Frontend Development and UI Design",
+          "url": "https://www.index.dev/blog/ai-models-frontend-development-ui-generation"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2480
+      }
+    },
+    {
+      "id": "ipcNHz8KbfpE57kNP15hP",
+      "label": "AI Assisted Coding",
+      "content": "# AI-Assisted Coding\n\nAI-assisted coding involves using artificial intelligence tools to help developers write code more efficiently and effectively. These tools can provide real-time suggestions, automate repetitive tasks, identify potential errors, and even generate code snippets based on natural language descriptions, ultimately speeding up development and improving code quality.",
+      "resources": [
+        {
+          "title": "AI-Assisted Programming",
+          "url": "https://www.hkdca.com/wp-content/uploads/2025/06/ai-assisted-programming-oreilly.pdf"
+        },
+        {
+          "title": "How to Become an Expert in AI-Assisted Coding – A Handbook for Developers",
+          "url": "https://www.freecodecamp.org/news/how-to-become-an-expert-in-ai-assisted-coding-a-handbook-for-developers/"
+        },
+        {
+          "title": "Best Practices I Learned for AI Assisted Coding",
+          "url": "https://statistician-in-stilettos.medium.com/best-practices-i-learned-for-ai-assisted-coding-70ff7359d403"
+        },
+        {
+          "title": "How to elevate software development with AI-assisted coding",
+          "url": "https://www.youtube.com/watch?v=S2GqQ4gJAH0"
+        },
+        {
+          "title": "Everything You Need to Know About Coding with AI // NOT vibe coding",
+          "url": "https://www.youtube.com/watch?v=5fhcklZe-qE"
+        },
+        {
+          "title": "hat Is Vibe Coding? Building Software with Agentic AI",
+          "url": "https://www.youtube.com/watch?v=Y68FF_nUSWE"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 2480
+      }
+    },
+    {
+      "id": "Gv_g4gK6pZK6l_0xAn34X",
+      "label": "Prompting Techniques",
+      "content": "# Prompt Engineering\n\nPrompt engineering is the process of crafting effective inputs (prompts) to guide AI models to generate desired outputs. It involves strategically designing prompts to optimize the model’s performance by providing clear instructions, context, and examples. Effective prompt engineering can improve the quality, relevance, and accuracy of responses, making it essential for applications like chatbots, content generation, and automated support. By refining prompts, developers can better control the model’s behavior, reduce ambiguity, and achieve more consistent results, enhancing the overall effectiveness of AI-driven systems.",
+      "resources": [
+        {
+          "title": "Visit Dedicated Prompt Engineering Roadmap",
+          "url": "https://roadmap.sh/prompt-engineering"
+        },
+        {
+          "title": "Introduction to Prompt Engineering",
+          "url": "https://learnprompting.org/courses/intro-to-prompt-engineering"
+        },
+        {
+          "title": "What is Prompt Engineering? A Detailed Guide For 2026",
+          "url": "https://www.datacamp.com/blog/what-is-prompt-engineering-the-future-of-ai-communication"
+        },
+        {
+          "title": "Prompting Techniques",
+          "url": "https://www.promptingguide.ai/techniques"
+        },
+        {
+          "title": "Prompt engineering techniques",
+          "url": "https://www.ibm.com/think/topics/prompt-engineering-techniques"
+        },
+        {
+          "title": "What is Prompt Engineering?",
+          "url": "https://www.youtube.com/watch?v=nf1e-55KKbg"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 2864
+      }
+    },
+    {
+      "id": "Bic4PHhz-YqzPWRimJO83",
+      "label": "Gemini",
+      "content": "Gemini is a family of multimodal large language models (LLMs) developed by Google. These models are designed to handle and understand different types of data, including text, code, images, audio, and video. They are used to build AI-powered features by providing capabilities such as natural language understanding, content generation, and complex reasoning.",
+      "resources": [
+        {
+          "title": "Google Gemini",
+          "url": "https://gemini.google.com/"
+        },
+        {
+          "title": "Google Gemini Docs",
+          "url": "https://workspace.google.com/solutions/ai/"
+        },
+        {
+          "title": "Welcome to the Gemini era",
+          "url": "https://www.youtube.com/watch?v=_fuimO6ErKI"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 3248
+      }
+    },
+    {
+      "id": "-ye5ZtYFDoYGpj-UJaBP8",
+      "label": "OpenAI",
+      "content": "OpenAI provides a suite of artificial intelligence models and tools accessible through an API. These models can perform tasks like generating text, translating languages, writing different kinds of creative content, and answering your questions in an informative way. Developers can integrate these powerful AI capabilities into their applications by sending requests to OpenAI's API endpoints and receiving responses.",
+      "resources": [
+        {
+          "title": "OpenAI",
+          "url": "https://platform.openai.com/docs/overview"
+        },
+        {
+          "title": "OpenAI Models",
+          "url": "https://platform.openai.com/docs/models"
+        },
+        {
+          "title": "OpenAI Academy",
+          "url": "https://academy.openai.com/"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 3344
+      }
+    },
+    {
+      "id": "Lw2nR7x8PYgq1P5CxPAxi",
+      "label": "Anthropic",
+      "content": "Anthropic is an AI safety and research company focused on developing reliable, interpretable, and steerable AI systems. They create AI models, like Claude, that are designed to be helpful, harmless, and honest, prioritizing safety through techniques like Constitutional AI, where the AI is guided by a set of principles during its training and operation. They can be integrated via APIs to add functionality to applications.",
+      "resources": [
+        {
+          "title": "Anthropic",
+          "url": "https://www.anthropic.com/"
+        },
+        {
+          "title": "Anthropic Academy",
+          "url": "https://www.anthropic.com/learn"
+        },
+        {
+          "title": "Anthropic Tutorials",
+          "url": "https://claude.com/resources/tutorials"
+        },
+        {
+          "title": "Anthropic: What We Know About the Company Behind Claude AI",
+          "url": "https://builtin.com/articles/anthropic"
+        }
+      ],
+      "position": {
+        "x": -250,
+        "y": 3440
+      }
+    },
+    {
+      "id": "MdYPIf_9ezbIp6Dm5Fyme",
+      "label": "Implementing AI",
+      "content": "Implementing AI in frontend development involves integrating artificial intelligence capabilities directly into user interfaces and workflows. This can range from simple tasks like intelligent form validation to complex features such as personalized content recommendations or AI-powered chatbots. Several major providers offer generative AI solutions that can be leveraged for frontend implementation, including Google with its AI platform, Antropic with its models like Claude, and OpenAI with its popular GPT series. These tools provide developers with the ability to incorporate AI functionalities to improve user experience and streamline development processes.",
+      "resources": [
+        {
+          "title": "Anthropic vs OpenAI vs Gemini: Which Generative AI Model is Right for Enterprise Use?",
+          "url": "https://www.aqedigital.com/blog/anthropic-vs-openai-vs-gemini/"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3344
+      }
+    },
+    {
+      "id": "EYT2rTLZ8tUW2u8DOnAWF",
+      "label": "Refactoring",
+      "content": "# Refactoring with AI\n\nRefactoring, in the context of software development, is the process of restructuring existing computer code—changing its internal structure—without changing its external behavior. AI tools can assist in this process by analyzing code for potential improvements in readability, performance, and maintainability. They can automatically suggest or even implement changes like simplifying complex logic, removing redundant code, and improving code style consistency, ultimately leading to a cleaner and more efficient codebase.",
+      "resources": [
+        {
+          "title": "hat is AI code refactoring? - IBM",
+          "url": "https://www.ibm.com/think/topics/ai-code-refactoring"
+        },
+        {
+          "title": "What is AI code refactoring?",
+          "url": "https://graphite.com/guides/what-is-ai-code-refactoring"
+        },
+        {
+          "title": "Using AI to Refactor Legacy Code: A Practical Guide with Scott Wierschem",
+          "url": "https://www.youtube.com/watch?v=B7Yt-WmlW2I"
+        },
+        {
+          "title": "AI-Driven Code Refactoring: Improving Legacy Codebases Automatically - Jorrik Klijnsma",
+          "url": "https://www.youtube.com/watch?v=u8tvVxUOwvY"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2960
+      }
+    },
+    {
+      "id": "Nx7mjvYgqLpmJ0_iSx5of",
+      "label": "Applications",
+      "content": "# AI Applications in Frontend Development\n\nAI is increasingly being used to automate tasks, improve user interfaces, and enhance the overall development process in frontend. It can help with code generation, intelligent suggestions, automated testing, and creating personalized user experiences through features like dynamic content and adaptive layouts. This integration aims to make development faster, more efficient, and more user-centric.",
+      "resources": [
+        {
+          "title": "AI in software development",
+          "url": "https://www.ibm.com/think/topics/ai-in-software-development"
+        },
+        {
+          "title": "AI in software development: How to use it, benefits, and key trends",
+          "url": "https://appfire.com/resources/blog/ai-in-software-development"
+        },
+        {
+          "title": "AI-Assisted Software Development: A Comprehensive Guide with Practical Prompts (Part 1/3)",
+          "url": "https://aalapdavjekar.medium.com/ai-assisted-software-development-a-comprehensive-guide-with-practical-prompts-part-1-3-989a529908e0"
+        }
+      ],
+      "position": {
+        "x": 250,
+        "y": 2768
+      }
+    },
+    {
+      "id": "e4j6u0e_WqK1vfrUwJJ4M",
+      "label": "Agents",
+      "content": "# AI Agents\n\nAI agents are autonomous programs designed to help developers write code more efficiently. These agents can automate repetitive tasks, suggest code completions, identify errors, and even generate entire code blocks based on natural language descriptions or existing code patterns. They leverage machine learning models to understand code syntax, semantics, and context, enabling them to provide intelligent and relevant assistance throughout the software development lifecycle.",
+      "resources": [
+        {
+          "title": "Visit the Dedicated AI Agents Roadmap",
+          "url": "https://roadmap.sh/ai-agents"
+        },
+        {
+          "title": "What are AI Agents? - IBM",
+          "url": "https://www.ibm.com/think/topics/ai-agents"
+        },
+        {
+          "title": "AI Agents Explained in Simple Terms for Beginners",
+          "url": "https://www.geeky-gadgets.com/ai-agents-explained-for-beginners/"
+        },
+        {
+          "title": "From Zero to Your First AI Agent in 25 Minutes (No Coding)",
+          "url": "https://www.youtube.com/watch?v=EH5jx5qPabU"
+        },
+        {
+          "title": "What are AI Agents?",
+          "url": "https://www.youtube.com/watch?v=F8NKVhkZZWI"
+        },
+        {
+          "title": "I Agents, Clearly Explained",
+          "url": "https://www.youtube.com/watch?v=FwOTs4UxQS4"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 2960
+      }
+    },
+    {
+      "id": "XFy2gj7DmXeaCoc6MZo_j",
+      "label": "MCP",
+      "content": "# Model Context Protocol (MCP)\n\nModel Context Protocol (MCP) is a rulebook that tells an AI agent how to pack background information before it sends a prompt to a language model. It lists what pieces go into the prompt—things like the system role, the user’s request, past memory, tool calls, or code snippets—and fixes their order. Clear tags mark each piece, so both humans and machines can see where one part ends and the next begins. Keeping the format steady cuts confusion, lets different tools work together, and makes it easier to test or swap models later. When agents follow MCP, the model gets a clean, complete prompt and can give better answers.",
+      "resources": [
+        {
+          "title": "MCP: Build Rich-Context AI Apps with Anthropic",
+          "url": "https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/"
+        },
+        {
+          "title": "Model Context Protocol",
+          "url": "https://modelcontextprotocol.io/introduction"
+        },
+        {
+          "title": "modelcontexprotocol",
+          "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+        },
+        {
+          "title": "The Ultimate Guide to MCP",
+          "url": "https://guangzhengli.com/blog/en/model-context-protocol"
+        },
+        {
+          "title": "A Clear Intro to MCP (Model Context Protocol) with Code Examples",
+          "url": "https://towardsdatascience.com/clear-intro-to-mcp/"
+        },
+        {
+          "title": "Model Context Protocol (MCP): A Guide With Demo Project",
+          "url": "https://www.datacamp.com/tutorial/mcp-model-context-protocol"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3056
+      }
+    },
+    {
+      "id": "xL8d-uHMpJKwUvT8z-Jia",
+      "label": "Skills",
+      "content": "AI coding assistants can leverage \"skills\" – pre-defined functions or tools exposed to the AI that allow it to perform specific actions. Instead of relying solely on their internal knowledge and large language models, these assistants can call upon these skills (like running tests, deploying code, or querying databases) when needed. This allows the AI to interact with the development environment and execute tasks directly, improving accuracy and efficiency, all while minimizing the context window required for each action.",
+      "resources": [
+        {
+          "title": "Agent Skills with Anthropic",
+          "url": "https://www.deeplearning.ai/short-courses/agent-skills-with-anthropic/"
+        },
+        {
+          "title": "Agent Skills: The Universal Standard Transforming How AI Agents Work",
+          "url": "https://medium.com/@richardhightower/agent-skills-the-universal-standard-transforming-how-ai-agents-work-fc7397406e2e"
+        },
+        {
+          "title": "AI Agents or Skills? Why the Answer Is ‘Both’",
+          "url": "https://thenewstack.io/ai-agents-or-skills-why-the-answer-is-both/"
+        },
+        {
+          "title": "Agent Skills vs Tools: What Actually Matters",
+          "url": "https://blog.arcade.dev/what-are-agent-skills-and-tools"
+        },
+        {
+          "title": "Claude Agent Skills Explained",
+          "url": "https://www.youtube.com/watch?v=fOxC44g8vig"
+        },
+        {
+          "title": "Agent Skills Explained: Why This Changes Everything for AI Development",
+          "url": "https://www.youtube.com/watch?v=Ihoxov5x66k"
+        },
+        {
+          "title": "The complete guide to Agent Skills",
+          "url": "https://www.youtube.com/watch?v=fabAI1OKKww"
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 3152
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "VlNNwIEDWqQXtqkHWJYzC",
+      "target": "yCnn-NfSxIybUQ2iTuUGq"
+    },
+    {
+      "source": "yCnn-NfSxIybUQ2iTuUGq",
+      "target": "R12sArWVpbIs_PHxBqVaR"
+    },
+    {
+      "source": "R12sArWVpbIs_PHxBqVaR",
+      "target": "ZhSuu2VArnzPDp6dPQQSC"
+    },
+    {
+      "source": "ZhSuu2VArnzPDp6dPQQSC",
+      "target": "aqMaEY8gkKMikiqleV5EP"
+    },
+    {
+      "source": "aqMaEY8gkKMikiqleV5EP",
+      "target": "hkxw9jPGYphmjhTjw8766"
+    },
+    {
+      "source": "hkxw9jPGYphmjhTjw8766",
+      "target": "P82WFaTPgQEPNp5IIuZ1Y"
+    },
+    {
+      "source": "P82WFaTPgQEPNp5IIuZ1Y",
+      "target": "yWG2VUkaF5IJVVut6AiSy"
+    },
+    {
+      "source": "yWG2VUkaF5IJVVut6AiSy",
+      "target": "ZhJhf1M2OphYbEmduFq-9"
+    },
+    {
+      "source": "ZhJhf1M2OphYbEmduFq-9",
+      "target": "ODcfFEorkfJNupoQygM53"
+    },
+    {
+      "source": "ODcfFEorkfJNupoQygM53",
+      "target": "MXnFhZlNB1zTsBFDyni9H"
+    },
+    {
+      "source": "MXnFhZlNB1zTsBFDyni9H",
+      "target": "NIY7c4TQEEHx0hATu-k5C"
+    },
+    {
+      "source": "NIY7c4TQEEHx0hATu-k5C",
+      "target": "R_I4SGYqLk5zze5I1zS_E"
+    },
+    {
+      "source": "R_I4SGYqLk5zze5I1zS_E",
+      "target": "IqvS1V-98cxko3e9sBQgP"
+    },
+    {
+      "source": "IqvS1V-98cxko3e9sBQgP",
+      "target": "qmTVMJDsEhNIkiwE_UTYu"
+    },
+    {
+      "source": "qmTVMJDsEhNIkiwE_UTYu",
+      "target": "zIoSJMX3cuzCgDYHjgbEh"
+    },
+    {
+      "source": "zIoSJMX3cuzCgDYHjgbEh",
+      "target": "yrq3nOwFREzl-9EKnpU-e"
+    },
+    {
+      "source": "yrq3nOwFREzl-9EKnpU-e",
+      "target": "SLxA5qJFp_28TRzr1BjxZ"
+    },
+    {
+      "source": "SLxA5qJFp_28TRzr1BjxZ",
+      "target": "ib_FHinhrw8VuSet-xMF7"
+    },
+    {
+      "source": "ib_FHinhrw8VuSet-xMF7",
+      "target": "eXezX7CVNyC1RuyU_I4yP"
+    },
+    {
+      "source": "eXezX7CVNyC1RuyU_I4yP",
+      "target": "-bHFIiXnoUQSov64WI9yo"
+    },
+    {
+      "source": "-bHFIiXnoUQSov64WI9yo",
+      "target": "ERAdwL1G9M1bnx-fOm5ZA"
+    },
+    {
+      "source": "ERAdwL1G9M1bnx-fOm5ZA",
+      "target": "tG5v3O4lNIFc2uCnacPak"
+    },
+    {
+      "source": "tG5v3O4lNIFc2uCnacPak",
+      "target": "ZR-qZ2Lcbu3FtqaMd3wM4"
+    },
+    {
+      "source": "ZR-qZ2Lcbu3FtqaMd3wM4",
+      "target": "DxOSKnqAjZOPP-dq_U7oP"
+    },
+    {
+      "source": "DxOSKnqAjZOPP-dq_U7oP",
+      "target": "XDTD8el6OwuQ55wC-X4iV"
+    },
+    {
+      "source": "XDTD8el6OwuQ55wC-X4iV",
+      "target": "eghnfG4p7i-EDWfp3CQXC"
+    },
+    {
+      "source": "eghnfG4p7i-EDWfp3CQXC",
+      "target": "9VcGfDBBD8YcKatj4VcH1"
+    },
+    {
+      "source": "9VcGfDBBD8YcKatj4VcH1",
+      "target": "hkSc_1x09m7-7BO7WzlDT"
+    },
+    {
+      "source": "hkSc_1x09m7-7BO7WzlDT",
+      "target": "NS-hwaWa5ebSmNNRoxFDp"
+    },
+    {
+      "source": "NS-hwaWa5ebSmNNRoxFDp",
+      "target": "sCjErk7rfWAUvhl8Kfm3n"
+    },
+    {
+      "source": "sCjErk7rfWAUvhl8Kfm3n",
+      "target": "4W7UXfdKIUsm1bUrjdTVT"
+    },
+    {
+      "source": "4W7UXfdKIUsm1bUrjdTVT",
+      "target": "0Awx3zEI5_gYEIrD7IVX6"
+    },
+    {
+      "source": "0Awx3zEI5_gYEIrD7IVX6",
+      "target": "zbkpu_gvQ4mgCiZKzS1xv"
+    },
+    {
+      "source": "zbkpu_gvQ4mgCiZKzS1xv",
+      "target": "NFjsI712_qP0IOmjuqXar"
+    },
+    {
+      "source": "NFjsI712_qP0IOmjuqXar",
+      "target": "igg4_hb3XE3vuvY8ufV-4"
+    },
+    {
+      "source": "igg4_hb3XE3vuvY8ufV-4",
+      "target": "hVQ89f6G0LXEgHIOKHDYq"
+    },
+    {
+      "source": "hVQ89f6G0LXEgHIOKHDYq",
+      "target": "g5itUjgRXd9vs9ujHezFl"
+    },
+    {
+      "source": "g5itUjgRXd9vs9ujHezFl",
+      "target": "jramLk8FGuaEH4YpHIyZT"
+    },
+    {
+      "source": "jramLk8FGuaEH4YpHIyZT",
+      "target": "DaynCz5RR26gjT6N6gTDL"
+    },
+    {
+      "source": "DaynCz5RR26gjT6N6gTDL",
+      "target": "U5mD5FmVx7VWeKxDpQxB5"
+    },
+    {
+      "source": "U5mD5FmVx7VWeKxDpQxB5",
+      "target": "RDWbG3Iui6IPgp0shvXtg"
+    },
+    {
+      "source": "RDWbG3Iui6IPgp0shvXtg",
+      "target": "AfH2zCbqzw0Nisg1yyISS"
+    },
+    {
+      "source": "AfH2zCbqzw0Nisg1yyISS",
+      "target": "uum7vOhOUR38vLuGZy8Oa"
+    },
+    {
+      "source": "uum7vOhOUR38vLuGZy8Oa",
+      "target": "rmcm0CZbtNVC9LZ14-H6h"
+    },
+    {
+      "source": "rmcm0CZbtNVC9LZ14-H6h",
+      "target": "JanR7I_lNnUCXhCMGLdn-"
+    },
+    {
+      "source": "JanR7I_lNnUCXhCMGLdn-",
+      "target": "ruoFa3M4bUE3Dg6GXSiUI"
+    },
+    {
+      "source": "ruoFa3M4bUE3Dg6GXSiUI",
+      "target": "NQ95TJCe3E1IwEuBa__D6"
+    },
+    {
+      "source": "NQ95TJCe3E1IwEuBa__D6",
+      "target": "VxiQPgcYDFAT6WgSRWpIA"
+    },
+    {
+      "source": "VxiQPgcYDFAT6WgSRWpIA",
+      "target": "Hk8AVonOd693_y1sykPqd"
+    },
+    {
+      "source": "Hk8AVonOd693_y1sykPqd",
+      "target": "-SpsNeOZBkQfDA-rwzgPg"
+    },
+    {
+      "source": "-SpsNeOZBkQfDA-rwzgPg",
+      "target": "Cxspmb14_0i1tfw-ZLxEu"
+    },
+    {
+      "source": "Cxspmb14_0i1tfw-ZLxEu",
+      "target": "OL8I6nOZ8hGGWmtxg_Mv8"
+    },
+    {
+      "source": "OL8I6nOZ8hGGWmtxg_Mv8",
+      "target": "3TE_iYvbklXK0be-5f2M7"
+    },
+    {
+      "source": "3TE_iYvbklXK0be-5f2M7",
+      "target": "k6rp6Ua9qUEW_DA_fOg5u"
+    },
+    {
+      "source": "k6rp6Ua9qUEW_DA_fOg5u",
+      "target": "SGDf_rbfmFSHlxI-Czzlz"
+    },
+    {
+      "source": "SGDf_rbfmFSHlxI-Czzlz",
+      "target": "KJRkrFZIihCUBrOf579EU"
+    },
+    {
+      "source": "KJRkrFZIihCUBrOf579EU",
+      "target": "zNFYAJaSq0YZXL5Rpx1NX"
+    },
+    {
+      "source": "zNFYAJaSq0YZXL5Rpx1NX",
+      "target": "BBsXxkbbEG-gnbM1xXKrj"
+    },
+    {
+      "source": "BBsXxkbbEG-gnbM1xXKrj",
+      "target": "P4st_telfCwKLSAU2WsQP"
+    },
+    {
+      "source": "P4st_telfCwKLSAU2WsQP",
+      "target": "L7AllJfKvClaam3y-u6DP"
+    },
+    {
+      "source": "L7AllJfKvClaam3y-u6DP",
+      "target": "5eUbDdOTOfaOhUlZAmmXW"
+    },
+    {
+      "source": "5eUbDdOTOfaOhUlZAmmXW",
+      "target": "0moPO23ol33WsjVXSpTGf"
+    },
+    {
+      "source": "0moPO23ol33WsjVXSpTGf",
+      "target": "n0q32YhWEIAUwbGXexoqV"
+    },
+    {
+      "source": "n0q32YhWEIAUwbGXexoqV",
+      "target": "CMrss8E2W0eA6DVEqtPjT"
+    },
+    {
+      "source": "CMrss8E2W0eA6DVEqtPjT",
+      "target": "XWJxV42Dpu2D3xDK10Pn3"
+    },
+    {
+      "source": "XWJxV42Dpu2D3xDK10Pn3",
+      "target": "iUxXq7beg55y76dkwhM13"
+    },
+    {
+      "source": "iUxXq7beg55y76dkwhM13",
+      "target": "io0RHJWIcVxDhcYkV9d38"
+    },
+    {
+      "source": "io0RHJWIcVxDhcYkV9d38",
+      "target": "V70884VcuXkfrfHyLGtUg"
+    },
+    {
+      "source": "V70884VcuXkfrfHyLGtUg",
+      "target": "PoM77O2OtxPELxfrW1wtl"
+    },
+    {
+      "source": "PoM77O2OtxPELxfrW1wtl",
+      "target": "VOGKiG2EZVfCBAaa7Df0W"
+    },
+    {
+      "source": "VOGKiG2EZVfCBAaa7Df0W",
+      "target": "dsTegXTyupjS8iU6I7Xiv"
+    },
+    {
+      "source": "dsTegXTyupjS8iU6I7Xiv",
+      "target": "dIQXjFEUAJAGxxfAYceHU"
+    },
+    {
+      "source": "dIQXjFEUAJAGxxfAYceHU",
+      "target": "Pxyk3nBlWbgmMjsA93E70"
+    },
+    {
+      "source": "Pxyk3nBlWbgmMjsA93E70",
+      "target": "KMA7NkxFbPoUDtFnGBFnj"
+    },
+    {
+      "source": "KMA7NkxFbPoUDtFnGBFnj",
+      "target": "mQHpSyMR4Rra4mqAslgiS"
+    },
+    {
+      "source": "mQHpSyMR4Rra4mqAslgiS",
+      "target": "GJctl0tVXe4B70s35RkLT"
+    },
+    {
+      "source": "GJctl0tVXe4B70s35RkLT",
+      "target": "2MRvAK9G9RGM_auWytcKh"
+    },
+    {
+      "source": "2MRvAK9G9RGM_auWytcKh",
+      "target": "h26uS3muFCabe6ekElZcI"
+    },
+    {
+      "source": "h26uS3muFCabe6ekElZcI",
+      "target": "wA2fSYsbBYU02VJXAvUz8"
+    },
+    {
+      "source": "wA2fSYsbBYU02VJXAvUz8",
+      "target": "j2H1qGosbveayviOCVkUs"
+    },
+    {
+      "source": "j2H1qGosbveayviOCVkUs",
+      "target": "UvCVChB6NZ_yUg0RdIJ2o"
+    },
+    {
+      "source": "UvCVChB6NZ_yUg0RdIJ2o",
+      "target": "hE-DbpBpYrfB8tmBEjTnG"
+    },
+    {
+      "source": "hE-DbpBpYrfB8tmBEjTnG",
+      "target": "f9zlP6lGhfe6HBHVYiySu"
+    },
+    {
+      "source": "f9zlP6lGhfe6HBHVYiySu",
+      "target": "A1ZUy16cVRYqmHxoCtUb0"
+    },
+    {
+      "source": "A1ZUy16cVRYqmHxoCtUb0",
+      "target": "vpzh9bNXCxgdDFQLsot2_"
+    },
+    {
+      "source": "vpzh9bNXCxgdDFQLsot2_",
+      "target": "kPJ0jZo5AbOzvZgv0zwp0"
+    },
+    {
+      "source": "kPJ0jZo5AbOzvZgv0zwp0",
+      "target": "_Uh-UFNe2wP2TV0x2lKY_"
+    },
+    {
+      "source": "_Uh-UFNe2wP2TV0x2lKY_",
+      "target": "o8GstE5gxcGByh-D7lwqT"
+    },
+    {
+      "source": "o8GstE5gxcGByh-D7lwqT",
+      "target": "PJRsqg5Vx9gQTodxaeZfz"
+    },
+    {
+      "source": "PJRsqg5Vx9gQTodxaeZfz",
+      "target": "wfGz8pshGQARZ7qStGoSD"
+    },
+    {
+      "source": "wfGz8pshGQARZ7qStGoSD",
+      "target": "6d8cjWZ4BuUjwT0seiuzJ"
+    },
+    {
+      "source": "6d8cjWZ4BuUjwT0seiuzJ",
+      "target": "dz7_QXoO7X0WmS5xuAhhJ"
+    },
+    {
+      "source": "dz7_QXoO7X0WmS5xuAhhJ",
+      "target": "JWU9jc12_ewaIKt3qWLcp"
+    },
+    {
+      "source": "JWU9jc12_ewaIKt3qWLcp",
+      "target": "66ya3WdtlkjQyBTc3Lein"
+    },
+    {
+      "source": "66ya3WdtlkjQyBTc3Lein",
+      "target": "FyNXhHq1VIASNq-LI7JIu"
+    },
+    {
+      "source": "FyNXhHq1VIASNq-LI7JIu",
+      "target": "ap4h4v5Sr4jBH3GwWSH8x"
+    },
+    {
+      "source": "ap4h4v5Sr4jBH3GwWSH8x",
+      "target": "3HgiMfqihjWceSxd6ei8s"
+    },
+    {
+      "source": "3HgiMfqihjWceSxd6ei8s",
+      "target": "e-k6EhoxYG9h0x6vWOrDh"
+    },
+    {
+      "source": "e-k6EhoxYG9h0x6vWOrDh",
+      "target": "tWDmeXItfQDxB8Jij_V4L"
+    },
+    {
+      "source": "tWDmeXItfQDxB8Jij_V4L",
+      "target": "RcC1fVuePQZ59AsJfeTdR"
+    },
+    {
+      "source": "RcC1fVuePQZ59AsJfeTdR",
+      "target": "HQrxxDxKN8gizvXRU5psW"
+    },
+    {
+      "source": "HQrxxDxKN8gizvXRU5psW",
+      "target": "CKlkVK_7GZ7xzIUHJqZr8"
+    },
+    {
+      "source": "CKlkVK_7GZ7xzIUHJqZr8",
+      "target": "E7-LveK7jO2npxVTLUDfw"
+    },
+    {
+      "source": "E7-LveK7jO2npxVTLUDfw",
+      "target": "yKNdBbahm_h81xdMDT-qx"
+    },
+    {
+      "source": "yKNdBbahm_h81xdMDT-qx",
+      "target": "IZKl6PxbvgNkryAkdy3-p"
+    },
+    {
+      "source": "IZKl6PxbvgNkryAkdy3-p",
+      "target": "0TMdly8yiqnNR8sx36iqc"
+    },
+    {
+      "source": "0TMdly8yiqnNR8sx36iqc",
+      "target": "q7NpwqQXUp4wt2to-yFiP"
+    },
+    {
+      "source": "q7NpwqQXUp4wt2to-yFiP",
+      "target": "UTupdqjOyLh7-56_0SXJ8"
+    },
+    {
+      "source": "UTupdqjOyLh7-56_0SXJ8",
+      "target": "ipcNHz8KbfpE57kNP15hP"
+    },
+    {
+      "source": "ipcNHz8KbfpE57kNP15hP",
+      "target": "Gv_g4gK6pZK6l_0xAn34X"
+    },
+    {
+      "source": "Gv_g4gK6pZK6l_0xAn34X",
+      "target": "Bic4PHhz-YqzPWRimJO83"
+    },
+    {
+      "source": "Bic4PHhz-YqzPWRimJO83",
+      "target": "-ye5ZtYFDoYGpj-UJaBP8"
+    },
+    {
+      "source": "-ye5ZtYFDoYGpj-UJaBP8",
+      "target": "Lw2nR7x8PYgq1P5CxPAxi"
+    },
+    {
+      "source": "Lw2nR7x8PYgq1P5CxPAxi",
+      "target": "MdYPIf_9ezbIp6Dm5Fyme"
+    },
+    {
+      "source": "MdYPIf_9ezbIp6Dm5Fyme",
+      "target": "EYT2rTLZ8tUW2u8DOnAWF"
+    },
+    {
+      "source": "EYT2rTLZ8tUW2u8DOnAWF",
+      "target": "Nx7mjvYgqLpmJ0_iSx5of"
+    },
+    {
+      "source": "Nx7mjvYgqLpmJ0_iSx5of",
+      "target": "e4j6u0e_WqK1vfrUwJJ4M"
+    },
+    {
+      "source": "e4j6u0e_WqK1vfrUwJJ4M",
+      "target": "XFy2gj7DmXeaCoc6MZo_j"
+    },
+    {
+      "source": "XFy2gj7DmXeaCoc6MZo_j",
+      "target": "xL8d-uHMpJKwUvT8z-Jia"
+    }
+  ]
+}
