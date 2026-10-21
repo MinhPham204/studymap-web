@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "type-check": "tsc --noEmit",
+    "type-check": "npm run type-check:app && npm run type-check:node",
+    "type-check:app": "tsc --noEmit -p tsconfig.app.json",
+    "type-check:node": "tsc --noEmit -p tsconfig.node.json",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
