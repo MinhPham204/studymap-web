@@ -10,6 +10,7 @@ import { useAppSelector } from "../../store/hooks";
 const navItems = [
   { to: "/", label: "Home", icon: HiOutlineHome },
   { to: "/dashboard", label: "Roadmap", icon: MdOutlineMap },
+  { to: "/classes", label: "Classes", icon: HiOutlineUsers },
   { to: "/community", label: "Community", icon: HiOutlineUsers },
   { to: "/flashcards", label: "Flashcards", icon: IoLayersOutline, roleAware: true },
   { to: "/billing", label: "Plan", icon: IoCardOutline, teacherOnly: true },

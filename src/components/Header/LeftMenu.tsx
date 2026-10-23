@@ -32,6 +32,7 @@ function LeftMenu({ onOpen }: LeftMenuProps) {
   const menuItems = [
     { to: "/", label: "Home", icon: HiOutlineHome },
     { to: "/dashboard", label: "Roadmap", icon: MdOutlineMap },
+    { to: "/classes", label: "Classes", icon: HiOutlineUsers },
     { to: "/community", label: "Community", icon: HiOutlineUsers },
     {
       to: role === USER_ROLES.TEACHER ? "/flashcards/teacher" : "/flashcards/student",

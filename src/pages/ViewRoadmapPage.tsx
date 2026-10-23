@@ -46,7 +46,6 @@ import {
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { setRoadmapId } from "../store/slices/roadmap/viewSlice";
 import {
-  type NodeTracking,
   type NodeTrackingResponse,
   type RoadmapResponse,
 } from "../types/dto/roadmap.dto";
@@ -1104,28 +1103,6 @@ function ViewRoadmapPage() {
     setActiveOutlineNodeId(nodeId);
     setFocusRequest({ nodeId, nonce: Date.now() });
     setIsOutlineOpen(false);
-  };
-
-  const handleOutlineToggleDone = async (
-    nodeId: string,
-    currentStatus: string,
-  ) => {
-    if (!id) return;
-    const newStatus: NodeTracking =
-      currentStatus === "DONE" ? "PENDING" : "DONE";
-    setNodes((prev) =>
-      prev.map((n) =>
-        n.id === nodeId
-          ? { ...n, data: { ...n.data, trackingStatus: newStatus } }
-          : n,
-      ),
-    );
-    try {
-      await RoadmapService.updateNodeTracking(id, { nodeId, status: newStatus });
-      await refreshTracking();
-    } catch {
-      await refreshTracking();
-    }
   };
 
   const focusLastNodeStorageKey = id ? `memap:focus-last-node:${id}` : null;
@@ -2229,16 +2206,16 @@ function ViewRoadmapPage() {
                                     )}
                                   </p>
                                 </button>
-                                <button
-                                  type="button"
-                                  title={isDone ? "Mark as pending" : "Mark as done"}
-                                  onClick={() => handleOutlineToggleDone(node.id, trackingStatus ?? "PENDING")}
-                                  className={`flex w-9 shrink-0 items-center justify-center transition-colors ${
-                                    isDone ? "text-green-500" : "text-ink-300 hover:text-green-400"
+                                <span
+                                  role="img"
+                                  aria-label={isDone ? "Completed" : "Not completed"}
+                                  title="Completion is calculated from learning requirements."
+                                  className={`flex w-9 shrink-0 items-center justify-center ${
+                                    isDone ? "text-green-500" : "text-ink-300"
                                   }`}
                                 >
                                   <IoCheckmarkCircle className="h-4 w-4" />
-                                </button>
+                                </span>
                               </div>
                             );
                           })}
