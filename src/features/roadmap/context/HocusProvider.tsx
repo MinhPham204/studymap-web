@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import type {
@@ -8,6 +8,7 @@ import type {
 } from "../../../types/dto/roadmap.dto";
 import { getProvider, removeProvider } from "../hooks/providerRegistry";
 import { HocuspocusContext } from "./HocuspocusContext";
+import { useKeycloak } from "../../../lib/keycloak-provider";
 
 export interface HocuspocusContextValue {
   provider: HocuspocusProvider | null;
@@ -15,6 +16,8 @@ export interface HocuspocusContextValue {
   edgesMap: Y.Map<EdgeResponse> | null;
   roadmapInfoMap: Y.Map<RoadmapInfo> | null;
   undoManager: Y.UndoManager | null;
+  persistenceStatus: "saved" | "saving" | "error";
+  savedCheckpoint: { checkpointId: string; checkpointSequence: number } | null;
 }
 
 interface HocuspocusProviderProps {
@@ -32,20 +35,67 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
   const [roadmapInfoMap, setRoadmapInfoMap] =
     useState<Y.Map<RoadmapInfo> | null>(null);
   const [undoManager, setUndoManager] = useState<Y.UndoManager | null>(null);
+  const [persistenceStatus, setPersistenceStatus] = useState<"saved" | "saving" | "error">("saving");
+  const [savedCheckpoint, setSavedCheckpoint] = useState<{ checkpointId: string; checkpointSequence: number } | null>(null);
+  const localEditsSinceAck = useRef(false);
+  const { keycloak } = useKeycloak();
   const hocuspocusUrl =
     import.meta.env.VITE_MEMAP_HOCUSPOCUS_WS_URL ?? "ws://127.0.0.1:1234";
+
+  const getToken = useCallback(async () => {
+    if (!keycloak.token) throw new Error("Sign in before opening the roadmap editor.");
+    await keycloak.updateToken(30);
+    if (!keycloak.token) throw new Error("A valid session token is required.");
+    return keycloak.token;
+  }, [keycloak]);
 
   useEffect(() => {
     if (!roadmapId) {
       return;
     }
 
-    const nextProvider = getProvider(hocuspocusUrl, roadmapId);
+    localEditsSinceAck.current = false;
+    setPersistenceStatus("saving");
+    setSavedCheckpoint(null);
+
+    const nextProvider = getProvider(hocuspocusUrl, roadmapId, getToken);
     const ydoc = nextProvider.document;
     const nextNodesMap = ydoc.getMap<NodeResponse>("nodes");
     const nextEdgesMap = ydoc.getMap<EdgeResponse>("edges");
     const nextRoadmapInfoMap = ydoc.getMap<RoadmapInfo>("roadmapInfo");
     const nextUndoManager = new Y.UndoManager([nextNodesMap, nextEdgesMap]);
+    const onDocumentUpdate = (_update: Uint8Array, origin: unknown) => {
+      if (origin !== nextProvider) {
+        localEditsSinceAck.current = true;
+        setPersistenceStatus("saving");
+      }
+    };
+    const onSynced = () => {
+      if (!localEditsSinceAck.current) setPersistenceStatus("saved");
+    };
+    const toBase64 = (bytes: Uint8Array) =>
+      btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+    const onStateless = ({ payload }: { payload: string }) => {
+      try {
+        const message = JSON.parse(payload);
+        if (message.type === "checkpoint_saved") {
+          const isCurrentStateSaved = toBase64(Y.encodeStateVector(ydoc)) === message.stateVector;
+          setSavedCheckpoint({
+            checkpointId: message.checkpointId,
+            checkpointSequence: Number(message.checkpointSequence),
+          });
+          localEditsSinceAck.current = !isCurrentStateSaved;
+          setPersistenceStatus(isCurrentStateSaved ? "saved" : "saving");
+        } else if (message.type === "checkpoint_failed") {
+          setPersistenceStatus("error");
+        }
+      } catch (error) {
+        console.error("Invalid Hocuspocus persistence status:", error);
+      }
+    };
+    ydoc.on("update", onDocumentUpdate);
+    nextProvider.on("stateless", onStateless);
+    nextProvider.on("synced", onSynced);
 
     setProvider(nextProvider);
     setNodesMap(nextNodesMap);
@@ -55,10 +105,13 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
 
     return () => {
       nextUndoManager.destroy();
+      ydoc.off("update", onDocumentUpdate);
+      nextProvider.off("stateless", onStateless);
+      nextProvider.off("synced", onSynced);
       removeProvider(hocuspocusUrl, roadmapId);
       nextProvider.disconnect();
     };
-  }, [roadmapId, hocuspocusUrl]);
+  }, [roadmapId, hocuspocusUrl, getToken]);
 
   const value: HocuspocusContextValue = {
     provider,
@@ -66,6 +119,8 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
     edgesMap,
     roadmapInfoMap,
     undoManager,
+    persistenceStatus,
+    savedCheckpoint,
   };
 
   return (

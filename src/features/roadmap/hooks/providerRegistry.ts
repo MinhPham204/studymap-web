@@ -2,7 +2,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 
 const providers = new Map<string, HocuspocusProvider>();
 
-export function getProvider(url: string, id: string) {
+export function getProvider(url: string, id: string, token: () => Promise<string>) {
   const key = `${url}-${id}`;
   let provider = providers.get(key);
 
@@ -10,6 +10,7 @@ export function getProvider(url: string, id: string) {
     provider = new HocuspocusProvider({
       url,
       name: id,
+      token,
     });
     console.log(
       "[HocuspocusProvider] Create HocuspocusProvider: ",
@@ -19,6 +20,7 @@ export function getProvider(url: string, id: string) {
     );
     providers.set(key, provider);
   } else {
+    provider.setConfiguration({ token });
     provider.connect();
     console.log("[HocuspocusProvider] reconnect:", key);
   }

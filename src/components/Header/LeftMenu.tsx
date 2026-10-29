@@ -39,6 +39,7 @@ function LeftMenu({ onOpen }: LeftMenuProps) {
       label: "Flashcards",
       icon: IoLayersOutline,
     },
+    ...(role === USER_ROLES.TEACHER ? [{ to: "/content-library", label: "Content library", icon: IoLayersOutline }] : []),
     { to: "/account/profile", label: "Profile", icon: BsPerson },
     { to: "/about", label: "About", icon: IoInformationCircleOutline },
   ];

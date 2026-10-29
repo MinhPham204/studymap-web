@@ -20,6 +20,9 @@ export const FlashcardService = {
   getTeacherSet: (setId: string): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.get(`${TEACHER_PATH}/${setId}`),
 
+  duplicateSet: (setId: string, title: string): Promise<ApiResponse<FlashcardSet>> =>
+    axiosInstance.post(`${TEACHER_PATH}/${setId}/duplicate`, { title }),
+
   createSet: (payload: FlashcardSetPayload): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.post(TEACHER_PATH, payload),
 

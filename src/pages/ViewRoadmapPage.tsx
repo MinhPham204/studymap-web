@@ -1,5 +1,5 @@
 import type { Edge, Node, Viewport } from "@xyflow/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BsPencilSquare, BsThreeDotsVertical } from "react-icons/bs";
 import { FaCommentDots, FaPlus, FaRegEdit } from "react-icons/fa";
 import { FaBookOpen } from "react-icons/fa6";
@@ -39,6 +39,7 @@ import {
 import { exportRoadmapElementToPdf } from "../features/roadmap/utils/export-roadmap-pdf";
 import { QuizService } from "../service/quiz.service";
 import { RoadmapService } from "../service/roadmap.service";
+import { classroomService } from "../features/classes/class.service";
 import { userService } from "../service/user.service";
 import {
   getMockCommunityOwnerById,
@@ -50,7 +51,7 @@ import {
   type RoadmapResponse,
 } from "../types/dto/roadmap.dto";
 import type { UserEmailResponse } from "../types/dto/user.dto";
-import { getErrorMessage } from "../features/learning/utils/error-handler";
+import { extractApiError, getErrorMessage } from "../features/learning/utils/error-handler";
 
 type FocusHistoryEntry = {
   id: string;
@@ -83,6 +84,8 @@ const OUTLINE_SORT_MODES = [
 
 type OutlineSortMode = (typeof OUTLINE_SORT_MODES)[number]["key"];
 
+const ROADMAP_VERSION_NOT_FOUND = 1039;
+
 const isOutlineTopicNode = (node: Node) =>
   node.data?.type === "TOPIC_NODE" || node.type === CustomeNodeTypes.RECTANGLE_TOPIC;
 
@@ -94,6 +97,7 @@ function ViewRoadmapPage() {
   const [nodeTracking, setNodeTracking] = useState<NodeTrackingResponse[]>();
   const [ownerInfo, setOwnerInfo] = useState<UserEmailResponse>();
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<"not-published" | "failed" | null>(null);
   const [showContent, setShowContent] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [showFocusSummary, setShowFocusSummary] = useState(false);
@@ -147,6 +151,9 @@ function ViewRoadmapPage() {
 
   const { id } = useParams();
   const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  const allocationId = query.get("allocationId") || undefined;
+  const classId = query.get("classId") || undefined;
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const roadmapExportRef = useRef<HTMLDivElement | null>(null);
@@ -155,6 +162,52 @@ function ViewRoadmapPage() {
   const prevIsFullscreenRef = useRef(false);
   const hasRestoredActiveNodeRef = useRef(false);
   const isCommunityPreview = location.pathname.startsWith("/community/");
+
+  const loadRoadmapForView = useCallback(async () => {
+    if (allocationId && classId) {
+      const { published } = await classroomService.publishedAllocation(classId, allocationId);
+      return { result: {
+        id: published.roadmapId,
+        name: published.name,
+        description: published.description,
+        nodes: published.nodes,
+        edges: published.edges,
+        scope: "GROUP",
+        category: published.category,
+        ownerId: published.publishedBy,
+        permission: "VIEW",
+        totalStar: 0,
+        starred: false,
+      } satisfies RoadmapResponse };
+    }
+    if (isCommunityPreview) {
+      return RoadmapService.getPublicRoadmapById(id || "");
+    }
+
+    // The legacy roadmap endpoint supplies access-checked metadata, while
+    // learner-facing content must come from an immutable Published snapshot.
+    const publishedResponse = await RoadmapService.getCurrentPublishedRoadmap(id || "");
+    const published = publishedResponse.result;
+    const roadmapResponse = await RoadmapService.getRoadmapById(id || "");
+    const legacyTrackingByNode = new Map(
+      (roadmapResponse.result.nodes || []).map((node) => [node.nodeId, node.trackingStatus]),
+    );
+
+    return {
+      ...roadmapResponse,
+      result: {
+        ...roadmapResponse.result,
+        name: published.name,
+        description: published.description,
+        nodes: (published.nodes || []).map((node) => ({
+          ...node,
+          trackingStatus: legacyTrackingByNode.get(node.nodeId) ?? node.trackingStatus,
+        })),
+        edges: published.edges || [],
+        category: published.category,
+      },
+    };
+  }, [allocationId, classId, id, isCommunityPreview]);
 
   const {
     isFullscreen,
@@ -375,6 +428,7 @@ function ViewRoadmapPage() {
           page: 0,
           size: 100,
           roadmapId: id,
+          allocationId,
         });
         setQuizzes(res.result?.data ?? []);
       } else {
@@ -488,7 +542,7 @@ function ViewRoadmapPage() {
     },
     {
       icon: <FaRegEdit className="w-[14px] h-[14px]" />,
-      label: "Edit",
+      label: "Edit Draft",
       to: id ? `/roadmap/edt/${id}` : undefined,
       onClick: () => setOpenAction(false),
     },
@@ -524,7 +578,7 @@ function ViewRoadmapPage() {
     exportPdfAction,
     {
       icon: <FaRegEdit className="w-[14px] h-[14px]" />,
-      label: "Edit",
+      label: "Edit Draft",
       to: id ? `/roadmap/edt/${id}` : undefined,
       onClick: () => setOpenAction(false),
     },
@@ -558,7 +612,6 @@ function ViewRoadmapPage() {
       },
     },
   ];
-
   const formatFocusTime = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
@@ -918,15 +971,14 @@ function ViewRoadmapPage() {
     [filteredOutlineNodes],
   );
 
+  const { branchProgress, branchRootByNodeId } = topicGraph;
   const branchProgressCards = useMemo(
     () => {
-      const cards: Array<
-        (typeof topicGraph.branchProgress)[number] & { focusNodeId: string }
-      > = [];
+      const cards: Array<(typeof branchProgress)[number] & { focusNodeId: string }> = [];
 
-      topicGraph.branchProgress.forEach((branch) => {
+      branchProgress.forEach((branch) => {
         const firstVisibleNode = visibleTopicNodes.find(
-          (node) => topicGraph.branchRootByNodeId.get(node.id) === branch.id,
+          (node) => branchRootByNodeId.get(node.id) === branch.id,
         );
 
         if (!firstVisibleNode) {
@@ -941,7 +993,7 @@ function ViewRoadmapPage() {
 
       return cards;
     },
-    [topicGraph.branchProgress, topicGraph.branchRootByNodeId, visibleTopicNodes],
+    [branchProgress, branchRootByNodeId, visibleTopicNodes],
   );
 
   useEffect(() => {
@@ -1021,13 +1073,20 @@ function ViewRoadmapPage() {
     try {
       if (isCommunityPreview) return;
 
-      const result = (await RoadmapService.getRoadmapById(id || "")).result;
+      const result = (await loadRoadmapForView()).result;
       if (!result) return;
 
-      const mappedNodes = convertToTopics(result.nodes || []);
+      const tracking = allocationId
+        ? (await RoadmapService.getTracking(id || "", allocationId)).result?.nodeTrackingStatus
+        : undefined;
+      const trackingByNode = new Map((tracking || []).map(item => [item.nodeId, item.trackingStatus]));
+      const mappedNodes = convertToTopics(result.nodes || []).map(node => ({
+        ...node,
+        data: { ...node.data, trackingStatus: trackingByNode.get(node.id) ?? node.data.trackingStatus },
+      }));
 
       setRoadmap(result);
-      setNodeTracking(mapRoadmapNodeTracking(result.nodes || []));
+      setNodeTracking(tracking || mapRoadmapNodeTracking(result.nodes || []));
       setNodes(mappedNodes);
     } catch (err) {
       console.error(err);
@@ -1037,21 +1096,27 @@ function ViewRoadmapPage() {
   useEffect(() => {
     // get data roadmap
     setIsLoading(true);
+    setLoadError(null);
     setShowContent(false);
-    const roadmapPromise = isCommunityPreview
-      ? RoadmapService.getPublicRoadmapById(id || "")
-      : RoadmapService.getRoadmapById(id || "");
+    const roadmapPromise = loadRoadmapForView();
 
     roadmapPromise
-      .then((res) => {
+      .then(async (res) => {
         if (!res?.result) return;
 
-        const mappedNodes = convertToTopics(res?.result?.nodes || []);
+        const tracking = allocationId
+          ? (await RoadmapService.getTracking(id || "", allocationId)).result?.nodeTrackingStatus
+          : undefined;
+        const trackingByNode = new Map((tracking || []).map(item => [item.nodeId, item.trackingStatus]));
+        const mappedNodes = convertToTopics(res?.result?.nodes || []).map(node => ({
+          ...node,
+          data: { ...node.data, trackingStatus: trackingByNode.get(node.id) ?? node.data.trackingStatus },
+        }));
 
         setRoadmap(res?.result);
         setNodes(mappedNodes);
         setEdges(convertToEdges(res?.result?.edges || []));
-        setNodeTracking(mapRoadmapNodeTracking(res?.result?.nodes || []));
+        setNodeTracking(tracking || mapRoadmapNodeTracking(res?.result?.nodes || []));
         setActiveOutlineNodeId(undefined);
         setFocusRequest(null);
         dispatch(setRoadmapId(id));
@@ -1071,9 +1136,14 @@ function ViewRoadmapPage() {
           navigate("/forbidden");
           return;
         }
+        setLoadError(
+          extractApiError(err)?.code === ROADMAP_VERSION_NOT_FOUND
+            ? "not-published"
+            : "failed",
+        );
         setIsLoading(false);
       });
-  }, [dispatch, id, isCommunityPreview, navigate]);
+  }, [allocationId, classId, dispatch, id, isCommunityPreview, loadRoadmapForView, navigate, location.search]);
 
   // Sync tracking status into nodes when nodeTracking changes
   useEffect(() => {
@@ -1254,6 +1324,31 @@ function ViewRoadmapPage() {
     return <LoadingScreen loadingContext="Preparing your learning path..." />;
   }
 
+  if (loadError) {
+    const notPublished = loadError === "not-published";
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+        <section className="w-full max-w-xl rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-semibold text-gray-900">
+            {notPublished ? "Roadmap has not been published yet" : "Unable to load this roadmap"}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-gray-600">
+            {notPublished
+              ? "There is no Published version available to view. Ask the roadmap owner to publish it first."
+              : "Something went wrong while loading the Published roadmap. Please try again."}
+          </p>
+          <button
+            type="button"
+            className="mt-6 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            onClick={() => navigate(-1)}
+          >
+            Back
+          </button>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white">
       <ToastContainer
@@ -1305,7 +1400,7 @@ function ViewRoadmapPage() {
 
       {/* Header Section */}
       <div
-        className={`bg-[#FAFAFA] relative border-b border-ink-200 shadow-xs transition-all duration-700 relative z-60 ${
+        className={`bg-gray-50 relative border-b border-ink-200 shadow-xs transition-all duration-700 relative z-60 ${
           showContent ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
         } ${isViewFullscreen ? "hidden" : ""}`}
       >
@@ -1324,6 +1419,12 @@ function ViewRoadmapPage() {
           <h1 className="text-2xl font-bold text-ink-900 leading-tight">
             {roadmap?.name}
           </h1>
+
+          {allocationId && classId && (
+            <p className="w-fit rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              Assigned to this class
+            </p>
+          )}
 
           {roadmap?.description && (
             <div>
@@ -1367,13 +1468,9 @@ function ViewRoadmapPage() {
                 Comments
               </button>
               <button
-                onClick={() =>
-                  navigate(
-                    userRole === "TEACHER"
-                      ? `/assignments/teacher?roadmapId=${id}`
-                      : `/assignments/student?roadmapId=${id}`,
-                  )
-                }
+                onClick={() => navigate(userRole === "TEACHER"
+                  ? `/assignments/teacher?roadmapId=${id}`
+                  : `/assignments/student?roadmapId=${id}${allocationId ? `&allocationId=${encodeURIComponent(allocationId)}` : ""}`)}
                 className="group flex cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors shadow-sm"
               >
                 <FaListCheck className="w-3.5 h-3.5 text-primary-500 transition-colors" />
@@ -1426,13 +1523,11 @@ function ViewRoadmapPage() {
                 </button>
                 <ActionDropdown
                   isOpen={openAction}
-                  items={
-                    roadmap?.permission === "OWNER"
-                      ? dropdownOwnerItems
-                      : roadmap?.permission === "EDIT"
-                        ? dropdownEditSharingItems
-                        : dropdownViewSharingItems
-                  }
+                  items={roadmap?.permission === "OWNER"
+                    ? dropdownOwnerItems
+                    : roadmap?.permission === "EDIT"
+                      ? dropdownEditSharingItems
+                      : dropdownViewSharingItems}
                 />
               </div>
             </div>
@@ -1983,7 +2078,7 @@ function ViewRoadmapPage() {
           style={{ boxShadow: "4px 0 24px rgba(0,0,0,0.07)" }}
         >
           {/* Panel header */}
-          <div className="shrink-0 px-5 pt-5 pb-4 bg-[#FAFAFA] border-b border-ink-200">
+          <div className="shrink-0 px-5 pt-5 pb-4 bg-gray-50 border-b border-ink-200">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-ink-400">
@@ -2368,6 +2463,7 @@ function ViewRoadmapPage() {
                 outlineNodes={visibleTopicNodes}
                 onActiveNodeChange={setActiveOutlineNodeId}
                 onTrackingChange={refreshTracking}
+                contentReadOnly={Boolean(allocationId)}
                 allowWheelPan={
                   isFullscreen || isViewFullscreen || interactionMode === "pan"
                 }

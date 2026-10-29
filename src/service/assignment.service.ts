@@ -56,6 +56,7 @@ const mapCreateAssignmentPayload = (
   visible: data.visibility === 'visible',
   startDate: formatAssignmentDate(data.startDate),
   endDate: formatAssignmentDate(data.endDate),
+  allocationId: data.allocationId,
 });
 
 const mapUpdateAssignmentPayload = (
@@ -75,11 +76,14 @@ const mapSubmitAssignmentPayload = (
   fileIds: data.fileIds?.filter((fileId): fileId is string =>
     Boolean(fileId?.trim()),
   ),
+  allocationId: data.allocationId,
 });
 
 const mapAssignment = (assignment: AssignmentApiItem): AssignmentListItem => ({
   id: assignment.id,
   roadmapId: assignment.roadmapId,
+  allocationId: assignment.allocationId,
+  roadmapVersionId: assignment.roadmapVersionId,
   roadmapName: assignment.roadmapName,
   title: assignment.title,
   description: assignment.description,
@@ -178,25 +182,30 @@ export const AssignmentService = {
     const url = `${CONTEXT_PATH}/api/assignment/${assignmentId}`;
     return axiosInstance.get(url);
   },
+  duplicateAssignment: (assignmentId: string, title: string): Promise<ApiResponse<AssignmentApiItem>> =>
+    axiosInstance.post(`${CONTEXT_PATH}/api/assignment/${assignmentId}/duplicate`, { title }),
   getTeacherWorkspace: (
-    params: { roadmapId?: string; page?: number; size?: number } = {},
+    params: { roadmapId?: string; allocationId?: string; page?: number; size?: number } = {},
   ): Promise<ApiResponse<PageResponse<AssignmentApiItem[]>>> => {
     const url = `${CONTEXT_PATH}/api/assignment/my-assignments`;
     return axiosInstance.get(url, {
       params: {
         roadmapId: params.roadmapId,
+        allocationId: params.allocationId,
         page: params.page ?? 1,
         size: params.size ?? 50,
       },
     });
   },
   getStudentWorkspace: (
-    params: { roadmapId?: string; page?: number; size?: number } = {},
+    params: { roadmapId?: string; allocationId?: string; roadmapVersionId?: string; page?: number; size?: number } = {},
   ): Promise<ApiResponse<PageResponse<AssignmentApiItem[]>>> => {
     const url = `${CONTEXT_PATH}/api/assignment/workspace`;
     return axiosInstance.get(url, {
       params: {
         roadmapId: params.roadmapId,
+        allocationId: params.allocationId,
+        roadmapVersionId: params.roadmapVersionId,
         page: params.page ?? 1,
         size: params.size ?? 50,
       },
@@ -221,9 +230,10 @@ export const AssignmentService = {
 
   getMySubmission: (
     assignmentId: string,
+    allocationId?: string,
   ): Promise<ApiResponse<AssignmentSubmissionApiItem>> => {
     const url = `${CONTEXT_PATH}/api/assignment/${assignmentId}/my-submission`;
-    return axiosInstance.get(url);
+    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
   },
 
   getAssignmentSubmissions: (

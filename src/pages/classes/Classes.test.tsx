@@ -5,13 +5,17 @@ import ClassesPage from "./ClassesPage";
 import ClassDetailPage from "./ClassDetailPage";
 import JoinClassPage from "./JoinClassPage";
 import { classroomService, type Classroom } from "../../features/classes/class.service";
+import { RoadmapService } from "../../service/roadmap.service";
 
 const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { realm_access: { roles: ["TEACHER"] } } } }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => auth }));
 vi.mock("../../features/classes/class.service", () => ({
-  classroomService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn() },
+  classroomService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn(), allocations: vi.fn(), createAllocation: vi.fn(), publishedAllocation: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), redoRequirements: vi.fn(), requestRedo: vi.fn() },
   classError: (e: Error) => e.message,
 }));
+vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
+vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
+vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 
 const classroom: Classroom = {
   classId: "class-1", name: "Java A", description: "Learn together", ownerId: "teacher-1", owner: true,
@@ -33,6 +37,12 @@ beforeEach(() => {
   vi.mocked(classroomService.get).mockResolvedValue(classroom);
   vi.mocked(classroomService.groups).mockResolvedValue([]);
   vi.mocked(classroomService.announcements).mockResolvedValue([]);
+  vi.mocked(classroomService.allocations).mockResolvedValue([]);
+  vi.mocked(classroomService.placements).mockResolvedValue([]);
+  vi.mocked(classroomService.changeHistory).mockResolvedValue([]);
+  vi.mocked(classroomService.redoRequirements).mockResolvedValue([]);
+  vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [] } } as never);
+  vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { roadmapId: "roadmap-1", name: "Java basics", nodes: [], edges: [], category: null } } as never);
 });
 afterEach(cleanup);
 
@@ -46,6 +56,7 @@ describe("class management", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save class" }));
     await screen.findByRole("heading", { name: "Java A" });
     expect(classroomService.create).toHaveBeenCalledWith({ name: "Java A", description: "Learn together" });
+    fireEvent.click(screen.getByRole("link", { name: "Students & groups" }));
     expect(await screen.findByText("Student One")).toBeTruthy();
   });
 
@@ -76,6 +87,23 @@ describe("class management", () => {
     expect(screen.queryByRole("button", { name: "Create class" })).toBeNull();
   });
 
+  it("filters classes by name and description and clears an unmatched query", async () => {
+    vi.mocked(classroomService.list).mockResolvedValue([
+      classroom,
+      { ...classroom, classId: "class-2", name: "Python B", description: "Data structures" },
+    ]);
+    open("/classes");
+    const classLink = await screen.findByRole("link", { name: /Java A/ });
+    expect(classLink.getAttribute("href")).toBe("/classes/class-1");
+    const search = await screen.findByRole("searchbox", { name: "Find a class" });
+    fireEvent.change(search, { target: { value: "python" } });
+    expect(screen.getByRole("heading", { name: "Python B" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Java A" })).toBeNull();
+    fireEvent.change(search, { target: { value: "missing" } });
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("heading", { name: "Java A" })).toBeTruthy();
+  });
+
   it("edits a class and replaces the visible detail with the server response", async () => {
     vi.mocked(classroomService.edit).mockResolvedValue({ ...classroom, name: "Java B" });
     open("/classes/class-1");
@@ -86,9 +114,82 @@ describe("class management", () => {
     expect(classroomService.edit).toHaveBeenCalledWith("class-1", { name: "Java B", description: "Learn together" });
   });
 
+  it("restores the requested detail section from the URL", async () => {
+    open("/classes/class-1?section=people");
+    await screen.findByRole("heading", { name: "Students (1)" });
+    expect(screen.getByRole("link", { name: "Students & groups" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Roadmaps" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps section navigation keyboard focusable with a visible focus style", async () => {
+    open("/classes/class-1");
+    const sectionLink = await screen.findByRole("link", { name: "Students & groups" });
+    sectionLink.focus();
+    expect(document.activeElement).toBe(sectionLink);
+    expect(sectionLink.className).toContain("focus-visible:outline");
+  });
+
+  it("shows the current Published roadmap for an allocation without a version switcher", async () => {
+    const allocation = { allocationId: "allocation-1", classId: "class-1", roadmapId: "roadmap-1", roadmapVersionId: null, assignedBy: "teacher-1", createdAt: "2026-10-22", updatedAt: "2026-10-22" };
+    vi.mocked(classroomService.allocations).mockResolvedValue([allocation]);
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { roadmapId: "roadmap-1", name: "Java current", nodes: [], edges: [], category: null } } as never);
+    open("/classes/class-1");
+
+    await screen.findByText("Java current");
+    expect(screen.getByText("Current Published")).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Published version" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Switch version" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href")).toContain("allocationId=allocation-1");
+    expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toContain("classId=class-1");
+    expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toContain("allocationId=allocation-1");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByRole("button", { name: "Hide details" })).toBeTruthy();
+  });
+
+  it("expands allocation details independently and preserves both IDs in links", async () => {
+    const allocations = ["allocation-1", "allocation-2"].map((allocationId) => ({
+      allocationId, classId: "class-1", roadmapId: "roadmap-shared", roadmapVersionId: null,
+      assignedBy: "teacher-1", createdAt: "2026-10-22", updatedAt: "2026-10-22",
+    }));
+    vi.mocked(classroomService.allocations).mockResolvedValue(allocations);
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockImplementation(async (id: string) => ({
+      code: 1000, result: { roadmapId: id, name: `Course ${id}`, nodes: [], edges: [], category: null },
+    } as never));
+    open("/classes/class-1");
+    await screen.findAllByText("Course roadmap-shared");
+
+    const details = screen.getAllByRole("button", { name: "Details" });
+    fireEvent.click(details[0]);
+    expect(screen.getAllByRole("button", { name: "Hide details" })).toHaveLength(1);
+    expect(details[1].getAttribute("aria-expanded")).toBe("false");
+
+    const openLinks = screen.getAllByRole("link", { name: "Open roadmap" });
+    expect(openLinks[0].getAttribute("href")).toContain("classId=class-1");
+    expect(openLinks[0].getAttribute("href")).toContain("allocationId=allocation-1");
+    expect(openLinks[1].getAttribute("href")).toContain("allocationId=allocation-2");
+  });
+
+  it("limits allocation management controls for a student", async () => {
+    auth.keycloak.tokenParsed.realm_access.roles = ["STUDENT"];
+    vi.mocked(classroomService.get).mockResolvedValue({ ...classroom, owner: false, joinCode: undefined });
+    vi.mocked(classroomService.allocations).mockResolvedValue([{
+      allocationId: "student-allocation", classId: "class-1", roadmapId: "roadmap-1", roadmapVersionId: "version-1",
+      assignedBy: "teacher-1", createdAt: "2026-10-22", updatedAt: "2026-10-22",
+    }]);
+    open("/classes/class-1");
+    await screen.findByText("Java basics");
+    expect(screen.queryByRole("button", { name: "Assign roadmap" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.queryByText("Activities for this class only")).toBeNull();
+    expect(await screen.findByText("Roadmap change history (0)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href")).toContain("/assignments/student?");
+    expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href")).toContain("allocationId=student-allocation");
+  });
+
   it("requires confirmation before removing a student and reloads the roster", async () => {
     vi.mocked(classroomService.remove).mockResolvedValue({ code: 1000 });
     open("/classes/class-1");
+    fireEvent.click(await screen.findByRole("link", { name: "Students & groups" }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove Student One" }));
     expect(classroomService.remove).not.toHaveBeenCalled();
     vi.mocked(classroomService.get).mockResolvedValue({ ...classroom, studentCount: 0, students: [] });
@@ -102,6 +203,7 @@ describe("class management", () => {
     vi.mocked(classroomService.get).mockResolvedValue({ ...classroom, owner: false, joinCode: undefined });
     vi.mocked(classroomService.leave).mockResolvedValue({ code: 1000 });
     open("/classes/class-1");
+    await screen.findByRole("heading", { name: "Java A" });
     fireEvent.click(await screen.findByRole("button", { name: "Leave class" }));
     expect(screen.queryByText("Invite students")).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit class" })).toBeNull();
@@ -133,6 +235,7 @@ describe("code and link enrollment", () => {
     expect(classroomService.preview).toHaveBeenCalledWith("invite-code");
     expect(classroomService.join).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm and join" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Students & groups" }));
     await screen.findByText("Student One");
     expect(classroomService.join).toHaveBeenCalledWith("invite-code");
   });
@@ -152,6 +255,8 @@ describe("code and link enrollment", () => {
     open("/classes/join?code=invite-code");
     await screen.findByText("You have already joined this class.");
     fireEvent.click(screen.getByRole("button", { name: "Open class" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Students & groups" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Students & groups" }));
     await screen.findByText("Student One");
     expect(classroomService.join).toHaveBeenCalledTimes(1);
   });
