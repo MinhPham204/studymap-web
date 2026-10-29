@@ -5,9 +5,11 @@ import ClassesPage from "./ClassesPage";
 import ClassDetailPage from "./ClassDetailPage";
 import JoinClassPage from "./JoinClassPage";
 import { classroomService, type Classroom } from "../../features/classes/class.service";
+import { allocationService } from "../../features/classes/allocation.service";
 
 const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { realm_access: { roles: ["TEACHER"] } } } }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => auth }));
+vi.mock("../../features/classes/allocation.service", () => ({ allocationService: { list: vi.fn().mockResolvedValue([]) } }));
 vi.mock("../../features/classes/class.service", () => ({
   classroomService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn() },
   classError: (e: Error) => e.message,
@@ -28,6 +30,7 @@ function open(path: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(allocationService.list).mockResolvedValue([]);
   auth.keycloak.tokenParsed.realm_access.roles = ["TEACHER"];
   vi.mocked(classroomService.list).mockResolvedValue([]);
   vi.mocked(classroomService.get).mockResolvedValue(classroom);

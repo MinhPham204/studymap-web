@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import { LoadingState } from "../../components/Spinner/Spinner";
 import FlashcardService from "../../service/flashcard.service";
 import type { FlashcardRating, FlashcardSession } from "../../types/dto/flashcard";
+import useStudyHeartbeat from "../../features/classes/useStudyHeartbeat";
+import { studyContext } from "../../features/classes/study.service";
 
 const ratingButtons: { rating: FlashcardRating; label: string; className: string }[] = [
   { rating: "NOT_YET", label: "Not yet", className: "border-red-200 text-red-700 hover:bg-red-50" },
@@ -21,16 +23,24 @@ export default function FlashcardStudyPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [reviewOnly, setReviewOnly] = useState(false);
+  const [error, setError] = useState("");
+  const scope = session?.scope;
+  const activityKey = scope ? `FLASHCARD:${scope.contentId}` : "";
+  useStudyHeartbeat(scope ?? { classId: "", allocationId: "", versionId: "" }, activityKey,
+    !!scope && session?.status === "IN_PROGRESS", undefined, undefined,
+    () => setError("Không thể ghi nhận hoạt động. Hãy kiểm tra lại quyền truy cập lớp."));
 
   useEffect(() => {
+    let active = true; setSession(null); setIsLoading(true); setFlipped(false); setReviewOnly(false); setError("");
     void FlashcardService.getSession(sessionId)
       .then((response) => {
-        if (!response.result) return;
+        if (!active || !response.result) return;
         setSession(response.result);
         setIndex(response.result.currentIndex ?? 0);
       })
-      .catch(() => toast.error("Unable to open this study session."))
-      .finally(() => setIsLoading(false));
+      .catch(() => { if (active) toast.error("Unable to open this study session."); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [sessionId]);
 
   const cards = useMemo(() => {
@@ -65,14 +75,15 @@ export default function FlashcardStudyPage() {
   };
 
   const complete = async () => {
-    if (!session) return;
+    if (!session || isSaving) return;
     try {
+      setIsSaving(true);
       await FlashcardService.completeSession(session.id);
       toast.success("Study session completed.");
       navigate("/flashcards/student");
     } catch {
       toast.error("Unable to complete this study session.");
-    }
+    } finally { setIsSaving(false); }
   };
 
   if (isLoading) return <LoadingState fullScreen label="Preparing your study session..." />;
@@ -81,7 +92,9 @@ export default function FlashcardStudyPage() {
   const percent = Math.round(((index + 1) / cards.length) * 100);
 
   return (
-    <main className="min-h-dvh bg-stone-50 text-stone-900">
+    <main className="min-h-dvh bg-stone-50 text-stone-900" data-study-activity={scope ? studyContext(scope, activityKey) : undefined}>
+      {scope && <p className="bg-blue-50 p-3 text-center text-sm">Flashcard được giao theo lớp{session.effectiveDeadline ? ` · Hạn ${new Date(session.effectiveDeadline).toLocaleString()}` : ""}</p>}
+      {error && <p role="alert" className="p-3 text-red-700">{error}</p>}
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 py-5 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
           <button onClick={() => navigate("/flashcards/student")} className="inline-flex items-center gap-2 text-sm text-stone-600 hover:text-stone-950"><IoArrowBackOutline /> Exit session</button>
@@ -103,7 +116,7 @@ export default function FlashcardStudyPage() {
           {currentProgress && <p className="mt-3 text-xs text-stone-400">Last rating: {currentProgress.rating === "REMEMBERED" ? "Remembered" : currentProgress.rating === "HARD" ? "Hard" : "Not yet"}</p>}
         </section>
 
-        <footer className="flex items-center justify-between border-t border-stone-200 pt-4"><button disabled={index === 0} onClick={() => { setIndex((value) => Math.max(0, value - 1)); setFlipped(false); }} className="rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-30">Previous card</button><button onClick={() => void complete()} className="inline-flex items-center gap-2 rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white"><IoCheckmarkOutline /> Complete</button><button disabled={index === cards.length - 1} onClick={() => { setIndex((value) => Math.min(cards.length - 1, value + 1)); setFlipped(false); }} className="rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-30">Next card</button></footer>
+        <footer className="flex items-center justify-between border-t border-stone-200 pt-4"><button disabled={isSaving || index === 0} onClick={() => { setIndex((value) => Math.max(0, value - 1)); setFlipped(false); }} className="rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-30">Previous card</button><button disabled={isSaving || (!!scope && session.progress.length < session.flashcardSet.cards.length)} onClick={() => void complete()} className="inline-flex items-center gap-2 rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"><IoCheckmarkOutline /> Complete</button><button disabled={isSaving || index === cards.length - 1} onClick={() => { setIndex((value) => Math.min(cards.length - 1, value + 1)); setFlipped(false); }} className="rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-30">Next card</button></footer>
       </div>
     </main>
   );

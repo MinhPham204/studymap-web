@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   FaBookOpen,
   FaChartLine,
@@ -25,6 +26,7 @@ import type { UserEmailResponse } from "../types/dto/user.dto";
 import RoadmapItem from "../features/roadmap/components/roadmap-item/RoadmapItem";
 import RoadmapItemSkeleton from "../features/roadmap/components/roadmap-item/RoadmapItemSkeleton";
 import RoadmapLimitModal from "../components/RoadmapLimitModal/RoadmapLimitModal";
+import AssignedRoadmaps from "../features/roadmap/AssignedRoadmaps";
 
 function Dashboard() {
   const renderRoadmapSkeletonGrid = (variant: "owned" | "shared") => (
@@ -270,6 +272,10 @@ function Dashboard() {
 
   return (
     <div>
+      <section className="mx-auto my-5 flex max-w-7xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-5">
+        <div><h2 className="font-semibold">Tiến độ học theo lớp</h2><p className="text-sm text-slate-600">Xem bài còn thiếu, điểm, thời gian học và báo cáo trong lớp của bạn.</p></div>
+        <Link to="/classes" className="rounded-lg bg-blue-600 px-4 py-2 text-white">Xem dashboard theo lớp</Link>
+      </section>
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -404,6 +410,7 @@ function Dashboard() {
             </div>
           </div>
 
+          <AssignedRoadmaps search={searchShared} />
           {isLoadingShared && yourSharedRoadmap.length === 0 ? (
             renderRoadmapSkeletonGrid("shared")
           ) : yourSharedRoadmap.length !== 0 ? (

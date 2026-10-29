@@ -16,6 +16,7 @@ export type ClassGroup = {
 };
 export type GroupInput = { name: string; studentIds: string[] };
 export type ClassAnnouncement = {
+  allocationId?: string;
   announcementId: string; classId: string; groupId?: string | null; title: string; body: string;
   createdAt: string; pendingNotifications?: number;
 };

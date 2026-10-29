@@ -133,6 +133,7 @@ export default function QuestionEditor({
               </h2>
             </div>
             <div className="flex flex-wrap gap-3">
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!question.requiredBeforeSubmit} onChange={e => onUpdate({ ...question, requiredBeforeSubmit: e.target.checked })} /> Bắt buộc trả lời trước khi nộp</label>
               <label className="flex flex-col gap-1 text-sm font-medium text-stone-700">
                 Question type
                 <select

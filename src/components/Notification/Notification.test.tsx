@@ -36,6 +36,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("class notification navigation", () => {
+  it("opens the allocation anchor from a version or schedule notification", async () => {
+    open();
+    await waitFor(() => expect(notificationService.getNotifications).toHaveBeenCalled());
+    await act(async () => { sse.onNotification?.({ ...event, referenceType: "CLASS_ALLOCATION", referenceId: "class-1:allocation-1" }); });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByText(event.title));
+    await screen.findByRole("heading", { name: "/classes/class-1#allocation-allocation-1" });
+  });
   it("opens the authorized class announcements route from a persisted inbox item", async () => {
     vi.mocked(notificationService.getNotifications).mockResolvedValue({ code: 1000, result: {
       content: [{ id: "n1", title: event.title, content: event.content, sender: "roadmap-service", receiver: "s1", channel: "SYSTEM", read: false, readAt: null, createdAt: event.createdAt, referenceId: "class-1", referenceType: "CLASS" }],
@@ -55,6 +63,13 @@ describe("class notification navigation", () => {
     expect(await screen.findAllByText(event.title)).toHaveLength(1);
     fireEvent.click(screen.getByText(event.title));
     await screen.findByRole("heading", { name: "/classes/class-1#announcements" });
+  });
+  it("opens the exact class learning alert from SSE", async () => {
+    open(); await waitFor(() => expect(notificationService.getNotifications).toHaveBeenCalled());
+    const id = "a".repeat(64);
+    await act(async () => { sse.onNotification?.({ ...event, referenceType: "CLASS_LEARNING_ALERT", referenceId: `class-1:${id}`, eventType: "CLASS_LEARNING_ALERT" }); });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" })); fireEvent.click(await screen.findByText(event.title));
+    await screen.findByRole("heading", { name: `/classes/class-1#learning-alert-${id}` });
   });
   it("ignores SSE events for a different authenticated user", async () => {
     open();

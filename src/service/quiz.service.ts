@@ -100,6 +100,7 @@ export const QuizService = {
     // Transform to API request body format
     const requestBody = {
       questionText: question.questionText,
+      requiredBeforeSubmit: question.requiredBeforeSubmit ?? false,
       questionType: question.questionType,
       codeSnippet: question.codeSnippet,
       imageUrl: question.imageUrl,
@@ -120,6 +121,7 @@ export const QuizService = {
     // Transform to API request body format
     const requestBody = {
       ...(question.questionText && { questionText: question.questionText }),
+      ...(question.requiredBeforeSubmit !== undefined && { requiredBeforeSubmit: question.requiredBeforeSubmit }),
       ...(question.questionType && { questionType: question.questionType }),
       ...(question.codeSnippet !== undefined && {
         codeSnippet: question.codeSnippet,

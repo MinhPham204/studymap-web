@@ -16,6 +16,8 @@ import AIChatPanel from "./AIChatPanel";
 import NodeCommentSection from "../../../../../components/Comments/NodeCommentSection";
 import useComments from "../../../hooks/useComments";
 import { createPortal } from "react-dom";
+import { useAssignedRoadmap } from "../../../assigned-roadmap";
+import AssignedNodeLearning from "../../../AssignedNodeLearning";
 
 const ALLOWED_IFRAME_HOSTS = new Set([
   "www.youtube.com",
@@ -87,7 +89,7 @@ function ContentView({
   onNext,
   hasPrev,
   hasNext,
-  readOnly = false,
+  readOnly: preview = false,
 }: {
   id: string;
   content: string | undefined;
@@ -101,6 +103,8 @@ function ContentView({
   hasNext?: boolean;
   readOnly?: boolean;
 }) {
+  const assigned = useAssignedRoadmap();
+  const readOnly = preview || !!assigned;
   const [trackingStatus, setTrackingStatus] = useState<NodeTracking | undefined>(
     initialTrackingStatus,
   );
@@ -263,15 +267,14 @@ function ContentView({
                     </h2>
                     {readOnly && (
                       <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">
-                        Preview
+                        {assigned ? assigned.className : "Preview"}
                       </span>
                     )}
                   </div>
                 )}
                 {readOnly ? (
                   <p className="max-w-2xl text-sm leading-relaxed text-ink-500">
-                    Live preview mode lets community visitors inspect the roadmap
-                    structure and read node content without learner or teacher tools.
+                    {assigned ? "Nội dung và kết quả học thuộc lần giao của lớp này." : "Live preview mode lets community visitors inspect the roadmap structure and read node content without learner or teacher tools."}
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
@@ -355,7 +358,7 @@ function ContentView({
             </div>
           </div>
 
-          {content && (
+          {assigned ? <div className="min-h-0 flex-1 overflow-y-auto"><AssignedNodeLearning key={`${assigned.allocation.allocationId}:${assigned.allocation.versionId}:${id}`} nodeId={id} /></div> : content && (
             <div
               className="tiptap-content mt-1 min-h-0 flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-ink-50 p-4"
               dangerouslySetInnerHTML={{ __html: sanitizeNodeContent(content) }}

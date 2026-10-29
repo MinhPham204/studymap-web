@@ -308,6 +308,7 @@ export default function QuizQuestionsPage() {
 
   // Helper function to transform question for API
   const transformQuestionForApi = (question: Question) => ({
+    requiredBeforeSubmit: question.requiredBeforeSubmit ?? false,
     questionText: question.questionText,
     questionType: question.questionType,
     orderIndex: question.orderIndex,

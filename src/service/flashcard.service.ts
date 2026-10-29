@@ -7,6 +7,7 @@ import type {
   FlashcardSession,
   FlashcardSet,
   FlashcardSetPayload,
+  FlashcardScope,
 } from "../types/dto/flashcard";
 import axiosInstance from "./axios-instance";
 
@@ -73,8 +74,10 @@ export const FlashcardService = {
   getAvailableSets: (): Promise<ApiResponse<FlashcardSet[]>> =>
     axiosInstance.get(`${STUDENT_PATH}/sets`),
 
-  startSession: (setId: string): Promise<ApiResponse<FlashcardSession>> =>
-    axiosInstance.post(`${STUDENT_PATH}/sets/${setId}/sessions`),
+  startSession: (setId: string, scope?: FlashcardScope | null): Promise<ApiResponse<FlashcardSession>> =>
+    axiosInstance.post(scope
+      ? `/roadmap/api/classes/${encodeURIComponent(scope.classId)}/allocations/${encodeURIComponent(scope.allocationId)}/learning/${encodeURIComponent(scope.versionId)}/flashcards/${encodeURIComponent(setId)}/start`
+      : `${STUDENT_PATH}/sets/${encodeURIComponent(setId)}/sessions`),
 
   getSession: (sessionId: string): Promise<ApiResponse<FlashcardSession>> =>
     axiosInstance.get(`${STUDENT_PATH}/sessions/${sessionId}`),

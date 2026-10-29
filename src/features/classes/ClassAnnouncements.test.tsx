@@ -19,6 +19,11 @@ async function compose() {
   fireEvent.click(screen.getByRole("button", { name: "New announcement" }));
 }
 describe("class announcements", () => {
+  it("links schedule/version announcements to the allocation in this class", async () => {
+    vi.mocked(classroomService.announcements).mockResolvedValue([{ ...item, allocationId: "allocation-1" }]);
+    render(<ClassAnnouncements classId="c1" owner={false} />);
+    expect((await screen.findByRole("link", { name: "Mở nội dung được giao" })).getAttribute("href")).toBe("#allocation-allocation-1");
+  });
   it("posts to a selected group using a retry identity and shows the server response", async () => {
     vi.mocked(classroomService.announce).mockResolvedValue({ ...item, announcementId: "a2", title: "Group message", groupId: "g1" });
     render(<ClassAnnouncements classId="c1" owner />);

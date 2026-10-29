@@ -85,6 +85,7 @@ export interface QuizFormData {
 
 // Question Types
 export interface Question {
+  requiredBeforeSubmit?: boolean;
   id: string;
   quizId: string;
   questionText: string;
@@ -115,6 +116,7 @@ export interface QuestionOption {
 }
 
 export interface QuestionFormData {
+  requiredBeforeSubmit?: boolean;
   questionText: string;
   questionType: QuestionType;
   codeSnippet?: string;

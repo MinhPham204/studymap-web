@@ -93,6 +93,16 @@ function getNavigationRoute(
   if (referenceType === "CLASS") {
     return `/classes/${encodeURIComponent(referenceId)}#announcements`;
   }
+  if (referenceType === "CLASS_ALLOCATION") {
+    const parts = referenceId.split(":");
+    if (parts.length === 2 && parts.every(Boolean))
+      return `/classes/${encodeURIComponent(parts[0])}#allocation-${encodeURIComponent(parts[1])}`;
+  }
+  if (referenceType === "CLASS_LEARNING_ALERT") {
+    const parts = referenceId.split(":");
+    if (parts.length === 2 && parts[0] && /^[a-f0-9]{64}$/.test(parts[1]))
+      return `/classes/${encodeURIComponent(parts[0])}#learning-alert-${parts[1]}`;
+  }
 
   return null;
 }

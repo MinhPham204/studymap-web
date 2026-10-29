@@ -51,6 +51,10 @@ import {
 } from "../types/dto/roadmap.dto";
 import type { UserEmailResponse } from "../types/dto/user.dto";
 import { getErrorMessage } from "../features/learning/utils/error-handler";
+import AssignedRoadmapBoundary from "../features/roadmap/AssignedRoadmapBoundary";
+import { assignedRoadmapSnapshot, useAssignedRoadmap } from "../features/roadmap/assigned-roadmap";
+import AllocationLearning from "../features/classes/AllocationLearning";
+import StudyPanel from "../features/classes/StudyPanel";
 
 type FocusHistoryEntry = {
   id: string;
@@ -86,7 +90,9 @@ type OutlineSortMode = (typeof OUTLINE_SORT_MODES)[number]["key"];
 const isOutlineTopicNode = (node: Node) =>
   node.data?.type === "TOPIC_NODE" || node.type === CustomeNodeTypes.RECTANGLE_TOPIC;
 
-function ViewRoadmapPage() {
+function RoadmapPage() {
+  const assigned = useAssignedRoadmap();
+  const assignedAllocation = assigned?.allocation;
   const [openAction, setOpenAction] = useState(false);
   const [roadmap, setRoadmap] = useState<RoadmapResponse>();
   const [nodes, setNodes] = useState<Node[]>([]);
@@ -177,11 +183,12 @@ function ViewRoadmapPage() {
   } = useFocusMode();
 
   const comments = useComments(id || "");
-  const focusHistoryStorageKey = id
-    ? `memap:roadmap-focus-history:${id}`
+  const contextKey = assignedAllocation ? `${id}:${assignedAllocation.allocationId}:${assignedAllocation.versionId}` : id;
+  const focusHistoryStorageKey = contextKey
+    ? `memap:roadmap-focus-history:${contextKey}`
     : null;
-  const viewportStorageKey = id ? `memap:roadmap-viewport:${id}` : null;
-  const activeNodeStorageKey = id ? `memap:roadmap-active-node:${id}` : null;
+  const viewportStorageKey = contextKey ? `memap:roadmap-viewport:${contextKey}` : null;
+  const activeNodeStorageKey = contextKey ? `memap:roadmap-active-node:${contextKey}` : null;
 
   useEffect(() => {
     if (!focusHistoryStorageKey) {
@@ -291,7 +298,7 @@ function ViewRoadmapPage() {
   const handleOpenNotes = async () => {
     setShowNotes(true);
 
-    if (!id || hasLoadedNote) return;
+    if (assigned || !id || hasLoadedNote) return;
 
     setIsNoteLoading(true);
     try {
@@ -317,7 +324,7 @@ function ViewRoadmapPage() {
   };
 
   const handleSaveNote = async () => {
-    if (!id) return;
+    if (assigned || !id) return;
     setIsSaving(true);
     try {
       if (noteId) {
@@ -342,7 +349,7 @@ function ViewRoadmapPage() {
   };
 
   const handleClearNote = async () => {
-    if (!id) return;
+    if (assigned || !id) return;
     if (noteId) {
       try {
         await RoadmapService.deleteNote(id, noteId);
@@ -361,13 +368,18 @@ function ViewRoadmapPage() {
     label: "Resources",
     onClick: () => {
       setOpenAction(false);
+      if (assigned) {
+        const first = nodes.find(n => n.data?.type === "TOPIC_NODE");
+        if (first) setContinueRequest({ nodeId: first.id, nonce: Date.now() });
+        return;
+      }
       setShowResources(true);
     },
   };
 
   // Fetch quizzes for this roadmap
   const fetchQuizzes = async () => {
-    if (!id) return;
+    if (assigned || !id) return;
     setIsLoadingQuizzes(true);
     try {
       if (isStudent) {
@@ -392,7 +404,7 @@ function ViewRoadmapPage() {
   // Handle opening quiz modal
   const handleOpenQuizzes = async () => {
     setShowQuizModal(true);
-    await fetchQuizzes();
+    if (!assigned) await fetchQuizzes();
   };
 
   const handleCreateQuiz = async (data: QuizFormData) => {
@@ -603,7 +615,7 @@ function ViewRoadmapPage() {
   const handleStartPomodoro = async (workDuration: number, breakDuration: number) => {
     setPomodoroConfig({ workDuration, breakDuration });
     startPomodoro();
-    if (id) {
+    if (id && !assigned) {
       try {
         const res = await RoadmapService.createFocusSession(id, {
           claimTargetMinutes: Math.round(workDuration / 60),
@@ -1019,6 +1031,7 @@ function ViewRoadmapPage() {
   // Refresh node statuses from the roadmap detail response
   const refreshTracking = async () => {
     try {
+      if (assigned) { await assigned.refresh(); return; }
       if (isCommunityPreview) return;
 
       const result = (await RoadmapService.getRoadmapById(id || "")).result;
@@ -1038,7 +1051,7 @@ function ViewRoadmapPage() {
     // get data roadmap
     setIsLoading(true);
     setShowContent(false);
-    const roadmapPromise = isCommunityPreview
+    const roadmapPromise = assignedAllocation ? Promise.resolve({ result: assignedRoadmapSnapshot(assignedAllocation) }) : isCommunityPreview
       ? RoadmapService.getPublicRoadmapById(id || "")
       : RoadmapService.getRoadmapById(id || "");
 
@@ -1051,12 +1064,12 @@ function ViewRoadmapPage() {
         setRoadmap(res?.result);
         setNodes(mappedNodes);
         setEdges(convertToEdges(res?.result?.edges || []));
-        setNodeTracking(mapRoadmapNodeTracking(res?.result?.nodes || []));
+        if (!assignedAllocation) setNodeTracking(mapRoadmapNodeTracking(res?.result?.nodes || []));
         setActiveOutlineNodeId(undefined);
         setFocusRequest(null);
         dispatch(setRoadmapId(id));
 
-        fetchOwnerInfo(res?.result);
+        if (!assignedAllocation) fetchOwnerInfo(res?.result);
 
         // Delay để hiển thị animation
         setTimeout(() => {
@@ -1073,7 +1086,13 @@ function ViewRoadmapPage() {
         }
         setIsLoading(false);
       });
-  }, [dispatch, id, isCommunityPreview, navigate]);
+  }, [dispatch, id, isCommunityPreview, navigate, assignedAllocation]);
+
+  useEffect(() => {
+    if (!assigned) return;
+    setNodeTracking((assigned.progress?.nodes ?? []).map(node => ({ nodeId: node.nodeId,
+      trackingStatus: node.completed ? "DONE" : node.activeMillis > 0 ? "IN_PROGRESS" : "PENDING" })));
+  }, [assigned]);
 
   // Sync tracking status into nodes when nodeTracking changes
   useEffect(() => {
@@ -1105,7 +1124,7 @@ function ViewRoadmapPage() {
     setIsOutlineOpen(false);
   };
 
-  const focusLastNodeStorageKey = id ? `memap:focus-last-node:${id}` : null;
+  const focusLastNodeStorageKey = contextKey ? `memap:focus-last-node:${contextKey}` : null;
 
   useEffect(() => {
     if (!isFullscreen) {
@@ -1256,6 +1275,15 @@ function ViewRoadmapPage() {
 
   return (
     <div className="min-h-screen bg-white">
+      {assigned && <section className="space-y-3 border-b bg-blue-50 p-4">
+        <p className="font-semibold">Roadmap được giao · Lớp {assigned.className}</p>
+        <p>{assigned.allocation.completionRequirements}</p>
+        <p>Hạn chung: {assigned.allocation.schedule.deadline ? new Date(assigned.allocation.schedule.deadline).toLocaleString() : "Không có"}</p>
+        <a href="/dashboard" className="text-blue-700 underline">Về tab Roadmap</a>
+        <a href={`/flashcards/student?roadmapId=${encodeURIComponent(assigned.allocation.roadmapId)}`} className="ml-4 text-blue-700 underline">Mở tab Flashcard</a>
+        <button className="ml-4 rounded border px-3 py-1" onClick={() => void handleOpenQuizzes()}>Bài tập được giao</button>
+        {assigned.owner && <StudyPanel allocation={assigned.allocation} owner />}
+      </section>}
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -1356,7 +1384,7 @@ function ViewRoadmapPage() {
                 <IoMdArrowBack className="w-3.5 h-3.5" />
                 Back
               </button>
-              <button
+              {!assigned && <button
                 onClick={() => {
                   setShowComments(true);
                   comments.openComments();
@@ -1365,9 +1393,9 @@ function ViewRoadmapPage() {
               >
                 <FaCommentDots className="w-3.5 h-3.5 text-sky-500 transition-colors" />
                 Comments
-              </button>
+              </button>}
               <button
-                onClick={() =>
+                onClick={() => assigned ? void handleOpenQuizzes() :
                   navigate(
                     userRole === "TEACHER"
                       ? `/assignments/teacher?roadmapId=${id}`
@@ -1379,20 +1407,20 @@ function ViewRoadmapPage() {
                 <FaListCheck className="w-3.5 h-3.5 text-primary-500 transition-colors" />
                 Assignments
               </button>
-              <button
+              {!assigned && <button
                 onClick={handleOpenNotes}
                 className="flex group cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 transition-colors shadow-sm"
               >
                 <BsPencilSquare className="w-3.5 h-3.5 text-amber-500 transition-colors" />
                 Notes
-              </button>
-              <button
+              </button>}
+              {!assigned && <button
                 onClick={() => navigate(`/roadmap/${id}/glossary`)}
                 className="group flex cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors shadow-sm"
               >
                 <FaBookOpen className="w-3.5 h-3.5 text-primary-500 transition-colors" />
                 Glossary
-              </button>
+              </button>}
               {isStudent && nextLearningNode && (
                 <button
                   onClick={() => {
@@ -1409,13 +1437,13 @@ function ViewRoadmapPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <StarButton
+              {!assigned && <StarButton
                 roadmapId={id || ""}
                 size="md"
                 showCount
                 totalStar={roadmap?.totalStar}
                 isStarred={roadmap?.starred}
-              />
+              />}
               <div className="relative z-50">
                 <button
                   onClick={() => setOpenAction((prev) => !prev)}
@@ -2658,7 +2686,7 @@ function ViewRoadmapPage() {
       )}
 
       {/* Quiz List Modal */}
-      {isStudent ? (
+      {assigned ? showQuizModal && <div className="fixed inset-0 z-[150] overflow-auto bg-black/40 p-6"><section className="mx-auto max-w-4xl space-y-4 rounded-xl bg-white p-6"><button onClick={() => setShowQuizModal(false)}>Đóng bài tập</button><AllocationLearning allocation={{ ...assigned.allocation, contents: assigned.allocation.contents.map(c => ({ ...c, nodeId: assigned.plan.activities.find(a => a.key === `${c.kind}:${c.contentId}`)?.nodeId ?? c.nodeId })) }} owner={assigned.owner} /></section></div> : isStudent ? (
         <QuizListModal
           isOpen={showQuizModal}
           onClose={() => setShowQuizModal(false)}
@@ -2930,4 +2958,6 @@ function ViewRoadmapPage() {
   );
 }
 
-export default ViewRoadmapPage;
+export default function ViewRoadmapPage() {
+  return <AssignedRoadmapBoundary><RoadmapPage /></AssignedRoadmapBoundary>;
+}

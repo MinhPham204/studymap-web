@@ -25,7 +25,7 @@ export default function StudentFlashcardsPage() {
     const keyword = search.trim().toLowerCase();
     const selectedRoadmapId = roadmapFilter === "all" ? null : roadmapFilter;
     return sets.filter((set) => {
-      const matchesSearch = !keyword || [set.title, set.description, set.roadmapName].some((value) => value?.toLowerCase().includes(keyword));
+      const matchesSearch = !keyword || [set.title, set.description, set.roadmapName, set.className].some((value) => value?.toLowerCase().includes(keyword));
       const matchesRoadmap = !selectedRoadmapId || set.roadmapId === selectedRoadmapId;
       return matchesSearch && matchesRoadmap;
     });
@@ -61,7 +61,7 @@ export default function StudentFlashcardsPage() {
         navigate(`/flashcards/study/${set.progress.activeSessionId}`);
         return;
       }
-      const response = await FlashcardService.startSession(set.id);
+      const response = await FlashcardService.startSession(set.id, set.scope);
       if (response.result) navigate(`/flashcards/study/${response.result.id}`);
     } catch {
       toast.error("This flashcard set is not available yet.");
@@ -110,7 +110,8 @@ export default function StudentFlashcardsPage() {
             {filteredSets.map((set) => {
               const progress = set.progress;
               const percent = set.cardCount ? Math.round(((progress?.reviewedCards ?? 0) / set.cardCount) * 100) : 0;
-              return <article key={set.id} className="flex min-h-72 flex-col border border-stone-200 bg-white p-5 transition-colors hover:border-blue-300">
+              return <article key={`${set.scope?.allocationId ?? "source"}:${set.scope?.versionId ?? ""}:${set.id}`} className="flex min-h-72 flex-col border border-stone-200 bg-white p-5 transition-colors hover:border-blue-300">
+                {set.className && <p className="mb-2 text-sm font-semibold text-blue-800">Lớp {set.className}{set.effectiveDeadline ? ` · Hạn ${new Date(set.effectiveDeadline).toLocaleString()}` : ""}</p>}
                 <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-blue-700">{set.roadmapName || "Roadmap"}</span><span className="text-xs text-stone-500">{set.cardCount} cards</span></div>
                 <h2 className="mt-5 text-xl font-semibold">{set.title}</h2><p className="mt-2 line-clamp-3 text-sm leading-6 text-stone-600">{set.description || "Review this topic with a focused flashcard set."}</p>
                 <div className="mt-auto pt-6"><div className="mb-2 flex justify-between text-xs text-stone-500"><span>{progress?.reviewedCards ?? 0}/{set.cardCount} reviewed</span><span>{percent}%</span></div><div className="h-1.5 bg-stone-100"><div className="h-full bg-blue-700 transition-all" style={{ width: `${percent}%` }} /></div><button onClick={() => void begin(set)} className="mt-5 w-full rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{progress?.activeSessionId ? "Continue studying" : progress?.completed ? "Study again" : "Start studying"}</button></div>

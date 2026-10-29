@@ -1,5 +1,7 @@
 export type FlashcardRating = "NOT_YET" | "HARD" | "REMEMBERED";
 
+export type FlashcardScope = { classId: string; allocationId: string; versionId: string; contentId: string };
+
 export interface Flashcard {
   id: string;
   frontContent: string;
@@ -17,6 +19,9 @@ export interface FlashcardSessionSummary {
 }
 
 export interface FlashcardSet {
+  scope?: FlashcardScope | null;
+  className?: string | null;
+  effectiveDeadline?: string | null;
   id: string;
   title: string;
   description?: string | null;
@@ -40,6 +45,9 @@ export interface FlashcardProgress {
 }
 
 export interface FlashcardSession {
+  scope?: FlashcardScope | null;
+  late?: boolean;
+  effectiveDeadline?: string | null;
   id: string;
   setId: string;
   studentId: string;
