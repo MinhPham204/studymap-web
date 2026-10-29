@@ -36,15 +36,21 @@ export const QuizService = {
     return axiosInstance.get(url, { params });
   },
 
-  getQuizzesByNodeId: (nodeId: string): Promise<ApiResponse<Quiz[]>> => {
+  getQuizzesByNodeId: (
+    nodeId: string,
+    context?: { roadmapId?: string; allocationId?: string; roadmapVersionId?: string },
+  ): Promise<ApiResponse<Quiz[]>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/by-node/${nodeId}`;
-    return axiosInstance.get(url);
+    return axiosInstance.get(url, { params: context });
   },
 
   getQuizById: (id: string): Promise<ApiResponse<Quiz>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${id}`;
     return axiosInstance.get(url);
   },
+
+  duplicateQuiz: (id: string, title: string): Promise<ApiResponse<Quiz>> =>
+    axiosInstance.post(`${CONTEXT_PATH}/api/v1/quizzes/${id}/duplicate`, { title }),
 
   createQuiz: (quiz: QuizFormData): Promise<ApiResponse<Quiz>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes`;
@@ -157,7 +163,7 @@ export const QuizService = {
     return axiosInstance.get(url, { params });
   },
 
-  getTeacherResults: (quizId: string): Promise<QuizResultListResponse> => {
+  getTeacherResults: (quizId: string): Promise<ApiResponse<QuizResult[]>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/results`;
     return axiosInstance.get(url);
   },
@@ -173,14 +179,14 @@ export const QuizService = {
     return axiosInstance.post(url, data);
   },
 
-  getAttemptCount: (quizId: string): Promise<number> => {
+  getAttemptCount: (quizId: string, allocationId?: string): Promise<number> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/count`;
-    return axiosInstance.get(url);
+    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
   },
 
-  getStudentAttemptsForQuiz: (quizId: string): Promise<ApiResponse<QuizAttemptSummaryEntry[]>> => {
+  getStudentAttemptsForQuiz: (quizId: string, allocationId?: string): Promise<ApiResponse<QuizAttemptSummaryEntry[]>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/my`;
-    return axiosInstance.get(url);
+    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
   },
 
   getTeacherQuizAttempts: (
@@ -198,14 +204,16 @@ export const QuizService = {
     size = 10,
     roadmapId,
     nodeId,
+    allocationId,
   }: {
     page?: number;
     size?: number;
     roadmapId?: string;
     nodeId?: string;
+    allocationId?: string;
   }): Promise<ApiResponse<PageResponse<Quiz[]>>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/available`;
-    const params = { page, size, roadmapId, nodeId };
+    const params = { page, size, roadmapId, nodeId, allocationId };
     return axiosInstance.get(url, { params });
   },
 
@@ -213,17 +221,23 @@ export const QuizService = {
   // Get active attempt for a quiz (returns RESUME or NEW mode)
   getActiveQuizAttempt: (
     quizId: string,
+    allocationId?: string,
+    roadmapVersionId?: string,
   ): Promise<ApiResponse<GetQuizAttemptResponse>> => {
     const url = `${CONTEXT_PATH}/api/v1/quiz-attempts/active`;
-    const params = { quizId };
+    const params = { quizId, allocationId, roadmapVersionId };
     return axiosInstance.get(url, { params });
   },
 
+  getActiveAttemptById: (attemptId: string): Promise<ApiResponse<GetQuizAttemptResponse>> =>
+    axiosInstance.get(`${CONTEXT_PATH}/api/v1/quiz-attempts/${encodeURIComponent(attemptId)}/active`),
+
   startQuizAttempt: (
     quizId: string,
+    allocationId?: string,
   ): Promise<ApiResponse<QuizAttemptStatus>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/start`;
-    return axiosInstance.post(url);
+    return axiosInstance.post(url, undefined, { params: allocationId ? { allocationId } : undefined });
   },
 
   // Get attempt status (questions + state)

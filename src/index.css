@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..1000;1,300..1000&family=Noto+Serif:ital,wght@0,400..900;1,400..900&display=swap");
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
@@ -6,8 +6,9 @@
    accent, crisp cool neutrals. Calm, airy, coastal feel.
    ────────────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: 'DM Sans', system-ui, sans-serif;
-  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+  --font-serif: 'Noto Serif', Georgia, serif;
+  --font-display: 'Noto Serif', Georgia, serif;
 
   /* Primary — soft sky blue, fresh and bright like a clear beach day */
   --color-primary-50:  #e0f7ff;
@@ -696,5 +697,5 @@ iframe[src*="youtube.com"] {
 }
 
 .font-display {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Noto Serif', Georgia, serif;
 }

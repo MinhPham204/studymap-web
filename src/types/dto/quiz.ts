@@ -137,6 +137,10 @@ export interface QuizResult {
   studentId: string;
   studentName?: string;
   quizId: string;
+  allocationId?: string | null;
+  roadmapVersionId?: string | null;
+  logicalActivityId?: string | null;
+  placementId?: string | null;
   quizTitle?: string;
   score: number;
   answers: QuizResultAnswer[];
@@ -190,6 +194,10 @@ export interface QuizAttemptSummaryEntry {
   isPassed: boolean;
   startedAt?: string;
   submittedAt?: string;
+  roadmapVersionId?: string | null;
+  allocationId?: string | null;
+  logicalActivityId?: string | null;
+  placementId?: string | null;
 }
 
 // Quiz Attempt Types
@@ -203,6 +211,10 @@ export interface QuizAttemptStatus {
   attemptId: string;
   attemptNumber: number;
   attemptStatus: AttemptStatus;
+  allocationId?: string;
+  roadmapVersionId?: string;
+  logicalActivityId?: string;
+  placementId?: string;
 
   quiz: Quiz;
   questions: QuestionAttempt[];

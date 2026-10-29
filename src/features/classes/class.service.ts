@@ -1,6 +1,7 @@
 import axios from "axios";
 import axiosInstance from "../../service/axios-instance";
 import type { ApiResponse } from "../../types/dto/api-response.dto";
+import type { RoadmapPublishedResponse } from "../../types/dto/roadmap.dto";
 
 export type ClassStudent = { userId: string; displayName: string; joinedAt: string };
 export type Classroom = {
@@ -20,6 +21,12 @@ export type ClassAnnouncement = {
   createdAt: string; pendingNotifications?: number;
 };
 export type AnnouncementInput = { requestId: string; title: string; body: string; groupId: string | null };
+export type ClassRoadmapAllocation = { allocationId: string; classId: string; roadmapId: string; roadmapVersionId?: string | null; assignedBy: string; createdAt: string; updatedAt: string };
+export type ClassActivityPlacement = { id: string; logicalActivityId: string; allocationId: string; roadmapId: string; scope: "ROADMAP" | "NODE"; nodeId?: string | null; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; position: number; active: boolean; overridesSharedActivity?: boolean; events?: Array<{ requestId: string; oldAssetId?: string; newAssetId?: string; createdAt?: string; deliveryStatus?: string }> };
+export type RedoRequirement = { id: string; allocationId: string; roadmapId: string; logicalActivityId: string; changeEventId: string; studentId: string; assetId: string; assetType: "QUIZ" | "ASSIGNMENT"; requestedBy: string; reason: string; createdAt: string; status: "PENDING" | "COMPLETED"; notificationStatus: string };
+export type ActivityResultHistoryItem = { resultId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId?: string | null; title?: string | null; status?: string | null; score?: string | null; round?: number | null; recordedAt?: string | null };
+export type ClassRoadmapChange = { eventId: string; publishedEventId?: string | null; createdAt: string; deliveryStatus: "PENDING" | "SENT" | string; changes: Array<{ type: string; titleBefore?: string | null; titleAfter?: string | null }> };
+export type PublishedClassAllocation = { allocation: ClassRoadmapAllocation; published: RoadmapPublishedResponse };
 
 const path = "/roadmap/api/classes";
 const id = encodeURIComponent;
@@ -59,4 +66,25 @@ export const classroomService = {
     result<ClassAnnouncement>(axiosInstance.post(`${path}/${id(classId)}/announcements`, input)),
   retryAnnouncement: (classId: string, announcementId: string) =>
     result<ClassAnnouncement>(axiosInstance.post(`${path}/${id(classId)}/announcements/${id(announcementId)}/retry`)),
+  allocations: (classId: string) => result<ClassRoadmapAllocation[]>(axiosInstance.get(`${path}/${id(classId)}/allocations`)),
+  createAllocation: (classId: string, roadmapId: string) => result<ClassRoadmapAllocation>(axiosInstance.post(`${path}/${id(classId)}/allocations`, { roadmapId })),
+  publishedAllocation: (classId: string, allocationId: string) =>
+    result<PublishedClassAllocation>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/published`)),
+  placements: (classId: string, allocationId: string) =>
+    result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/teacher`)),
+  addPlacement: (classId: string, allocationId: string, input: Omit<ClassActivityPlacement, "id" | "logicalActivityId" | "allocationId" | "roadmapId" | "active">) =>
+    result<ClassActivityPlacement>(axiosInstance.post(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities`, input)),
+  replacePlacement: (classId: string, allocationId: string, placementId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string }) =>
+    result<ClassActivityPlacement>(axiosInstance.patch(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/${id(placementId)}`, input)),
+  overrideSharedActivity: (classId: string, allocationId: string, logicalActivityId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD" }) =>
+    result<ClassActivityPlacement>(axiosInstance.put(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/shared/${id(logicalActivityId)}/override`, input)),
+  changeHistory: (classId: string, allocationId: string, audience: "teacher" | "student") =>
+    result<ClassRoadmapChange[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/changes/${audience}`)),
+  redoRequirements: (classId: string, allocationId: string, audience: "teacher" | "student") =>
+    result<RedoRequirement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/redo-requirements/${audience}`)),
+  activityResultHistory: (classId: string, allocationId: string, logicalActivityId: string, audience: "teacher" | "student", studentId?: string) =>
+    result<ActivityResultHistoryItem[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/${id(logicalActivityId)}/results/${audience}`,
+      { params: audience === "teacher" && studentId ? { studentId } : undefined })),
+  requestRedo: (classId: string, allocationId: string, input: { logicalActivityId: string; changeEventId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId: string; studentIds: string[]; reason: string }) =>
+    result<RedoRequirement[]>(axiosInstance.post(`${path}/${id(classId)}/allocations/${id(allocationId)}/redo-requirements`, input)),
 };

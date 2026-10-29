@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FaCheck, FaCode, FaImage, FaSpinner, FaTimes, FaTrash } from "react-icons/fa";
 import type { Question, QuestionOption } from "../../../types/dto/quiz";
 import { storageService } from "../../../service/storage.service";
+import { useAuthenticatedImage } from "../hooks/useAuthenticatedImage";
 
 export interface QuestionEditorProps {
   question: Question;
@@ -356,6 +357,7 @@ function OptionImageUpload({
 }: OptionImageUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const authenticatedImage = useAuthenticatedImage(imageUrl);
 
   const uploadFile = async (file: File) => {
     setIsUploading(true);
@@ -389,11 +391,17 @@ function OptionImageUpload({
   if (imageUrl) {
     return (
       <div className="relative inline-block">
-        <img
-          src={imageUrl}
-          alt="Option"
-          className="h-20 rounded-2xl border border-stone-200 object-cover"
-        />
+        {authenticatedImage.status === "loaded" ? (
+          <img
+            src={authenticatedImage.objectUrl}
+            alt="Option"
+            className="h-20 rounded-2xl border border-stone-200 object-cover"
+          />
+        ) : (
+          <div className="flex h-20 items-center justify-center rounded-2xl border border-stone-200 px-3 text-xs text-slate-500" role="status">
+            {authenticatedImage.status === "error" ? "Could not load image" : <FaSpinner className="animate-spin" aria-label="Loading image" />}
+          </div>
+        )}
         <button
           type="button"
           onClick={onRemoveImage}
@@ -447,6 +455,7 @@ function QuestionImageUpload({
 }: QuestionImageUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const authenticatedImage = useAuthenticatedImage(imageUrl);
 
   const uploadFile = async (file: File) => {
     setIsUploading(true);
@@ -480,11 +489,17 @@ function QuestionImageUpload({
   if (imageUrl) {
     return (
       <div className="relative inline-block">
-        <img
-          src={imageUrl}
-          alt="Question"
-          className="max-h-64 rounded-3xl border border-stone-200 object-cover"
-        />
+        {authenticatedImage.status === "loaded" ? (
+          <img
+            src={authenticatedImage.objectUrl}
+            alt="Question"
+            className="max-h-64 rounded-3xl border border-stone-200 object-cover"
+          />
+        ) : (
+          <div className="flex h-32 items-center justify-center rounded-3xl border border-stone-200 px-3 text-xs text-slate-500" role="status">
+            {authenticatedImage.status === "error" ? "Could not load image" : <FaSpinner className="animate-spin" aria-label="Loading image" />}
+          </div>
+        )}
         <button
           type="button"
           onClick={onRemoveImage}

@@ -100,18 +100,21 @@ export const storageService = {
     return `${CONTEXT_PATH}/file/${fileId}/download`;
   },
 
-  downloadFromUrl: async (
-    downloadUrl: string,
-    fileName = 'download',
-  ): Promise<void> => {
-    const blob = (await axiosInstance.get(downloadUrl, {
+  getBlobFromUrl: async (url: string): Promise<Blob> => {
+    return (await axiosInstance.get(url, {
       responseType: 'blob',
       headers: {
         Accept: '*/*',
       },
       timeout: 0,
     })) as Blob;
+  },
 
+  downloadFromUrl: async (
+    downloadUrl: string,
+    fileName = 'download',
+  ): Promise<void> => {
+    const blob = await storageService.getBlobFromUrl(downloadUrl);
     triggerBrowserDownload(blob, fileName);
   },
 

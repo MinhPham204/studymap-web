@@ -13,7 +13,7 @@ const SUBSCRIPTION_PATH = "/payment";
 export const PaymentService = {
   getPlans: () =>
     axiosInstance.get<never, ApiResponse<PlanResponse[]>>(
-      `${SUBSCRIPTION_PATH}/api/v1/plans`
+      `${SUBSCRIPTION_PATH}/api/v1/subscriptions/plans`
     ),
 
   getCurrentSubscription: () =>

@@ -2,11 +2,12 @@ import DOMPurify from "dompurify";
 import { useEffect, useRef, useState } from "react";
 import { FaCheckCircle, FaCommentDots, FaHistory, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
 import { IoChevronBack, IoChevronForward, IoCloseSharp } from "react-icons/io5";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAppSelector } from "../../../../../store/hooks";
 import type { NodeTracking } from "../../../../../types/dto/roadmap.dto";
 import type { Quiz, QuizAttemptSummaryEntry, QuizFormData } from "../../../../../types/dto/quiz";
+import type { GetQuizAttemptResponse } from "../../../../../types/dto/quiz";
 import { RoadmapService } from "../../../../../service/roadmap.service";
 import { QuizService } from "../../../../../service/quiz.service";
 import { getErrorMessage } from "../../../../learning/utils/error-handler";
@@ -88,6 +89,8 @@ function ContentView({
   hasPrev,
   hasNext,
   readOnly = false,
+  contentReadOnly = false,
+  historyReadOnly = false,
 }: {
   id: string;
   content: string | undefined;
@@ -100,6 +103,8 @@ function ContentView({
   hasPrev?: boolean;
   hasNext?: boolean;
   readOnly?: boolean;
+  contentReadOnly?: boolean;
+  historyReadOnly?: boolean;
 }) {
   const [trackingStatus, setTrackingStatus] = useState<NodeTracking | undefined>(
     initialTrackingStatus,
@@ -113,6 +118,7 @@ function ContentView({
   const [isCreateQuizOpen, setIsCreateQuizOpen] = useState(false);
   const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
   const [nodeQuizzes, setNodeQuizzes] = useState<Quiz[]>([]);
+  const [historyActiveAttempts, setHistoryActiveAttempts] = useState<Record<string, GetQuizAttemptResponse>>({});
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(false);
   const [historyByQuiz, setHistoryByQuiz] = useState<Record<string, QuizAttemptSummaryEntry[]>>({});
   const [loadingHistoryFor, setLoadingHistoryFor] = useState<string | null>(null);
@@ -120,6 +126,9 @@ function ContentView({
   const historyCache = useRef<Record<string, QuizAttemptSummaryEntry[]>>({});
   const [panelWidth, setPanelWidth] = useState(720);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const allocationId = searchParams.get("allocationId") ?? undefined;
+  const roadmapVersionId = searchParams.get("roadmapVersionId") ?? undefined;
   const [isResizing, setIsResizing] = useState(false);
 
   const comments = useComments(roadmapId || "");
@@ -132,6 +141,7 @@ function ContentView({
         const data = {
           nodeId: id,
           status: value,
+          allocationId,
         };
         await RoadmapService.updateNodeTracking(roadmapId, data);
         setTrackingStatus(value);
@@ -184,8 +194,24 @@ function ContentView({
     if (nodeQuizzes.length === 0) {
       setIsLoadingQuizzes(true);
       try {
-        const res = await QuizService.getQuizzesByNodeId(id);
-        setNodeQuizzes(res.result ?? []);
+        const res = await QuizService.getQuizzesByNodeId(id, {
+          roadmapId: roadmapId || undefined,
+          allocationId,
+          roadmapVersionId,
+        });
+        const quizzes = res.result ?? [];
+        setNodeQuizzes(quizzes);
+        if (historyReadOnly && allocationId && roadmapVersionId) {
+          const attempts = await Promise.all(quizzes.map(async (quiz) => {
+            try {
+              const response = await QuizService.getActiveQuizAttempt(quiz.id, allocationId, roadmapVersionId);
+              return [quiz.id, response.result] as const;
+            } catch {
+              return [quiz.id, undefined] as const;
+            }
+          }));
+          setHistoryActiveAttempts(Object.fromEntries(attempts.filter((entry) => Boolean(entry[1])) as [string, GetQuizAttemptResponse][]));
+        }
       } catch {
         setNodeQuizzes([]);
       } finally {
@@ -197,15 +223,16 @@ function ContentView({
   const handleCreateQuiz = async (data: QuizFormData) => {
     setIsCreatingQuiz(true);
     try {
-      const res = await QuizService.createQuiz({
-        ...data,
-        roadmapId: roadmapId || undefined,
+      const res = await RoadmapService.createAndAttachDraftActivity(roadmapId, {
+        assetType: "QUIZ",
+        scope: "NODE",
         nodeId: id,
+        quiz: data,
       });
       setIsCreateQuizOpen(false);
-      toast.success("Quiz created.");
-      if (res.result?.id) {
-        navigate(`/quizzes/${res.result.id}/questions`);
+      toast.success("Quiz created and attached to the Draft. Students will see it after the roadmap is published.");
+      if (res.result?.assetId) {
+        navigate(`/quizzes/${res.result.assetId}/questions`);
       }
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -226,7 +253,7 @@ function ContentView({
     }
     setLoadingHistoryFor(quizId);
     try {
-      const res = await QuizService.getStudentAttemptsForQuiz(quizId);
+      const res = await QuizService.getStudentAttemptsForQuiz(quizId, allocationId);
       const entries = res.result ?? [];
       historyCache.current[quizId] = entries;
       setHistoryByQuiz((prev) => ({ ...prev, [quizId]: entries }));
@@ -261,18 +288,20 @@ function ContentView({
                     <h2 className="text-lg font-bold text-ink-900 leading-tight border-l-4 border-primary-500 pl-3">
                       {nodeTitle}
                     </h2>
-                    {readOnly && (
+                    {(readOnly || contentReadOnly) && (
                       <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">
                         Preview
                       </span>
                     )}
                   </div>
                 )}
-                {readOnly ? (
-                  <p className="max-w-2xl text-sm leading-relaxed text-ink-500">
-                    Live preview mode lets community visitors inspect the roadmap
-                    structure and read node content without learner or teacher tools.
-                  </p>
+                {readOnly || historyReadOnly ? (
+                  <div className="max-w-2xl text-sm leading-relaxed text-ink-500">
+                    {historyReadOnly
+                      ? "This previous Published version is read-only. Return to the currently assigned version to update progress or start learning activities."
+                      : "Live preview mode lets community visitors inspect the roadmap structure and read node content without learner or teacher tools."}
+                    {historyReadOnly && <button type="button" onClick={handleOpenQuizList} className="ml-2 rounded-lg border border-blue-200 bg-white px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">View existing quiz attempts</button>}
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusDropdown
@@ -298,6 +327,8 @@ function ContentView({
                       <button
                         className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white transition-all duration-200 hover:bg-emerald-700"
                         onClick={() => setIsCreateQuizOpen(true)}
+                        disabled={contentReadOnly}
+                        hidden={contentReadOnly}
                       >
                         <FaPlus className="h-3 w-3" />
                         Create Quiz
@@ -364,7 +395,7 @@ function ContentView({
         </div>
       </div>
 
-      {!readOnly &&
+      {!readOnly && !historyReadOnly &&
         createPortal(
           <div className="fixed right-4 bottom-4 z-[9999]">
             <AIChatPanel
@@ -460,11 +491,19 @@ function ContentView({
                                 History
                               </button>
                             )}
-                            {quiz.statusTakeQuiz !== "EXHAUSTED" && (
+                            {historyReadOnly ? (
+                              historyActiveAttempts[quiz.id]?.mode === "CONTINUE" && historyActiveAttempts[quiz.id]?.QuizAttemptStatus ? (
+                                <button type="button" onClick={() => {
+                                  setIsQuizListOpen(false);
+                                  const params = new URLSearchParams({ allocationId: allocationId || "", attemptId: historyActiveAttempts[quiz.id].QuizAttemptStatus!.attemptId });
+                                  navigate(`/quizzes/${quiz.id}/attempt?${params.toString()}`);
+                                }} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Continue saved attempt</button>
+                              ) : <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-600">No in-progress attempt for this version</span>
+                            ) : quiz.statusTakeQuiz !== "EXHAUSTED" && (
                               <button
                                 onClick={() => {
                                   setIsQuizListOpen(false);
-                                  navigate(`/quizzes/${quiz.id}/attempt`);
+                                  navigate(`/quizzes/${quiz.id}/attempt${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}` : ""}`);
                                 }}
                                 className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
                               >
@@ -490,6 +529,7 @@ function ContentView({
                                   <div key={entry.id} className="flex items-center justify-between text-xs">
                                     <span className="text-ink-500">
                                       Attempt #{entry.attemptNumber}
+                                      {entry.roadmapVersionId && <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">Published · {entry.roadmapVersionId.slice(-6)}</span>}
                                       {entry.submittedAt && (
                                         <span className="text-ink-400 ml-1">
                                           · {new Date(entry.submittedAt).toLocaleDateString()}
@@ -520,7 +560,7 @@ function ContentView({
         </div>
       )}
 
-      {!readOnly && isCommentPopupOpen && (
+      {!readOnly && !historyReadOnly && isCommentPopupOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-ink-200">

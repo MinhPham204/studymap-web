@@ -13,11 +13,13 @@ const Billing = lazy(() => import("../pages/Billing"));
 const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("../pages/PaymentCancel"));
 const CommunityPage = lazy(() => import("../pages/CommunityPage"));
+const ContentLibraryPage = lazy(() => import("../pages/ContentLibraryPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const ClassesPage = lazy(() => import("../pages/classes/ClassesPage"));
 const ClassDetailPage = lazy(() => import("../pages/classes/ClassDetailPage"));
 const JoinClassPage = lazy(() => import("../pages/classes/JoinClassPage"));
 const EditorRoadmapPage = lazy(() => import("../pages/EditorRoadmapPage"));
+const PublishedRoadmapPreviewPage = lazy(() => import("../pages/PublishedRoadmapPreviewPage"));
 const EditorGuidePage = lazy(() => import("../pages/EditorGuidePage"));
 const Forbidden = lazy(() => import("../pages/errors/Forbidden"));
 const HomePage = lazy(() => import("../pages/HomePage"));
@@ -46,6 +48,7 @@ const TeacherFlashcardsPage = lazy(() => import("../pages/flashcard/TeacherFlash
 const StudentFlashcardsPage = lazy(() => import("../pages/flashcard/StudentFlashcardsPage"));
 const FlashcardStudyPage = lazy(() => import("../pages/flashcard/FlashcardStudyPage"));
 const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossaryPage"));
+const RoadmapContentDemoPage = lazy(() => import("../pages/demo/RoadmapContentDemoPage"));
 
 function AppRoute() {
   return (
@@ -61,6 +64,7 @@ function AppRoute() {
         }
       >
       <Routes>
+        <Route path="/demo/roadmap-content" element={<RoadmapContentDemoPage />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />}></Route>
           <Route path="/about" element={<AboutUs />} />
@@ -73,6 +77,7 @@ function AppRoute() {
             }
           />
           <Route path="/community" element={<CommunityPage />} />
+          <Route path="/content-library" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentLibraryPage /></ProtectedRoute>} />
           <Route path="/classes" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassesPage /></ProtectedRoute>} />
           <Route path="/classes/join" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}><JoinClassPage /></ProtectedRoute>} />
           <Route path="/classes/:classId" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassDetailPage /></ProtectedRoute>} />
@@ -149,6 +154,10 @@ function AppRoute() {
           <Route path="/forbidden" element={<Forbidden />} />
         </Route>
 
+        <Route
+          path="/roadmap/:id/published-preview"
+          element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><PublishedRoadmapPreviewPage /></ProtectedRoute>}
+        />
         <Route
           path="/roadmap/:id"
           element={

@@ -47,7 +47,7 @@ function EditRoadmapInfoModal({
     defaultValues: {
       name: roadmapInfo?.name ?? "",
       description: roadmapInfo?.description ?? "",
-      roadmapCategoryId: roadmapInfo?.category.id ?? "",
+      roadmapCategoryId: roadmapInfo?.category?.id ?? "",
     },
     resolver: yupResolver(editRoadmapInfoSchema),
     mode: "onTouched",
