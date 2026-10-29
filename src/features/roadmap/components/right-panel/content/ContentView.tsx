@@ -301,7 +301,7 @@ function ContentView({
                 )}
                 {readOnly || historyReadOnly ? (
                   <div className="max-w-2xl text-sm leading-relaxed text-ink-500">
-                    {assigned ? "N?i dung v? k?t qu? thu?c l?n giao c? c?a l?p n?y." : historyReadOnly
+                    {assigned ? "Nội dung và kết quả thuộc lần giao cũ của lớp này." : historyReadOnly
                       ? "This previous Published version is read-only. Return to the currently assigned version to update progress or start learning activities."
                       : "Live preview mode lets community visitors inspect the roadmap structure and read node content without learner or teacher tools."}
                     {historyReadOnly && <button type="button" onClick={handleOpenQuizList} className="ml-2 rounded-lg border border-blue-200 bg-white px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">View existing quiz attempts</button>}

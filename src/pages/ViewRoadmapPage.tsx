@@ -182,7 +182,7 @@ function RoadmapPage() {
         edges: published.edges,
         scope: "GROUP",
         category: published.category,
-        ownerId: published.publishedBy,
+        ownerId: published.publishedBy ?? "",
         permission: "VIEW",
         totalStar: 0,
         starred: false,
@@ -197,6 +197,7 @@ function RoadmapPage() {
     const publishedResponse = await RoadmapService.getCurrentPublishedRoadmap(id || "");
     const published = publishedResponse.result;
     const roadmapResponse = await RoadmapService.getRoadmapById(id || "");
+    if (!published || !roadmapResponse.result) throw new Error("Không tải được roadmap đã xuất bản.");
     const legacyTrackingByNode = new Map(
       (roadmapResponse.result.nodes || []).map((node) => [node.nodeId, node.trackingStatus]),
     );

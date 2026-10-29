@@ -156,7 +156,7 @@ export default function ClassDetailPage() {
         <div className="flex gap-3"><button disabled={busy} onClick={changeMembership} className="rounded-lg bg-red-600 px-4 py-2 text-white disabled:opacity-50">{busy ? "Updating..." : "Confirm"}</button>
           <button disabled={busy} onClick={() => setConfirm(null)} className="rounded-lg border px-4 py-2">Cancel</button></div>
       </section>}
-      {section === "roadmaps" && <details className="rounded-xl border p-4"><summary>B?o c?o v? c?nh b?o c?c l?n giao legacy</summary><ClassDashboard classId={classId} owner={classroom.owner} /><ClassLearningAlerts classId={classId} /></details>}
+      {section === "roadmaps" && <details className="rounded-xl border p-4"><summary>Báo cáo và cảnh báo các lần giao trước đây</summary><ClassDashboard classId={classId} owner={classroom.owner} /><ClassLearningAlerts classId={classId} /></details>}
       {section === "people" && <section className="space-y-5 rounded-2xl border border-ink-200 bg-white p-5">
         <h2 className="mb-4 text-xl font-semibold">Students ({classroom.studentCount})</h2>
         {!classroom.students?.length ? <p className="text-slate-500">No students have joined yet.</p> : <ul className="divide-y divide-slate-100">

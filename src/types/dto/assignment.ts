@@ -148,8 +148,6 @@ export interface AssignmentApiItem {
   roadmapId: string;
   allocationId?: string;
   roadmapVersionId?: string;
-  allocationId?: string;
-  roadmapVersionId?: string;
   roadmapName?: string;
   teacherId: string;
   title: string;
