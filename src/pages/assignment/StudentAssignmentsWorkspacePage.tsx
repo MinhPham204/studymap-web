@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { LoadingState } from "../../components/Spinner/Spinner";
 import AssignmentService from "../../service/assignment.service";
 import type { AssignmentListItem } from "../../types/dto/assignment";
@@ -46,10 +46,16 @@ const fadeUp = {
 
 export default function StudentAssignmentsWorkspacePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const roadmapId = searchParams.get("roadmapId") || undefined;
+  const allocationId = searchParams.get("allocationId") || undefined;
+  const roadmapVersionId = searchParams.get("roadmapVersionId") || undefined;
+  const isHistoryView = Boolean(roadmapVersionId);
   const [assignments, setAssignments] = useState<AssignmentListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StudentFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "file" | "text">("ALL");
@@ -58,8 +64,11 @@ export default function StudentAssignmentsWorkspacePage() {
     const fetchWorkspace = async () => {
       try {
         setIsLoading(true);
+        setLoadError("");
         const response = await AssignmentService.getStudentWorkspace({
           roadmapId,
+          allocationId,
+          roadmapVersionId,
           page: 1,
           size: 100,
         });
@@ -67,12 +76,13 @@ export default function StudentAssignmentsWorkspacePage() {
       } catch (error) {
         console.error("Failed to load student assignment workspace", error);
         setAssignments([]);
+        setLoadError("Unable to load assignments. Check your connection and try again.");
       } finally {
         setIsLoading(false);
       }
     };
     void fetchWorkspace();
-  }, [roadmapId]);
+  }, [roadmapId, allocationId, roadmapVersionId, reloadCount]);
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((assignment) => {
@@ -100,7 +110,7 @@ export default function StudentAssignmentsWorkspacePage() {
   }, [assignments]);
 
   return (
-    <div className="min-h-dvh bg-[#F8F8F7]">
+    <div className="min-h-dvh bg-gray-50">
       {/* Ambient glow */}
       <div
         aria-hidden
@@ -151,6 +161,10 @@ export default function StudentAssignmentsWorkspacePage() {
           <p className="mt-2 text-base text-ink-500">
             Track your work, submit on time, review feedback from your teacher.
           </p>
+          {isHistoryView && <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <span><strong>Version history · read-only.</strong> Only submissions already started in this version can be continued.</span>
+            <button type="button" onClick={() => roadmapId && allocationId && navigate("/roadmap/" + roadmapId + "?classId=" + encodeURIComponent(searchParams.get("classId") || "") + "&allocationId=" + encodeURIComponent(allocationId))} className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold text-amber-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">Back to current roadmap</button>
+          </div>}
         </motion.div>
 
         {/* Stats bento */}
@@ -240,6 +254,13 @@ export default function StudentAssignmentsWorkspacePage() {
             <div className="rounded-3xl border border-black/[0.06] bg-white px-6 py-20 shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
               <LoadingState size="md" label="Loading assignments…" description="Preparing your submission workspace." />
             </div>
+          ) : loadError ? (
+            <div role="alert" className="rounded-3xl border border-red-200 bg-red-50 px-6 py-12 text-center text-sm text-red-800">
+              <p>{loadError}</p>
+              <button type="button" onClick={() => setReloadCount((count) => count + 1)} className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+                Retry
+              </button>
+            </div>
           ) : filteredAssignments.length === 0 ? (
             <motion.div
               variants={fadeUp}
@@ -261,7 +282,10 @@ export default function StudentAssignmentsWorkspacePage() {
               {filteredAssignments.map((assignment, i) => {
                 const workspaceStatus = (assignment.workspaceStatus || "ACTIVE").toUpperCase();
                 const sc = statusConfig[workspaceStatus] ?? statusConfig.ACTIVE;
-                const primaryActionLabel =
+                const historySubmissionEditable = Boolean(assignment.submissionId && assignment.canEditSubmission && !assignment.submittedAt);
+                const primaryActionLabel = isHistoryView
+                  ? historySubmissionEditable ? "Continue submission" : assignment.submissionId ? "View submission" : "No submission to continue"
+                  :
                   assignment.canEditSubmission && assignment.submissionId
                     ? "Edit submission"
                     : assignment.canSubmit
@@ -297,6 +321,7 @@ export default function StudentAssignmentsWorkspacePage() {
                               <span className="rounded-full border border-black/[0.08] bg-ink-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500">
                                 {assignment.type === "file" ? "File upload" : "Text response"}
                               </span>
+                              {isHistoryView && <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-800">Published · {roadmapVersionId?.slice(-6)}</span>}
                               {assignment.grade != null && (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">
                                   <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor">
@@ -343,8 +368,9 @@ export default function StudentAssignmentsWorkspacePage() {
                           <div className="flex w-full flex-col gap-2 xl:w-[180px]">
                             <button
                               type="button"
-                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submit`)}
-                              className="group/btn inline-flex items-center justify-between rounded-full bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 active:scale-[0.98]"
+                              disabled={isHistoryView && !assignment.submissionId}
+                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submit${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}${isHistoryView ? `&roadmapVersionId=${encodeURIComponent(roadmapVersionId || "")}&historyReadOnly=${historySubmissionEditable ? "false" : "true"}` : ""}` : ""}`, { state: { returnTo: location.pathname + location.search } })}
+                              className="group/btn inline-flex items-center justify-between rounded-full bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {primaryActionLabel}
                               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 transition-transform duration-300 group-hover/btn:translate-x-0.5">

@@ -47,6 +47,7 @@ export default function TeacherAssignmentsWorkspacePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const roadmapId = searchParams.get("roadmapId") || undefined;
+  const allocationId = searchParams.get("allocationId") || undefined;
   const [assignments, setAssignments] = useState<AssignmentListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -60,6 +61,7 @@ export default function TeacherAssignmentsWorkspacePage() {
       setIsLoading(true);
       const response = await AssignmentService.getTeacherWorkspace({
         roadmapId,
+        allocationId,
         page: 1,
         size: 100,
       });
@@ -74,7 +76,7 @@ export default function TeacherAssignmentsWorkspacePage() {
 
   useEffect(() => {
     void fetchWorkspace();
-  }, [roadmapId]);
+  }, [roadmapId, allocationId]);
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((assignment) => {
@@ -102,7 +104,7 @@ export default function TeacherAssignmentsWorkspacePage() {
   const handleCreateAssignment = async (data: AssignmentFormData) => {
     if (!roadmapId) return;
     try {
-      await AssignmentService.createAssignment(roadmapId, data);
+      await AssignmentService.createAssignment(roadmapId, { ...data, allocationId });
       setShowCreateForm(false);
       await fetchWorkspace();
     } catch (error) {

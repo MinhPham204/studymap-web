@@ -37,6 +37,8 @@ export type SubmissionStatus =
 export interface Assignment {
   id: string;
   roadmapId: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
   roadmapName?: string;
   title: string;
   description: string;
@@ -97,6 +99,8 @@ export interface AssignmentSubmission {
   id: string;
   assignmentId: string;
   roadmapId?: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
   studentId?: string;
   submitter: {
     userId: string;
@@ -124,6 +128,7 @@ export interface AssignmentFormData {
   type: AssignmentType;
   startDate: string;
   endDate: string;
+  allocationId?: string;
   visibility: AssignmentVisibility;
 }
 
@@ -141,6 +146,10 @@ export interface AssignmentListResponse {
 export interface AssignmentApiItem {
   id: string;
   roadmapId: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
   roadmapName?: string;
   teacherId: string;
   title: string;
@@ -168,6 +177,10 @@ export interface AssignmentSubmissionApiItem {
   id: string;
   assignmentId: string;
   roadmapId: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
+  logicalActivityId?: string;
+  placementId?: string;
   studentId: string;
   studentName: string;
   studentProfile?: {
@@ -192,6 +205,7 @@ export interface CreateAssignmentRequest {
   visible: boolean;
   startDate: string;
   endDate: string;
+  allocationId?: string;
 }
 
 export interface UpdateAssignmentRequest {
@@ -205,6 +219,7 @@ export interface UpdateAssignmentRequest {
 export interface SubmitAssignmentRequest {
   textContent?: string;
   fileIds?: string[];
+  allocationId?: string;
 }
 
 export interface AssignmentDetailResponse {
@@ -228,6 +243,7 @@ export interface SubmissionDetailResponse {
  */
 export interface AssignmentQueryParams {
   roadmapId?: string;
+  allocationId?: string;
   visibility?: AssignmentVisibility;
   page?: number;
   size?: number;

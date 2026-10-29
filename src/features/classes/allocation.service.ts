@@ -29,7 +29,7 @@ async function result<T>(p: Promise<ApiResponse<T>>): Promise<T> {
   if (r.code !== 1000 || r.result === undefined) throw new Error(r.message || "Không thể hoàn tất yêu cầu.");
   return r.result;
 }
-const path = (c: string) => `${base}/classes/${id(c)}/allocations`;
+const path = (c: string) => `${base}/classes/${id(c)}/legacy-allocations`;
 const learning = (a: Allocation) => `${path(a.classId)}/${id(a.allocationId)}/learning/${id(a.versionId)}`;
 export const contentKey = (c: Content) => `${c.kind}:${c.contentId}`;
 export const allocationService = {

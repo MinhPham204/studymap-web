@@ -28,7 +28,7 @@ const QuizAnalyticsPage: React.FC = () => {
     ])
       .then(([quizRes, resultsRes]) => {
         setQuiz(quizRes.result);
-        setResults(resultsRes.results ?? []);
+        setResults(resultsRes.result ?? []);
       })
       .catch(() => setError("Failed to load quiz analytics."))
       .finally(() => setIsLoading(false));
@@ -274,6 +274,7 @@ const QuizAnalyticsPage: React.FC = () => {
                     <thead className="sticky top-0 bg-white">
                       <tr className="text-left text-ink-500 border-b border-ink-100">
                         <th className="pb-2 font-medium">Student</th>
+                        <th className="pb-2 font-medium">Roadmap version</th>
                         <th className="pb-2 font-medium text-right">Score</th>
                         <th className="pb-2 font-medium text-right">Status</th>
                       </tr>
@@ -286,6 +287,11 @@ const QuizAnalyticsPage: React.FC = () => {
                           <tr key={r.id}>
                             <td className="py-2 text-ink-700">
                               {r.studentName ?? r.studentId}
+                            </td>
+                            <td className="py-2 text-ink-600">
+                              {r.roadmapVersionId
+                                ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">Published · {r.roadmapVersionId.slice(-6)}</span>
+                                : <span className="text-xs text-amber-700">Version unknown</span>}
                             </td>
                             <td className="py-2 text-right font-medium text-ink-900">
                               {Math.round(r.score)}%

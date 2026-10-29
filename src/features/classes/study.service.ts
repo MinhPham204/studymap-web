@@ -12,7 +12,7 @@ export type Heartbeat = { eventId: string; activityKey: string; interactedAt: st
 export type StudyScope = Pick<Allocation, "classId" | "allocationId" | "versionId">;
 export const studyContext = (a: StudyScope, key: string) => `${a.allocationId}:${a.versionId}:${key}`;
 const id = encodeURIComponent;
-const path = (a: StudyScope) => `/roadmap/api/classes/${id(a.classId)}/allocations/${id(a.allocationId)}/study/${id(a.versionId)}`;
+const path = (a: StudyScope) => `/roadmap/api/classes/${id(a.classId)}/legacy-allocations/${id(a.allocationId)}/study/${id(a.versionId)}`;
 async function result<T>(promise: Promise<ApiResponse<T>>): Promise<T> {
   const r = await promise;
   if (r.code !== 1000 || r.result === undefined) throw new Error(r.message || "Không thể tải dữ liệu học.");
@@ -24,5 +24,5 @@ export const studyService = {
   heartbeat: (a: StudyScope, heartbeat: Heartbeat) => result<Evidence>(axiosInstance.post(`${path(a)}/heartbeat`, heartbeat)),
   confirm: (a: Allocation, key: string) => result<Evidence>(axiosInstance.post(`${path(a)}/documents/${id(key)}/confirm`)),
   progress: (a: Allocation, studentId?: string) => result<Progress>(axiosInstance.get(`${path(a)}/progress`, { params: studentId ? { studentId } : {} })),
-  reject: (a: Allocation, contentId: string, submissionId: string, feedback: string) => result<unknown>(axiosInstance.post(`/roadmap/api/classes/${id(a.classId)}/allocations/${id(a.allocationId)}/learning/${id(a.versionId)}/assignments/${id(contentId)}/submissions/${id(submissionId)}/reject`, { feedback })),
+  reject: (a: Allocation, contentId: string, submissionId: string, feedback: string) => result<unknown>(axiosInstance.post(`/roadmap/api/classes/${id(a.classId)}/legacy-allocations/${id(a.allocationId)}/learning/${id(a.versionId)}/assignments/${id(contentId)}/submissions/${id(submissionId)}/reject`, { feedback })),
 };

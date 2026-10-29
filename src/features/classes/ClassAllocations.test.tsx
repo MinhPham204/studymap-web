@@ -34,7 +34,7 @@ describe("class allocations", () => {
     render(<ClassAllocations classId="c1" owner />);
     await screen.findByRole("heading", { name: "Java" });
     expect(screen.queryByText("Published content")).toBeNull();
-    expect(screen.getByRole("link", { name: "Mở roadmap" }).getAttribute("href")).toBe("/roadmap/r1?classId=c1&allocationId=a1");
+    expect(screen.getByRole("link", { name: "Mở roadmap" }).getAttribute("href")).toBe("/roadmap/r1?classId=c1&allocationId=a1&legacyAllocation=true");
     expect(allocationService.switchVersion).not.toHaveBeenCalled();
     expect(screen.getByText(/Đã qua hạn chung/)).toBeTruthy();
   });
@@ -110,7 +110,7 @@ describe("class allocations", () => {
     vi.mocked(allocationService.quizResults).mockResolvedValue([]);
     render(<ClassAllocations classId="c1" owner={false} />);
     const second = (await screen.findByRole("heading", { name: "Java second" })).closest("article")!;
-    expect(within(second).getByRole("link", { name: "Mở roadmap" }).getAttribute("href")).toBe("/roadmap/r1?classId=c1&allocationId=a2");
+    expect(within(second).getByRole("link", { name: "Mở roadmap" }).getAttribute("href")).toBe("/roadmap/r1?classId=c1&allocationId=a2&legacyAllocation=true");
     expect(allocationService.quizResults).not.toHaveBeenCalled();
   });
 

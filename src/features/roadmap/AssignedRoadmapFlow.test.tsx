@@ -47,28 +47,28 @@ describe("assigned roadmaps use the existing roadmap flow", () => {
     render(<MemoryRouter><AssignedRoadmaps /><Destination /></MemoryRouter>);
     await screen.findByText(/Class Two/);
     fireEvent.click(screen.getAllByText("Java")[1]);
-    expect(screen.getByTestId("location").textContent).toBe("/roadmap/r1?classId=c2&allocationId=a2");
+    expect(screen.getByTestId("location").textContent).toBe("/roadmap/r1?classId=c2&allocationId=a2&legacyAllocation=true");
   });
   it("loads the authorized snapshot without falling back to the mutable source", async () => {
-    route("/roadmap/r1?classId=c1&allocationId=a1");
+    route("/roadmap/r1?classId=c1&allocationId=a1&legacyAllocation=true");
     await screen.findByText("Published lesson");
     expect(allocationService.detail).toHaveBeenCalledWith("c1", "a1");
     expect(screen.queryByText("Mutable source")).toBeNull();
   });
   it("denies a substituted roadmap ID and never shows its source", async () => {
-    route("/roadmap/other?classId=c1&allocationId=a1");
+    route("/roadmap/other?classId=c1&allocationId=a1&legacyAllocation=true");
     await screen.findByRole("alert");
     expect(screen.queryByText("Published lesson")).toBeNull();
     expect(screen.queryByText("Mutable source")).toBeNull();
   });
   it("does not open content before the start date or after access is revoked", async () => {
     vi.mocked(allocationService.detail).mockResolvedValueOnce({ ...allocation, started: false });
-    const view = route("/roadmap/r1?classId=c1&allocationId=a1");
+    const view = route("/roadmap/r1?classId=c1&allocationId=a1&legacyAllocation=true");
     await screen.findByRole("alert");
     expect(studyService.plan).not.toHaveBeenCalled();
     view.unmount();
     vi.mocked(allocationService.detail).mockRejectedValueOnce(new Error("Access revoked"));
-    route("/roadmap/r1?classId=c1&allocationId=a1");
+    route("/roadmap/r1?classId=c1&allocationId=a1&legacyAllocation=true");
     await screen.findByText("Access revoked");
     expect(screen.queryByText("Mutable source")).toBeNull();
   });

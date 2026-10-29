@@ -66,7 +66,12 @@ const QuizResultPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-ink-900 mb-1">
             {result.quizTitle ?? "Quiz Result"}
           </h1>
-          <p className="text-ink-500 mb-6">Attempt #{result.attemptNumber}</p>
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-500">
+            <span>Attempt #{result.attemptNumber}</span>
+            {result.roadmapVersionId
+              ? <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Published · {result.roadmapVersionId.slice(-6)}</span>
+              : result.allocationId && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Version unknown (legacy)</span>}
+          </div>
 
           <div
             className={`w-32 h-32 rounded-full flex items-center justify-center mx-auto mb-4 ${

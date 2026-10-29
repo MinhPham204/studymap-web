@@ -9,10 +9,11 @@ export default function AssignedRoadmapBoundary({ children }: { children: ReactN
   const { id } = useParams();
   const [params] = useSearchParams();
   const classId = params.get("classId"); const allocationId = params.get("allocationId");
+  const legacy = params.get("legacyAllocation") === "true";
   const requestKey = `${id}:${classId}:${allocationId}`;
   const [state, setState] = useState<{ key: string; value?: AssignedRoadmapContextValue; error?: string }>({ key: "" });
   useEffect(() => {
-    if (!classId && !allocationId) return;
+    if (!legacy) return;
     let active = true;
     async function load() {
       try {
@@ -29,8 +30,11 @@ export default function AssignedRoadmapBoundary({ children }: { children: ReactN
       } catch (error) { if (active) setState({ key: requestKey, error: classError(error) }); }
     }
     void load(); return () => { active = false; };
-  }, [id, classId, allocationId, requestKey]);
-  if (!classId && !allocationId) return children;
+  }, [id, classId, allocationId, requestKey, legacy]);
+  if (!legacy) {
+    if (!!classId !== !!allocationId) return <p role="alert">Liên kết giao học thiếu thông tin lớp hoặc lần giao.</p>;
+    return children;
+  }
   if (state.key !== requestKey || (!state.value && !state.error)) return <p role="status" className="p-8">Đang mở roadmap được giao…</p>;
   if (state.error) return <div className="p-8"><p role="alert">{state.error}</p><a href="/dashboard">Về tab Roadmap</a></div>;
   return <AssignedRoadmapContext.Provider value={state.value ?? null}>{children}</AssignedRoadmapContext.Provider>;

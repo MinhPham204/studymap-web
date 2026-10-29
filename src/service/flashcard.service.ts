@@ -21,6 +21,9 @@ export const FlashcardService = {
   getTeacherSet: (setId: string): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.get(`${TEACHER_PATH}/${setId}`),
 
+  duplicateSet: (setId: string, title: string): Promise<ApiResponse<FlashcardSet>> =>
+    axiosInstance.post(`${TEACHER_PATH}/${setId}/duplicate`, { title }),
+
   createSet: (payload: FlashcardSetPayload): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.post(TEACHER_PATH, payload),
 
@@ -76,7 +79,7 @@ export const FlashcardService = {
 
   startSession: (setId: string, scope?: FlashcardScope | null): Promise<ApiResponse<FlashcardSession>> =>
     axiosInstance.post(scope
-      ? `/roadmap/api/classes/${encodeURIComponent(scope.classId)}/allocations/${encodeURIComponent(scope.allocationId)}/learning/${encodeURIComponent(scope.versionId)}/flashcards/${encodeURIComponent(setId)}/start`
+      ? `/roadmap/api/classes/${encodeURIComponent(scope.classId)}/legacy-allocations/${encodeURIComponent(scope.allocationId)}/learning/${encodeURIComponent(scope.versionId)}/flashcards/${encodeURIComponent(setId)}/start`
       : `${STUDENT_PATH}/sets/${encodeURIComponent(setId)}/sessions`),
 
   getSession: (sessionId: string): Promise<ApiResponse<FlashcardSession>> =>

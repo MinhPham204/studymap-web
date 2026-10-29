@@ -8,6 +8,7 @@ import type {
   QuestionAttempt,
   QuestionOptionAttempt,
 } from "../../../types/dto/quiz";
+import { useAuthenticatedImage } from "../hooks/useAuthenticatedImage";
 
 interface QuestionDisplayProps {
   question: QuestionAttempt;
@@ -34,6 +35,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
   onPrevious,
   onNext,
 }) => {
+  const authenticatedImage = useAuthenticatedImage(question.imageUrl);
   const LETTER_COLORS = [
     "bg-blue-100 text-blue-700 group-hover:bg-blue-200",
     "bg-violet-100 text-violet-700 group-hover:bg-violet-200",
@@ -81,12 +83,17 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
           </pre>
         )}
 
-        {question.imageUrl && (
+        {question.imageUrl && authenticatedImage.status === "loaded" && (
           <img
-            src={question.imageUrl}
+            src={authenticatedImage.objectUrl}
             alt="Question"
             className="mb-6 max-w-full rounded-xl border border-blue-100 object-cover shadow-sm"
           />
+        )}
+        {question.imageUrl && authenticatedImage.status === "error" && (
+          <p className="mb-6 text-sm text-red-600" role="alert">
+            Could not load question image.
+          </p>
         )}
 
         <div className="space-y-3">

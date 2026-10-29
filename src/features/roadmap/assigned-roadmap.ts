@@ -4,7 +4,7 @@ import type { Progress, StudyPlan } from "../classes/study.service";
 import type { RoadmapResponse } from "../../types/dto/roadmap.dto";
 
 export const assignedRoadmapUrl = (a: Pick<AssignedRoadmap, "roadmapId" | "classId" | "allocationId">) =>
-  `/roadmap/${encodeURIComponent(a.roadmapId)}?${new URLSearchParams({ classId: a.classId, allocationId: a.allocationId })}`;
+  `/roadmap/${encodeURIComponent(a.roadmapId)}?${new URLSearchParams({ classId: a.classId, allocationId: a.allocationId, legacyAllocation: "true" })}`;
 
 export function assignedRoadmapSnapshot(a: Allocation): RoadmapResponse {
   return { id: a.roadmapId, name: a.name, description: a.completionRequirements, ownerId: "", permission: "VIEW",

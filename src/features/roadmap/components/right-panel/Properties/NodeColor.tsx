@@ -22,7 +22,6 @@ const colors = [
   { name: "Teal", background: "#2dd4bf", border: "#0d9488" },
   // Neutrals
   { name: "Slate", background: "#94a3b8", border: "#475569" },
-  { name: "Gray", background: "#94a3b8", border: "#475569" },
   { name: "White", background: "#ffffff", border: "#cbd5e1" },
   { name: "Black", background: "#1e293b", border: "#0f172a" },
 ];
@@ -38,7 +37,7 @@ function NodeColor({ bgColor, borderColor, onChange }: NodeColorProps) {
     <div className="grid grid-cols-5 gap-2 mt-2 p-2 bg-ink-50 rounded-lg">
       {colors.map((c) => (
         <div
-          key={c.background}
+          key={c.name}
           onClick={() => {
             onChange(c.background, c.border);
           }}
