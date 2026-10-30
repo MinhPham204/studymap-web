@@ -4,21 +4,20 @@ import StatusDropdown from "./StatusDropdown";
 
 afterEach(cleanup);
 describe("learning completion authority", () => {
-  it("does not let the learner select DONE and explains completion", () => {
+  it("lets the learner select DONE", () => {
     const change = vi.fn();
     render(<StatusDropdown initial="PENDING" onChange={change} />);
     fireEvent.click(screen.getByRole("button", { name: "Learning status: Pending" }));
     const done = screen.getByRole("button", { name: "Done" }) as HTMLButtonElement;
-    expect(done.disabled).toBe(true);
+    expect(done.disabled).toBe(false);
     fireEvent.click(done);
-    expect(change).not.toHaveBeenCalled();
-    expect(screen.getByText("Completion is calculated from learning requirements.")).toBeTruthy();
+    expect(change).toHaveBeenCalledWith("DONE");
   });
   it("continues displaying stored DONE status", () => {
     render(<StatusDropdown initial="DONE" />);
     expect(screen.getByRole("button", { name: "Learning status: Done" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Learning status: Done" }));
-    expect((screen.getByRole("button", { name: "Done" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Done" }) as HTMLButtonElement).disabled).toBe(false);
   });
   it("still allows non-completion statuses", () => {
     const change = vi.fn();

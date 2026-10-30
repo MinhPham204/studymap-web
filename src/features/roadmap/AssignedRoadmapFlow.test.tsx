@@ -12,7 +12,7 @@ import { classroomService } from "../classes/class.service";
 vi.mock("../../store/hooks", () => ({ useAppSelector: (select: (state: unknown) => unknown) => select({ auth: { user: { profile: { id: "student" } } } }) }));
 vi.mock("../classes/allocation.service", () => ({ allocationService: Object.fromEntries(["assigned", "detail", "startQuiz", "quizResults", "submitQuiz"].map(key => [key, vi.fn()])) }));
 vi.mock("../classes/class.service", () => ({ classroomService: { get: vi.fn() }, classError: (error: Error) => error.message }));
-vi.mock("../classes/study.service", () => ({ studyService: { plan: vi.fn(), progress: vi.fn() }, studyContext: () => "scope" }));
+vi.mock("../classes/study.service", () => ({ studyService: { plan: vi.fn(), progress: vi.fn(), tracking: vi.fn() }, studyContext: () => "scope" }));
 vi.mock("../classes/useStudyHeartbeat", () => ({ default: () => vi.fn() }));
 vi.mock("../classes/StudyPanel", () => ({ ResourceReader: ({ activity }: { activity: { title: string } }) => <p>{activity.title}</p> }));
 vi.mock("../../service/storage.service", () => ({ storageService: {} }));
@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.mocked(allocationService.detail).mockResolvedValue(allocation);
   vi.mocked(classroomService.get).mockResolvedValue({ classId: "c1", name: "Class One", owner: false, students: [] } as unknown as Awaited<ReturnType<typeof classroomService.get>>);
   vi.mocked(studyService.plan).mockResolvedValue(plan);
+  vi.mocked(studyService.tracking).mockResolvedValue([]);
   vi.mocked(studyService.progress).mockResolvedValue({ nodes: [], activities: [] } as unknown as Awaited<ReturnType<typeof studyService.progress>>);
 });
 afterEach(cleanup);

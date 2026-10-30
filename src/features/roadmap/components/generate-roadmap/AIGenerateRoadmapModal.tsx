@@ -165,16 +165,19 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
   };
 
   useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
     const getRoadmapCategories = async () => {
       try {
         const response = await RoadmapService.getRoadmapCategories();
-        setRoadmapCategories(response.result || []);
+        if (active) setRoadmapCategories(response.result || []);
       } catch (error) {
-        console.error("Error fetching roadmap categories:", error);
+        if (active) console.error("Error fetching roadmap categories:", error);
       }
     };
     getRoadmapCategories();
-  }, []);
+    return () => { active = false; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

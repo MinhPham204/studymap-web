@@ -287,10 +287,9 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    if (sessionStorage.getItem(ROADMAP_CREATE_MODAL_OPEN_STORAGE_KEY) === "true") {
-      setShowCreateForm(true);
-    }
-  }, []);
+    setShowCreateForm(myProfile?.role === USER_ROLES.TEACHER
+      && sessionStorage.getItem(ROADMAP_CREATE_MODAL_OPEN_STORAGE_KEY) === "true");
+  }, [myProfile?.role]);
 
   return (
     <div>
@@ -313,7 +312,7 @@ function Dashboard() {
       />
 
       {/* create roadmap form */}
-      {showCreateForm && (
+      {showCreateForm && myProfile?.role === USER_ROLES.TEACHER && (
         <>
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[120]">
             <CreateRoadmapForm
@@ -351,10 +350,10 @@ function Dashboard() {
       />
 
       {/* AI Generate Roadmap Modal */}
-      <AIGenerateRoadmapModal
+      {myProfile?.role === USER_ROLES.TEACHER && <AIGenerateRoadmapModal
         isOpen={showAIGenerateModal}
         onClose={() => setShowAIGenerateModal(false)}
-      />
+      />}
 
       {/* HERO SECTION - LIGHT THEME */}
       <div

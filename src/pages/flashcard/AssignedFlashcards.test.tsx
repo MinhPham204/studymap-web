@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import StudentFlashcardsPage from "./StudentFlashcardsPage";
@@ -49,9 +49,21 @@ describe("assigned cards use the existing flashcard screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remembered" }));
     await waitFor(() => expect(FlashcardService.rateCard).toHaveBeenCalledWith("session", "card", "REMEMBERED", 0));
     await waitFor(() => expect((screen.getByRole("button", { name: "Complete" }) as HTMLButtonElement).disabled).toBe(false));
-    expect(useStudyHeartbeat).toHaveBeenCalledWith(scope, "FLASHCARD:cards", true, undefined, undefined, expect.any(Function));
+    expect(useStudyHeartbeat).toHaveBeenCalledWith(scope, "FLASHCARD:cards", true, expect.any(Function), undefined, expect.any(Function));
     fireEvent.click(screen.getByRole("button", { name: "Complete" }));
     await screen.findByText("Flashcard tab");
     expect(FlashcardService.completeSession).toHaveBeenCalledWith("session");
+  });
+  it("shows the actual heartbeat error and clears it after recovery", async () => {
+    vi.mocked(FlashcardService.getSession).mockResolvedValue({ code: 1000, result: session });
+    render(<MemoryRouter initialEntries={["/flashcards/study/session"]}><Routes>
+      <Route path="/flashcards/study/:sessionId" element={<FlashcardStudyPage />} />
+    </Routes></MemoryRouter>);
+    await screen.findByText("Question");
+    const args = vi.mocked(useStudyHeartbeat).mock.lastCall!;
+    act(() => args[5]?.({ code: 1062, message: "Teacher must configure learning activities first" }));
+    expect(screen.getByRole("alert").textContent).toBe("Teacher must configure learning activities first");
+    act(() => args[3]?.({ openedAt: null, confirmedAt: null, readingMillis: 0, coveredSeconds: 0, satisfied: false }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

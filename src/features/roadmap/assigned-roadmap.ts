@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Allocation, AssignedRoadmap } from "../classes/allocation.service";
-import type { Progress, StudyPlan } from "../classes/study.service";
+import type { ManualNodeTracking, Progress, StudyPlan } from "../classes/study.service";
 import type { RoadmapResponse } from "../../types/dto/roadmap.dto";
 
 export const assignedRoadmapUrl = (a: Pick<AssignedRoadmap, "roadmapId" | "classId" | "allocationId">) =>
@@ -17,6 +17,7 @@ export function assignedRoadmapSnapshot(a: Allocation): RoadmapResponse {
 export type AssignedRoadmapContextValue = {
   allocation: Allocation; owner: boolean; className: string; plan: StudyPlan;
   progress: Progress | null; refresh: () => Promise<void>;
+  manualTracking?: ManualNodeTracking[];
 };
 export const AssignedRoadmapContext = createContext<AssignedRoadmapContextValue | null>(null);
 export const useAssignedRoadmap = () => useContext(AssignedRoadmapContext);

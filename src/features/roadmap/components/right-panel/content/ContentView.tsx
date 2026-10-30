@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FaCheckCircle, FaCommentDots, FaHistory, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
 import { IoChevronBack, IoChevronForward, IoCloseSharp } from "react-icons/io5";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -19,6 +19,8 @@ import useComments from "../../../hooks/useComments";
 import { createPortal } from "react-dom";
 import { useAssignedRoadmap } from "../../../assigned-roadmap";
 import AssignedNodeLearning from "../../../AssignedNodeLearning";
+import { studyService } from "../../../../classes/study.service";
+import NodeLearningActions from "../../NodeLearningActions";
 
 const ALLOWED_IFRAME_HOSTS = new Set([
   "www.youtube.com",
@@ -93,6 +95,7 @@ function ContentView({
   readOnly: preview = false,
   contentReadOnly = false,
   historyReadOnly = false,
+  quizRequest,
 }: {
   id: string;
   content: string | undefined;
@@ -107,9 +110,10 @@ function ContentView({
   readOnly?: boolean;
   contentReadOnly?: boolean;
   historyReadOnly?: boolean;
+  quizRequest?: number;
 }) {
   const assigned = useAssignedRoadmap();
-  const readOnly = preview || !!assigned;
+  const readOnly = preview || !!assigned?.owner;
   const [trackingStatus, setTrackingStatus] = useState<NodeTracking | undefined>(
     initialTrackingStatus,
   );
@@ -134,12 +138,16 @@ function ContentView({
   const allocationId = searchParams.get("allocationId") ?? undefined;
   const roadmapVersionId = searchParams.get("roadmapVersionId") ?? undefined;
   const [isResizing, setIsResizing] = useState(false);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const handledQuizRequest = useRef<number | undefined>(undefined);
 
   const comments = useComments(roadmapId || "");
   const nodeComments = comments.getCommentsForNode(id);
   const isNodeCommentsLoading = comments.isNodeCommentsLoading(id);
 
   const handleUpdateStatusNode = async (value: NodeTracking) => {
+    if (savingStatus || readOnly || historyReadOnly) return;
+    setSavingStatus(true);
     try {
       if (roadmapId) {
         const data = {
@@ -147,14 +155,19 @@ function ContentView({
           status: value,
           allocationId,
         };
-        await RoadmapService.updateNodeTracking(roadmapId, data);
+        if (assigned) {
+          await studyService.trackNode(assigned.allocation, id, value);
+          await assigned.refresh();
+        } else await RoadmapService.updateNodeTracking(roadmapId, data);
         setTrackingStatus(value);
         if (onTrackingChange) {
           onTrackingChange();
         }
       }
     } catch (e) {
-      console.log(e);
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -193,8 +206,9 @@ function ContentView({
     setIsCommentPopupOpen(true);
   };
 
-  const handleOpenQuizList = async () => {
+  const handleOpenQuizList = useCallback(async () => {
     setIsQuizListOpen(true);
+    if (assigned) return;
     if (nodeQuizzes.length === 0) {
       setIsLoadingQuizzes(true);
       try {
@@ -222,7 +236,7 @@ function ContentView({
         setIsLoadingQuizzes(false);
       }
     }
-  };
+  }, [nodeQuizzes.length, id, roadmapId, allocationId, roadmapVersionId, historyReadOnly, assigned]);
 
   const handleCreateQuiz = async (data: QuizFormData) => {
     setIsCreatingQuiz(true);
@@ -244,6 +258,12 @@ function ContentView({
       setIsCreatingQuiz(false);
     }
   };
+
+  useEffect(() => {
+    if (!quizRequest || handledQuizRequest.current === quizRequest || readOnly || historyReadOnly) return;
+    handledQuizRequest.current = quizRequest;
+    void handleOpenQuizList();
+  }, [quizRequest, readOnly, historyReadOnly, handleOpenQuizList]);
 
   const handleToggleHistory = async (quizId: string) => {
     if (openHistoryFor === quizId) {
@@ -308,6 +328,9 @@ function ContentView({
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
+                    <NodeLearningActions completed={trackingStatus === "DONE"} busy={savingStatus}
+                      onQuiz={() => void handleOpenQuizList()}
+                      onComplete={() => void handleUpdateStatusNode(trackingStatus === "DONE" ? "PENDING" : "DONE")} />
                     <StatusDropdown
                       initial={trackingStatus}
                       onChange={handleUpdateStatusNode}
@@ -319,13 +342,6 @@ function ContentView({
                     >
                       <FaCommentDots className="h-3.5 w-3.5 text-sky-500" />
                       Comments
-                    </button>
-                    <button
-                      className="flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 transition-all duration-200 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
-                      onClick={handleOpenQuizList}
-                    >
-                      <FaQuestionCircle className="h-3.5 w-3.5 text-violet-500" />
-                      Quizzes
                     </button>
                     {isTeacher && (
                       <button
@@ -425,7 +441,7 @@ function ContentView({
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">
-              {isLoadingQuizzes ? (
+              {assigned ? <AssignedNodeLearning nodeId={id} quizzesOnly /> : isLoadingQuizzes ? (
                 <div className="flex justify-center py-8 text-ink-400 text-sm">Loading quizzes…</div>
               ) : nodeQuizzes.length === 0 ? (
                 <div className="text-center py-10">

@@ -47,7 +47,7 @@ function RoadmapViewer({
   nodes: Node[];
   edges: Edge[];
   focusRequest?: { nodeId: string; nonce: number } | null;
-  autoOpenRequest?: { nodeId: string; nonce: number } | null;
+  autoOpenRequest?: { nodeId: string; nonce: number; action?: "quizzes" } | null;
   outlineNodes?: Node[];
   onActiveNodeChange?: (nodeId: string) => void;
   onTrackingChange?: () => void;
@@ -436,12 +436,14 @@ function RoadmapViewer({
                   className="fixed inset-y-0 right-0 z-[300] pointer-events-none"
                 >
                   <ContentView
+                    key={idNode}
                     id={idNode || ""}
+                    quizRequest={autoOpenRequest?.nodeId === idNode && autoOpenRequest.action === "quizzes" ? autoOpenRequest.nonce : undefined}
                     content={content}
                     setOpenContent={setOpenContent}
                     onTrackingChange={onTrackingChange}
                     nodeTitle={nodeTitle}
-                    initialTrackingStatus={selectedTrackingStatus}
+                    initialTrackingStatus={(nodes.find(node => node.id === idNode)?.data?.trackingStatus as NodeTracking | undefined) ?? selectedTrackingStatus}
                     onPrev={handlePrev}
                     onNext={handleNext}
                     hasPrev={hasPrev}

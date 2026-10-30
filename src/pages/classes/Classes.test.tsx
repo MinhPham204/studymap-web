@@ -8,6 +8,7 @@ import ClassDetailPage from "./ClassDetailPage";
 import JoinClassPage from "./JoinClassPage";
 import { classroomService, type Classroom } from "../../features/classes/class.service";
 import { RoadmapService } from "../../service/roadmap.service";
+import { allocationService } from "../../features/classes/allocation.service";
 
 const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { realm_access: { roles: ["TEACHER"] } } } }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => auth }));
@@ -18,6 +19,7 @@ vi.mock("../../features/classes/class.service", () => ({
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
 vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
+vi.mock("../../features/classes/allocation.service", () => ({ allocationService: { list: vi.fn().mockResolvedValue([]) } }));
 
 const classroom: Classroom = {
   classId: "class-1", name: "Java A", description: "Learn together", ownerId: "teacher-1", owner: true,
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.mocked(classroomService.redoRequirements).mockResolvedValue([]);
   vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [] } } as never);
   vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { roadmapId: "roadmap-1", name: "Java basics", nodes: [], edges: [], category: null } } as never);
+  vi.mocked(allocationService.list).mockResolvedValue([]);
 });
 afterEach(cleanup);
 

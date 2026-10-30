@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClassActivityPlacementPanel from "./ClassActivityPlacementPanel";
+afterEach(cleanup);
 
 const { placements, addPlacement, changeHistory, published, quizzes, assignments, createQuiz, toggleVisibility, createAssignment } = vi.hoisted(() => ({
   placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), published: vi.fn(), quizzes: vi.fn(), assignments: vi.fn(), createQuiz: vi.fn(), toggleVisibility: vi.fn(), createAssignment: vi.fn(),

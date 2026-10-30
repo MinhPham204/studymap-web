@@ -44,11 +44,21 @@ const deferredProfile = () => {
 describe("AuthBootstrap account changes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Node 26 also exposes a native localStorage getter; use explicit browser storage for these tests.
+    const values = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, String(value)); },
+      removeItem: (key: string) => { values.delete(key); },
+      clear: () => values.clear(),
+      key: (index: number) => [...values.keys()][index] ?? null,
+      get length() { return values.size; },
+    });
     localStorage.clear();
     session.keycloak.authenticated = true;
     session.keycloak.tokenParsed.sub = "teacher-id";
   });
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
   it("replaces a saved student profile with the current teacher profile", async () => {
     const store = createStore();

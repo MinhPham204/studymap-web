@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ContentView from "./ContentView";
 import { RoadmapService } from "../../../../../service/roadmap.service";
 import { QuizService } from "../../../../../service/quiz.service";
+import { studyService } from "../../../../classes/study.service";
+import { AssignedRoadmapContext } from "../../../assigned-roadmap";
+import type { Allocation } from "../../../../classes/allocation.service";
+import type { StudyPlan } from "../../../../classes/study.service";
 
 vi.mock("../../../../../store/hooks", () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => selector({
@@ -22,12 +26,60 @@ vi.mock("../../../../../service/quiz.service", () => ({ QuizService: {
 vi.mock("../../quizz/CreateQuizModal", () => ({ CreateQuizModal: () => null }));
 vi.mock("./AIChatPanel", () => ({ default: () => null }));
 vi.mock("../../../../../components/Comments/NodeCommentSection", () => ({ default: () => null }));
+vi.mock("../../../AssignedNodeLearning", () => ({ default: ({ nodeId, quizzesOnly }: { nodeId: string; quizzesOnly?: boolean }) =>
+  <p>{quizzesOnly ? "Class node quizzes" : "Class node content"}: {nodeId}</p> }));
 
 function CurrentLocation() {
   return <output aria-label="Current route">{useLocation().pathname + useLocation().search}</output>;
 }
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("node learning actions", () => {
+  it("lets an assigned student open node quizzes and save completion in the exact class scope", async () => {
+    const allocation = { classId: "class-2", allocationId: "allocation-2", versionId: "version-2", roadmapId: "roadmap-1" } as Allocation;
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    const save = vi.spyOn(studyService, "trackNode").mockResolvedValue({ nodeId: "node-2", trackingStatus: "DONE" });
+    render(<MemoryRouter><AssignedRoadmapContext.Provider value={{ allocation, owner: false, className: "My class",
+      plan: {} as StudyPlan, progress: null, refresh }}>
+      <ContentView id="node-2" content="Lesson" setOpenContent={vi.fn()} initialTrackingStatus="PENDING" quizRequest={321} />
+    </AssignedRoadmapContext.Provider></MemoryRouter>);
+    await screen.findByText("Class node quizzes: node-2");
+    expect(QuizService.getQuizzesByNodeId).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Đánh dấu đã hoàn thành" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(allocation, "node-2", "DONE"));
+    expect(RoadmapService.updateNodeTracking).not.toHaveBeenCalled();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    save.mockRestore();
+  });
+  it("saves completion before refreshing the outline and supports undo", async () => {
+    vi.mocked(RoadmapService.updateNodeTracking).mockResolvedValue({ code: 1000, result: true } as never);
+    const refresh = vi.fn();
+    render(<MemoryRouter><ContentView id="node-1" content="Study notes" setOpenContent={vi.fn()}
+      initialTrackingStatus="PENDING" onTrackingChange={refresh} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Đánh dấu đã hoàn thành" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(RoadmapService.updateNodeTracking).toHaveBeenCalledWith("roadmap-1", {
+      nodeId: "node-1", status: "DONE", allocationId: undefined,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "✓ Đã hoàn thành" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+    expect(RoadmapService.updateNodeTracking).toHaveBeenLastCalledWith("roadmap-1", {
+      nodeId: "node-1", status: "PENDING", allocationId: undefined,
+    });
+  });
+
+  it("opens the requested node quizzes with the allocation context", async () => {
+    vi.mocked(QuizService.getQuizzesByNodeId).mockResolvedValue({ code: 1000, result: [] } as never);
+    render(<MemoryRouter initialEntries={["/roadmap/roadmap-1?allocationId=allocation-1"]}>
+      <ContentView id="node-2" content="Study notes" setOpenContent={vi.fn()} quizRequest={123} />
+    </MemoryRouter>);
+    await waitFor(() => expect(QuizService.getQuizzesByNodeId).toHaveBeenCalledWith("node-2", {
+      roadmapId: "roadmap-1", allocationId: "allocation-1", roadmapVersionId: undefined,
+    }));
+    expect(screen.getByText("Node Quizzes")).toBeTruthy();
+  });
+});
 
 describe("read-only published roadmap history", () => {
   it("hides progress and new-activity controls and resumes the exact saved attempt", async () => {

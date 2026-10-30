@@ -6,13 +6,20 @@ import { FaBookOpen } from "react-icons/fa6";
 import { FaListCheck } from "react-icons/fa6";
 import { FiMousePointer, FiMove, FiSearch } from "react-icons/fi";
 import { HiOutlineDocumentText } from "react-icons/hi";
-import { HiOutlineArrowDownTray, HiOutlineUserGroup } from "react-icons/hi2";
+import {
+  HiOutlineAcademicCap,
+  HiOutlineArrowDownTray,
+  HiOutlineClipboardDocumentCheck,
+  HiOutlineClock,
+  HiOutlineExclamationCircle,
+  HiOutlineUserGroup,
+} from "react-icons/hi2";
 import { IoMdArrowBack } from "react-icons/io";
 import { IoCheckmarkCircle, IoCloseSharp } from "react-icons/io5";
 import { LuDot, LuTimer } from "react-icons/lu";
 import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
 import { RiDeleteBin6Line } from "react-icons/ri";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import ActionDropdown from "../components/ActionDropdown/ActionDropdown";
 import RoadmapCommentPanel from "../components/Comments/RoadmapCommentPanel";
@@ -56,6 +63,8 @@ import AssignedRoadmapBoundary from "../features/roadmap/AssignedRoadmapBoundary
 import { assignedRoadmapSnapshot, useAssignedRoadmap } from "../features/roadmap/assigned-roadmap";
 import AllocationLearning from "../features/classes/AllocationLearning";
 import StudyPanel from "../features/classes/StudyPanel";
+import { studyService } from "../features/classes/study.service";
+import NodeLearningActions from "../features/roadmap/components/NodeLearningActions";
 
 type FocusHistoryEntry = {
   id: string;
@@ -153,7 +162,9 @@ function RoadmapPage() {
   const [continueRequest, setContinueRequest] = useState<{
     nodeId: string;
     nonce: number;
+    action?: "quizzes";
   } | null>(null);
+  const [savingNodeId, setSavingNodeId] = useState<string | null>(null);
 
   const { id } = useParams();
   const location = useLocation();
@@ -1163,7 +1174,11 @@ function RoadmapPage() {
 
   useEffect(() => {
     if (!assigned) return;
-    setNodeTracking((assigned.progress?.nodes ?? []).map(node => ({ nodeId: node.nodeId, trackingStatus: node.completed ? "DONE" : node.activeMillis > 0 ? "IN_PROGRESS" : "PENDING" })));
+    const manual = new Map(assigned.manualTracking?.map(node => [node.nodeId, node.trackingStatus]));
+    setNodeTracking(assigned.allocation.nodes.map(node => {
+      const progress = assigned.progress?.nodes.find(item => item.nodeId === node.nodeId);
+      return { nodeId: node.nodeId, trackingStatus: manual.get(node.nodeId) ?? (progress?.completed ? "DONE" : progress && progress.activeMillis > 0 ? "IN_PROGRESS" : "PENDING") };
+    }));
   }, [assigned]);
 
   // Sync tracking status into nodes when nodeTracking changes
@@ -1193,7 +1208,22 @@ function RoadmapPage() {
   const handleOutlineSelect = (nodeId: string) => {
     setActiveOutlineNodeId(nodeId);
     setFocusRequest({ nodeId, nonce: Date.now() });
+    setContinueRequest({ nodeId, nonce: Date.now() });
     setIsOutlineOpen(false);
+  };
+
+  const toggleNodeCompletion = async (nodeId: string, completed: boolean) => {
+    if (!id || savingNodeId) return;
+    setSavingNodeId(nodeId);
+    try {
+      if (assigned) await studyService.trackNode(assigned.allocation, nodeId, completed ? "PENDING" : "DONE");
+      else await RoadmapService.updateNodeTracking(id, { nodeId, status: completed ? "PENDING" : "DONE", allocationId });
+      await refreshTracking();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setSavingNodeId(null);
+    }
   };
 
   const focusLastNodeStorageKey = contextKey ? `memap:focus-last-node:${contextKey}` : null;
@@ -1372,15 +1402,111 @@ function RoadmapPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {assigned && <section className="space-y-3 border-b bg-blue-50 p-4">
-        <p className="font-semibold">Roadmap được giao · Lớp {assigned.className}</p>
-        <p>{assigned.allocation.completionRequirements}</p>
-        <p>Hạn chung: {assigned.allocation.schedule.deadline ? new Date(assigned.allocation.schedule.deadline).toLocaleString() : "Không có"}</p>
-        <a href="/dashboard" className="text-blue-700 underline">Về tab Roadmap</a>
-        <a href={`/flashcards/student?roadmapId=${encodeURIComponent(assigned.allocation.roadmapId)}`} className="ml-4 text-blue-700 underline">Mở tab Flashcard</a>
-        <button className="ml-4 rounded border px-3 py-1" onClick={() => void handleOpenQuizzes()}>Bài tập được giao</button>
-        {assigned.owner && <StudyPanel allocation={assigned.allocation} owner />}
-      </section>}
+      {assigned && (
+        <section
+          aria-label="Thông tin roadmap được giao"
+          className={`border-b border-sky-100 bg-gradient-to-r from-sky-50/90 via-blue-50/60 to-indigo-50/50 shadow-2xs transition-all duration-300 ${
+            isViewFullscreen ? "hidden" : ""
+          }`}
+        >
+          <div className="mx-auto max-w-7xl px-4 py-3.5 sm:px-6">
+            <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+              {/* Left Column: Badges, Title, Requirements & Schedule */}
+              <div className="flex flex-1 flex-col gap-2 min-w-0">
+                {/* Header row: Status badges & Class name */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100/90 px-2.5 py-0.5 text-xs font-semibold text-sky-800 shadow-2xs">
+                    <HiOutlineAcademicCap className="h-3.5 w-3.5 text-sky-600" />
+                    Roadmap được giao
+                  </span>
+                  <span className="text-xs text-ink-300">·</span>
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
+                    <span className="text-ink-500 font-medium text-xs sm:text-sm">Lớp</span>
+                    <span className="rounded-md bg-white/90 px-2 py-0.5 border border-sky-200/70 text-primary-700 shadow-2xs">
+                      {assigned.className}
+                    </span>
+                  </div>
+                  {assigned.allocation.overdue && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                      <HiOutlineExclamationCircle className="h-3.5 w-3.5 text-rose-500" />
+                      Quá hạn
+                    </span>
+                  )}
+                </div>
+
+                {/* Requirements (if any) */}
+                {assigned.allocation.completionRequirements && (
+                  <div className="flex items-start gap-2 rounded-xl border border-sky-100/80 bg-white/70 px-3 py-1.5 text-xs text-ink-700 shadow-2xs sm:text-sm">
+                    <HiOutlineClipboardDocumentCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                    <div className="leading-snug">
+                      <span className="font-semibold text-ink-800 mr-1.5">Yêu cầu hoàn thành:</span>
+                      <span className="text-ink-600">{assigned.allocation.completionRequirements}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Meta details: Deadline & Progress */}
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200/60 bg-white/80 px-2.5 py-1 text-ink-700 shadow-2xs">
+                    <HiOutlineClock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                    <span className="text-ink-500">Hạn chung:</span>
+                    <span className="font-semibold text-ink-800">
+                      {assigned.allocation.schedule.deadline
+                        ? new Date(assigned.allocation.schedule.deadline).toLocaleString()
+                        : "Không có"}
+                    </span>
+                  </div>
+
+                  {assigned.progress && !assigned.owner && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-100/60 px-2.5 py-1 text-xs font-medium text-sky-800 shadow-2xs">
+                      <span className="text-sky-600">Tiến độ bài học:</span>
+                      <span className="font-bold text-sky-900">{Math.round(assigned.progress.percent ?? 0)}%</span>
+                      <span className="text-sky-700/80 text-[11px]">
+                        ({assigned.progress.completedNodes}/{assigned.progress.totalNodes} node hoàn thành)
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Column: Actions */}
+              <div className="flex flex-wrap items-center gap-2 pt-1 lg:pt-0 shrink-0">
+                <Link
+                  to="/dashboard"
+                  className="group inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3.5 py-2 text-xs font-semibold text-ink-700 shadow-2xs transition-all hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 active:scale-[0.98]"
+                >
+                  <IoMdArrowBack className="h-3.5 w-3.5 text-ink-500 transition-transform group-hover:-translate-x-0.5" />
+                  <span>Về tab Roadmap</span>
+                </Link>
+
+                <Link
+                  to={`/flashcards/student?roadmapId=${encodeURIComponent(assigned.allocation.roadmapId)}`}
+                  className="group inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3.5 py-2 text-xs font-semibold text-sky-700 shadow-2xs transition-all hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
+                >
+                  <FaBookOpen className="h-3.5 w-3.5 text-sky-600 transition-transform group-hover:scale-105" />
+                  <span>Mở tab Flashcard</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => void handleOpenQuizzes()}
+                  className="group inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary-600 bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-primary-700 hover:border-primary-700 hover:shadow-sm active:scale-[0.98]"
+                >
+                  <FaListCheck className="h-3.5 w-3.5 text-white transition-transform group-hover:scale-105" />
+                  <span>Bài tập được giao</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Teacher / Owner Configuration & Progress Panel */}
+            {assigned.owner && (
+              <div className="mt-3.5 border-t border-sky-200/50 pt-3">
+                <StudyPanel allocation={assigned.allocation} owner />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -2306,7 +2432,7 @@ function RoadmapPage() {
                             return (
                               <div
                                 key={node.id}
-                                className={`relative flex items-stretch rounded-r-lg transition-all ${styles.container}`}
+                                className={`relative flex flex-wrap items-stretch rounded-r-lg transition-all ${styles.container}`}
                               >
                                 <span
                                   className={`absolute -left-[6px] top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${styles.dot}`}
@@ -2334,13 +2460,22 @@ function RoadmapPage() {
                                 <span
                                   role="img"
                                   aria-label={isDone ? "Completed" : "Not completed"}
-                                  title="Completion is calculated from learning requirements."
+                                  title={isDone ? "Đã hoàn thành" : "Chưa hoàn thành"}
                                   className={`flex w-9 shrink-0 items-center justify-center ${
                                     isDone ? "text-green-500" : "text-ink-300"
                                   }`}
                                 >
                                   <IoCheckmarkCircle className="h-4 w-4" />
                                 </span>
+                                {!isCommunityPreview && !assigned?.owner && <div className="w-full px-3 pb-3">
+                                  <NodeLearningActions completed={isDone} busy={savingNodeId !== null}
+                                    onQuiz={() => {
+                                      setActiveOutlineNodeId(node.id);
+                                      setContinueRequest({ nodeId: node.id, nonce: Date.now(), action: "quizzes" });
+                                      setIsOutlineOpen(false);
+                                    }}
+                                    onComplete={() => void toggleNodeCompletion(node.id, isDone)} />
+                                </div>}
                               </div>
                             );
                           })}
@@ -2493,6 +2628,7 @@ function RoadmapPage() {
                 outlineNodes={visibleTopicNodes}
                 onActiveNodeChange={setActiveOutlineNodeId}
                 onTrackingChange={refreshTracking}
+                readOnly={isCommunityPreview}
                 contentReadOnly={Boolean(allocationId)}
                 allowWheelPan={
                   isFullscreen || isViewFullscreen || interactionMode === "pan"

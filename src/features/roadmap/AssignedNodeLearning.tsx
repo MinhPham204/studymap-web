@@ -5,7 +5,7 @@ import { ResourceReader } from "../classes/StudyPanel";
 import type { StudyActivity } from "../classes/study.service";
 import { useAssignedRoadmap } from "./assigned-roadmap";
 
-export default function AssignedNodeLearning({ nodeId }: { nodeId: string }) {
+export default function AssignedNodeLearning({ nodeId, quizzesOnly = false }: { nodeId: string; quizzesOnly?: boolean }) {
   const context = useAssignedRoadmap();
   const [readerKey, setReaderKey] = useState<string | null>();
   const [error, setError] = useState("");
@@ -17,6 +17,7 @@ export default function AssignedNodeLearning({ nodeId }: { nodeId: string }) {
   const contents = allocation.contents.map(c => ({ ...c, nodeId: plan.activities.find(a => a.key === `${c.kind}:${c.contentId}`)?.nodeId ?? c.nodeId }))
     .filter(c => c.nodeId === nodeId);
   const state = progress?.nodes.find(n => n.nodeId === nodeId);
+  if (quizzesOnly) return <AllocationLearning allocation={{ ...allocation, contents: contents.filter(c => c.kind === "QUIZ") }} owner={owner} />;
   return <div className="space-y-4">
     {error && <p role="alert">{error}</p>}
     <p>Hạn bài học: {allocation.schedule.nodeDeadlines[nodeId] ? new Date(allocation.schedule.nodeDeadlines[nodeId]).toLocaleString() : allocation.schedule.deadline ? new Date(allocation.schedule.deadline).toLocaleString() : "Không có"}</p>

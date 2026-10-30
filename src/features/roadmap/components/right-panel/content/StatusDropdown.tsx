@@ -79,7 +79,6 @@ export default function StatusDropdown({
   }, []);
 
   function selectOption(option: StatusOption) {
-    if (option.key === NodeTrackingEnum.DONE) return;
     setValue(option.key);
     setOpen(false);
     onChange?.(option.key);
@@ -120,8 +119,6 @@ export default function StatusDropdown({
           {STATUS_OPTIONS.map((opt) => (
             <button
               key={opt.key}
-              disabled={opt.key === NodeTrackingEnum.DONE}
-              title={opt.key === NodeTrackingEnum.DONE ? "Completion is calculated from learning requirements." : undefined}
               onClick={() => selectOption(opt)}
               className="w-full flex items-center px-4 py-3 text-left hover:bg-ink-50 focus:bg-ink-50 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
@@ -130,7 +127,7 @@ export default function StatusDropdown({
               <span className="ml-3">{opt.label}</span>
             </button>
           ))}
-          <p className="border-t border-ink-100 px-4 py-2 text-xs text-ink-500">Completion is calculated from learning requirements.</p>
+          <p className="border-t border-ink-100 px-4 py-2 text-xs text-ink-500">Bạn có thể tự đánh dấu hoàn thành từng node.</p>
         </div>
       )}
     </div>

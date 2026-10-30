@@ -10,6 +10,7 @@ export type NodeProgress = { nodeId: string; label: string; completed: boolean; 
 export type Progress = { studentId: string; configured: boolean; totalNodes: number; completedNodes: number; percent: number; activeMillis: number; lastActiveAt: string | null; nodes: NodeProgress[]; activities: ActivityState[] };
 export type Heartbeat = { eventId: string; activityKey: string; interactedAt: string; position: number | null; playing: boolean; playbackRate: number };
 export type StudyScope = Pick<Allocation, "classId" | "allocationId" | "versionId">;
+export type ManualNodeTracking = { nodeId: string; trackingStatus: "PENDING" | "IN_PROGRESS" | "DONE" | "SKIP" };
 export const studyContext = (a: StudyScope, key: string) => `${a.allocationId}:${a.versionId}:${key}`;
 const id = encodeURIComponent;
 const path = (a: StudyScope) => `/roadmap/api/classes/${id(a.classId)}/legacy-allocations/${id(a.allocationId)}/study/${id(a.versionId)}`;
@@ -19,6 +20,9 @@ async function result<T>(promise: Promise<ApiResponse<T>>): Promise<T> {
   return r.result;
 }
 export const studyService = {
+  tracking: (a: Allocation) => result<ManualNodeTracking[]>(axiosInstance.get(`${path(a)}/tracking`)),
+  trackNode: (a: Allocation, nodeId: string, status: ManualNodeTracking["trackingStatus"]) =>
+    result<ManualNodeTracking>(axiosInstance.patch(`${path(a)}/nodes/${id(nodeId)}/tracking`, { status })),
   plan: (a: Allocation) => result<StudyPlan>(axiosInstance.get(`${path(a)}/plan`)),
   save: (a: Allocation, plan: StudyPlan) => result<StudyPlan>(axiosInstance.put(`${path(a)}/plan`, { activities: plan.activities, revision: plan.revision })),
   heartbeat: (a: StudyScope, heartbeat: Heartbeat) => result<Evidence>(axiosInstance.post(`${path(a)}/heartbeat`, heartbeat)),
