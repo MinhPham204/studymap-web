@@ -11,6 +11,8 @@ import { RoadmapService } from "../../../../../service/roadmap.service";
 import { QuizService } from "../../../../../service/quiz.service";
 import { getErrorMessage } from "../../../../learning/utils/error-handler";
 import { CreateQuizModal } from "../../quizz/CreateQuizModal";
+import { MaterialsWorkspace } from "../../../../../pages/LearningMaterialsPage";
+import { loadNodeQuizzes } from "../../../../learning/utils/load-node-quizzes";
 import StatusDropdown from "./StatusDropdown";
 import AIChatPanel from "./AIChatPanel";
 import NodeCommentSection from "../../../../../components/Comments/NodeCommentSection";
@@ -110,10 +112,18 @@ function ContentView({
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [isQuizListOpen, setIsQuizListOpen] = useState(false);
+  const [aiLibrary, setAiLibrary] = useState(false);
+  const [aiLibraryActive, setAiLibraryActive] = useState(false);
   const [isCreateQuizOpen, setIsCreateQuizOpen] = useState(false);
   const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
   const [nodeQuizzes, setNodeQuizzes] = useState<Quiz[]>([]);
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(false);
+  const [quizListError, setQuizListError] = useState("");
+  const quizRequest = useRef(0);
+  useEffect(() => {
+    setNodeQuizzes([]); setQuizListError(""); setAiLibrary(false); setAiLibraryActive(false);
+    return () => { quizRequest.current = quizRequest.current + 1; };
+  }, [id, roadmapId, userRole]);
   const [historyByQuiz, setHistoryByQuiz] = useState<Record<string, QuizAttemptSummaryEntry[]>>({});
   const [loadingHistoryFor, setLoadingHistoryFor] = useState<string | null>(null);
   const [openHistoryFor, setOpenHistoryFor] = useState<string | null>(null);
@@ -179,19 +189,23 @@ function ContentView({
     setIsCommentPopupOpen(true);
   };
 
+  const refreshNodeQuizzes = async () => {
+    const request = ++quizRequest.current;
+    setIsLoadingQuizzes(true); setQuizListError("");
+    try {
+      const records = await loadNodeQuizzes(roadmapId || "", id, isTeacher);
+      if (request === quizRequest.current) setNodeQuizzes(records);
+    } catch {
+      if (request === quizRequest.current) setQuizListError("Unable to load quizzes. Please retry.");
+    } finally { if (request === quizRequest.current) setIsLoadingQuizzes(false); }
+  };
   const handleOpenQuizList = async () => {
-    setIsQuizListOpen(true);
-    if (nodeQuizzes.length === 0) {
-      setIsLoadingQuizzes(true);
-      try {
-        const res = await QuizService.getQuizzesByNodeId(id);
-        setNodeQuizzes(res.result ?? []);
-      } catch {
-        setNodeQuizzes([]);
-      } finally {
-        setIsLoadingQuizzes(false);
-      }
-    }
+    setIsQuizListOpen(true); setAiLibrary(false); setAiLibraryActive(false);
+    await refreshNodeQuizzes();
+  };
+  const handleAiPublished = () => {
+    setIsCreateQuizOpen(false); setAiLibrary(false); setAiLibraryActive(false); setIsQuizListOpen(true);
+    void refreshNodeQuizzes();
   };
 
   const handleCreateQuiz = async (data: QuizFormData) => {
@@ -379,20 +393,28 @@ function ContentView({
 
       {!readOnly && isQuizListOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg max-h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col">
+          <div className={`w-full ${isTeacher && aiLibrary ? "max-w-5xl" : "max-w-lg"} max-h-[85vh] overflow-hidden rounded-2xl bg-[var(--surface)] text-[var(--foreground)] shadow-2xl flex flex-col`}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-ink-200">
               <h3 className="text-base font-semibold text-ink-900">Node Quizzes</h3>
               <button
                 className="p-2 rounded-lg hover:bg-ink-100 transition-colors"
-                onClick={() => setIsQuizListOpen(false)}
+                onClick={() => { if (!aiLibraryActive || window.confirm("Discard unsaved edits and close?")) { setIsQuizListOpen(false); setAiLibraryActive(false); } }}
+                aria-label="Close quizzes"
               >
                 <IoCloseSharp className="w-5 h-5" />
               </button>
             </div>
+            {isTeacher && <nav aria-label="Quiz library" className="flex gap-2 border-b border-[var(--border)] px-5 py-3">
+              <button className="rounded-lg border px-3 py-2 text-sm" aria-pressed={!aiLibrary} onClick={() => {
+                if (!aiLibraryActive || window.confirm("Discard unsaved edits and switch tabs?")) { setAiLibrary(false); setAiLibraryActive(false); void refreshNodeQuizzes(); }
+              }}>Quizzes</button>
+              <button className="rounded-lg border px-3 py-2 text-sm" aria-pressed={aiLibrary} onClick={() => setAiLibrary(true)}>AI drafts</button>
+            </nav>}
             <div className="flex-1 overflow-y-auto p-5">
-              {isLoadingQuizzes ? (
+              {isTeacher && aiLibrary && roadmapId ? <MaterialsWorkspace embedded kind="QUIZ" initialView="library" initialRoadmapId={roadmapId} initialNodeId={id}
+                onActivityChange={setAiLibraryActive} onPublished={handleAiPublished} onDone={() => { setAiLibraryActive(false); setIsQuizListOpen(false); }} /> : isLoadingQuizzes ? (
                 <div className="flex justify-center py-8 text-ink-400 text-sm">Loading quizzes…</div>
-              ) : nodeQuizzes.length === 0 ? (
+              ) : quizListError ? <div role="alert"><p>{quizListError}</p><button className="mt-3 rounded-lg border px-3 py-2" onClick={() => void refreshNodeQuizzes()}>Retry quizzes</button></div> : nodeQuizzes.length === 0 ? (
                 <div className="text-center py-10">
                   <FaQuestionCircle className="mx-auto h-8 w-8 text-ink-200 mb-3" />
                   <p className="text-sm text-ink-500">No quizzes for this node.</p>
@@ -411,6 +433,7 @@ function ContentView({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-sm font-semibold text-ink-900">{quiz.title}</p>
+                              {isTeacher && <span className="text-xs text-[var(--foreground-muted)]">{quiz.visible ? "Published" : "Draft"}</span>}
                               {us?.isPassed && (
                                 <FaCheckCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0" title="Passed" />
                               )}
@@ -460,7 +483,8 @@ function ContentView({
                                 History
                               </button>
                             )}
-                            {quiz.statusTakeQuiz !== "EXHAUSTED" && (
+                            {isTeacher && <button className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs" onClick={() => { setIsQuizListOpen(false); navigate(`/quizzes/${encodeURIComponent(quiz.id)}/questions`); }}>View quiz</button>}
+                            {!isTeacher && quiz.statusTakeQuiz !== "EXHAUSTED" && (
                               <button
                                 onClick={() => {
                                   setIsQuizListOpen(false);
@@ -471,7 +495,7 @@ function ContentView({
                                 {quiz.statusTakeQuiz === "CONTINUE" ? "Continue" : "Start"}
                               </button>
                             )}
-                            {quiz.statusTakeQuiz === "EXHAUSTED" && (
+                            {!isTeacher && quiz.statusTakeQuiz === "EXHAUSTED" && (
                               <span className="rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-medium text-ink-400">
                                 Exhausted
                               </span>
@@ -556,11 +580,14 @@ function ContentView({
 
       {isTeacher && (
         <CreateQuizModal
+          key={`${roadmapId}:${id}`}
           isOpen={isCreateQuizOpen}
           onClose={() => setIsCreateQuizOpen(false)}
           onCreate={handleCreateQuiz}
           isCreating={isCreatingQuiz}
           contextLabel="node"
+            onPublished={handleAiPublished}
+            aiSource={roadmapId ? { roadmapId, nodeId: id, nodeContent: content ?? "" } : undefined}
         />
       )}
     </div>

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import CreationDialog from "../../features/learning/knowledge-check/CreationDialog";
+import { MaterialsWorkspace } from "../LearningMaterialsPage";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
@@ -70,6 +72,9 @@ export default function TeacherFlashcardsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [showSetForm, setShowSetForm] = useState(false);
+  const [creationMode, setCreationMode] = useState<"manual" | "ai">("manual");
+  const [aiActive, setAiActive] = useState(false);
+  const [aiInitialView, setAiInitialView] = useState<"create" | "library">("create");
   const [editingSetDetails, setEditingSetDetails] = useState(false);
   const [setForm, setSetForm] = useState({ title: "", description: "" });
   const [cardForm, setCardForm] = useState(emptyCard);
@@ -85,7 +90,7 @@ export default function TeacherFlashcardsPage() {
     if (!roadmapId && items[0]?.id) setRoadmapId(items[0].id);
   };
 
-  const loadSets = async (nextRoadmapId = roadmapId) => {
+  const loadSets = async (nextRoadmapId = roadmapId, selectedId?: string) => {
     if (!nextRoadmapId) {
       setSets([]);
       setSelectedSet(null);
@@ -94,7 +99,7 @@ export default function TeacherFlashcardsPage() {
     const response = await FlashcardService.getTeacherSets(nextRoadmapId);
     const items = response.result ?? [];
     setSets(items);
-    setSelectedSet((current) => items.find((item) => item.id === current?.id) ?? items[0] ?? null);
+    setSelectedSet((current) => items.find((item) => item.id === (selectedId ?? current?.id)) ?? items[0] ?? null);
   };
 
   useEffect(() => {
@@ -153,6 +158,11 @@ export default function TeacherFlashcardsPage() {
   const resetSetForm = () => {
     setSetForm({ title: "", description: "" });
     setShowSetForm(false);
+    setCreationMode("manual"); setAiActive(false); setAiInitialView("create");
+  };
+  const closeSetForm = () => {
+    if (isSaving || (aiActive && !window.confirm("There are unsaved changes or an operation in progress. Close this dialog?"))) return;
+    resetSetForm();
   };
 
   const createSet = async () => {
@@ -355,7 +365,8 @@ export default function TeacherFlashcardsPage() {
                 className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
               />
             </label>
-            <button disabled={!roadmapId} onClick={() => setShowSetForm(true)} className="inline-flex items-center gap-2 rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-40">
+            <button disabled={!roadmapId} onClick={() => { setCreationMode("ai"); setAiInitialView("library"); setShowSetForm(true); }} className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold disabled:opacity-40">AI drafts</button>
+            <button disabled={!roadmapId} onClick={() => { setAiInitialView("create"); setShowSetForm(true); }} className="inline-flex items-center gap-2 rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-40">
               <IoAddOutline /> Create set
             </button>
           </div>
@@ -368,13 +379,25 @@ export default function TeacherFlashcardsPage() {
         </section>
 
         {showSetForm && (
-          <section className="mt-6 border border-stone-200 bg-white p-5">
+          <CreationDialog title="Create flashcard set" onClose={closeSetForm} wide={creationMode === "ai"}>
+          <section className="p-5">
+            <header className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold">Create flashcard set</h2><button type="button" aria-label="Close" onClick={closeSetForm}>✕</button></header>
+            <fieldset disabled={isSaving} className="mb-4 flex gap-4"><legend className="mb-2 text-sm">Set creation method</legend>{([['manual', 'Manual'], ['ai', 'AI-assisted']] as const).map(([value, label]) => <label key={value} className="flex gap-2"><input type="radio" name="flashcard-creation-mode" checked={creationMode === value} onChange={() => {
+              if (aiActive && !window.confirm("There are unsaved changes or an operation in progress. Switch creation method?")) return;
+              setAiActive(false); setCreationMode(value);
+            }} />{label}</label>)}</fieldset>
+            {creationMode === "ai" ? <MaterialsWorkspace embedded kind="FLASHCARD" initialRoadmapId={roadmapId} onActivityChange={setAiActive} initialView={aiInitialView} onDone={closeSetForm} onPublished={publication => {
+              resetSetForm(); setRoadmapId(publication.source.roadmapId);
+              void loadSets(publication.source.roadmapId, publication.flashcardSetId ?? undefined).catch(() => toast.error("Published successfully, but the list could not refresh. Please reload Flashcards."));
+            }} /> : <>
             <div className="grid gap-4 lg:grid-cols-2">
               <label className="text-sm font-medium">Set title<input autoFocus value={setForm.title} onChange={(e) => setSetForm({ ...setForm, title: e.target.value })} className="mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 outline-none focus:border-blue-600" /></label>
               <label className="text-sm font-medium">Description<input value={setForm.description} onChange={(e) => setSetForm({ ...setForm, description: e.target.value })} className="mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 outline-none focus:border-blue-600" /></label>
             </div>
             <div className="mt-4 flex justify-end gap-2"><button onClick={resetSetForm} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Cancel</button><button disabled={isSaving || !setForm.title.trim()} onClick={createSet} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Create set</button></div>
+            </>}
           </section>
+          </CreationDialog>
         )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -396,25 +419,25 @@ export default function TeacherFlashcardsPage() {
                 <div className="border border-stone-200 bg-white p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div><div className="flex items-center gap-2"><h2 className="text-2xl font-semibold">{selectedSet.title}</h2><span className={`rounded-full px-2.5 py-1 text-xs ${selectedSet.visible ? "bg-blue-100 text-blue-800" : "bg-stone-100 text-stone-600"}`}>{selectedSet.visible ? "Published" : "Draft"}</span></div><p className="mt-2 text-sm text-stone-600">{selectedSet.description || "No description yet."}</p></div>
-                    <div className="flex flex-wrap gap-2"><button onClick={exportCurrentSet} disabled={selectedSet.cards.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-40"><IoDownloadOutline /> Export CSV</button><button onClick={beginEditSet} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoPencilOutline /> Edit</button><button onClick={togglePublish} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm">{selectedSet.visible ? <IoEyeOffOutline /> : <IoEyeOutline />}{selectedSet.visible ? "Unpublish" : "Publish"}</button><button onClick={deleteSet} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700"><IoTrashOutline /> Delete</button></div>
+                    <div className="flex flex-wrap gap-2"><button onClick={exportCurrentSet} disabled={selectedSet.cards.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-40"><IoDownloadOutline /> Export CSV</button><button disabled={!!selectedSet.knowledgeCheckPublicationId} onClick={beginEditSet} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoPencilOutline /> Edit</button><button onClick={togglePublish} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm">{selectedSet.visible ? <IoEyeOffOutline /> : <IoEyeOutline />}{selectedSet.visible ? "Unpublish" : "Publish"}</button><button disabled={!!selectedSet.knowledgeCheckPublicationId} onClick={deleteSet} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700"><IoTrashOutline /> Delete</button></div>
                   </div>
-                  {editingSetDetails && <div className="mt-5 border-t border-stone-200 pt-5"><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-stone-600">Set title<input value={setForm.title} onChange={(e) => setSetForm({ ...setForm, title: e.target.value })} className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></label><label className="text-xs font-medium text-stone-600">Description<input value={setForm.description} onChange={(e) => setSetForm({ ...setForm, description: e.target.value })} className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></label></div><div className="mt-3 flex justify-end gap-2"><button onClick={() => setEditingSetDetails(false)} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">Cancel</button><button disabled={isSaving || !setForm.title.trim()} onClick={saveSetDetails} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save details</button></div></div>}
+                  {selectedSet.knowledgeCheckPublicationId && <p className="mt-3 text-sm">Published AI snapshot. Review the saved AI draft and publish a new copy to change its content.</p>}{editingSetDetails && <div className="mt-5 border-t border-stone-200 pt-5"><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-stone-600">Set title<input value={setForm.title} onChange={(e) => setSetForm({ ...setForm, title: e.target.value })} className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></label><label className="text-xs font-medium text-stone-600">Description<input value={setForm.description} onChange={(e) => setSetForm({ ...setForm, description: e.target.value })} className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></label></div><div className="mt-3 flex justify-end gap-2"><button onClick={() => setEditingSetDetails(false)} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">Cancel</button><button disabled={isSaving || !setForm.title.trim()} onClick={saveSetDetails} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save details</button></div></div>}
                   {analytics && <div className="mt-5 grid gap-px border border-stone-200 bg-stone-200 sm:grid-cols-4">{[{ label: "Students", value: analytics.uniqueStudents }, { label: "Completed sessions", value: analytics.completedSessions }, { label: "Ratings", value: analytics.totalRatings }, { label: "Remembered", value: `${analytics.rememberedRate}%` }].map((item) => <div key={item.label} className="bg-stone-50 p-3"><p className="text-xs text-stone-500">{item.label}</p><p className="mt-1 font-semibold">{item.value}</p></div>)}</div>}
                 </div>
 
                 <div className="border border-stone-200 bg-white p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Import cards</h3><p className="mt-1 text-xs text-stone-500">CSV or Excel, up to 500 rows and 5 MB.</p></div><div className="flex flex-wrap gap-2"><a href="/seeds/computer-science-flashcards-20.csv" download className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoDownloadOutline /> 20-card sample</a><button onClick={downloadTemplate} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoDownloadOutline /> CSV template</button><button disabled={selectedSet.visible} onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-800 disabled:opacity-40"><IoCloudUploadOutline /> Choose file</button><input ref={fileInputRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={(e) => e.target.files?.[0] && void parsePreview(e.target.files[0])} /></div></div>
+                  <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Import cards</h3><p className="mt-1 text-xs text-stone-500">CSV or Excel, up to 500 rows and 5 MB.</p></div><div className="flex flex-wrap gap-2"><a href="/seeds/computer-science-flashcards-20.csv" download className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoDownloadOutline /> 20-card sample</a><button onClick={downloadTemplate} className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm"><IoDownloadOutline /> CSV template</button><button disabled={selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-800 disabled:opacity-40"><IoCloudUploadOutline /> Choose file</button><input ref={fileInputRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={(e) => e.target.files?.[0] && void parsePreview(e.target.files[0])} /></div></div>
                   {importFile && <div className="mt-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium">{importFile.name} · {importRows.filter((row) => row.valid).length} valid rows</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={replaceCards} onChange={(e) => setReplaceCards(e.target.checked)} /> Replace existing cards</label></div><div className="mt-3 max-h-56 overflow-auto border border-stone-200"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-stone-100"><tr><th className="p-2">Front</th><th className="p-2">Back</th><th className="p-2">Status</th></tr></thead><tbody>{importRows.slice(0, 30).map((row, index) => <tr key={index} className="border-t border-stone-100"><td className="p-2">{row.front || "-"}</td><td className="p-2">{row.back || "-"}</td><td className={`p-2 text-xs ${row.valid ? "text-blue-700" : "text-red-600"}`}>{row.valid ? "Valid" : row.error}</td></tr>)}</tbody></table></div><div className="mt-3 flex justify-end"><button disabled={isSaving || !importRows.some((row) => row.valid)} onClick={confirmImport} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Confirm import</button></div></div>}
                 </div>
 
                 <div className="border border-stone-200 bg-white p-5">
                   <h3 className="font-semibold">{editingCard ? "Edit card" : "Add a new card"}</h3>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2"><textarea rows={3} placeholder="Front" value={cardForm.frontContent} onChange={(e) => setCardForm({ ...cardForm, frontContent: e.target.value })} className="rounded-lg border border-stone-300 p-3 text-sm outline-none focus:border-blue-600" /><textarea rows={3} placeholder="Back" value={cardForm.backContent} onChange={(e) => setCardForm({ ...cardForm, backContent: e.target.value })} className="rounded-lg border border-stone-300 p-3 text-sm outline-none focus:border-blue-600" /><input placeholder="Optional hint" value={cardForm.hint} onChange={(e) => setCardForm({ ...cardForm, hint: e.target.value })} className="rounded-lg border border-stone-300 px-3 py-2 text-sm sm:col-span-2" /></div>
-                  <div className="mt-3 flex justify-end gap-2">{editingCard && <button onClick={() => { setEditingCard(null); setCardForm(emptyCard); }} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">Cancel edit</button>}<button disabled={selectedSet.visible || isSaving || !cardForm.frontContent.trim() || !cardForm.backContent.trim()} onClick={saveCard} className="rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{editingCard ? "Save changes" : "Add card"}</button></div>
+                  <div className="mt-3 flex justify-end gap-2">{editingCard && <button onClick={() => { setEditingCard(null); setCardForm(emptyCard); }} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">Cancel edit</button>}<button disabled={(selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId) || isSaving || !cardForm.frontContent.trim() || !cardForm.backContent.trim()} onClick={saveCard} className="rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{editingCard ? "Save changes" : "Add card"}</button></div>
                 </div>
 
                 <div className="divide-y divide-stone-200 border border-stone-200 bg-white">
-                  {selectedSet.cards.length === 0 ? <p className="p-10 text-center text-sm text-stone-500">No cards yet. Add them manually or import a file.</p> : selectedSet.cards.map((card, index) => <article key={card.id} className="grid gap-3 p-4 sm:grid-cols-[42px_1fr_1fr_auto] sm:items-center"><span className="text-sm font-semibold text-stone-400">{index + 1}</span><div><p className="text-xs text-stone-400">Front</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.frontContent}</p></div><div><p className="text-xs text-stone-400">Back</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.backContent}</p>{card.hint && <p className="mt-1 text-xs text-stone-500">Hint: {card.hint}</p>}</div><div className="flex gap-1"><button disabled={index === 0 || selectedSet.visible} onClick={() => moveCard(card.id, -1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move up"><IoArrowUpOutline /></button><button disabled={index === selectedSet.cards.length - 1 || selectedSet.visible} onClick={() => moveCard(card.id, 1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move down"><IoArrowDownOutline /></button><button disabled={selectedSet.visible} onClick={() => { setEditingCard(card); setCardForm({ frontContent: card.frontContent, backContent: card.backContent, hint: card.hint ?? "" }); }} className="p-2 text-blue-700 disabled:opacity-20" aria-label="Edit"><IoPencilOutline /></button><button disabled={selectedSet.visible} onClick={() => void removeCard(card.id)} className="p-2 text-red-600 disabled:opacity-20" aria-label="Delete"><IoTrashOutline /></button></div></article>)}
+                  {selectedSet.cards.length === 0 ? <p className="p-10 text-center text-sm text-stone-500">No cards yet. Add them manually or import a file.</p> : selectedSet.cards.map((card, index) => <article key={card.id} className="grid gap-3 p-4 sm:grid-cols-[42px_1fr_1fr_auto] sm:items-center"><span className="text-sm font-semibold text-stone-400">{index + 1}</span><div><p className="text-xs text-stone-400">Front</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.frontContent}</p></div><div><p className="text-xs text-stone-400">Back</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.backContent}</p>{card.hint && <p className="mt-1 text-xs text-stone-500">Hint: {card.hint}</p>}</div><div className="flex gap-1"><button disabled={index === 0 || selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => moveCard(card.id, -1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move up"><IoArrowUpOutline /></button><button disabled={index === selectedSet.cards.length - 1 || selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => moveCard(card.id, 1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move down"><IoArrowDownOutline /></button><button disabled={selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => { setEditingCard(card); setCardForm({ frontContent: card.frontContent, backContent: card.backContent, hint: card.hint ?? "" }); }} className="p-2 text-blue-700 disabled:opacity-20" aria-label="Edit"><IoPencilOutline /></button><button disabled={selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => void removeCard(card.id)} className="p-2 text-red-600 disabled:opacity-20" aria-label="Delete"><IoTrashOutline /></button></div></article>)}
                 </div>
               </div>
             )}

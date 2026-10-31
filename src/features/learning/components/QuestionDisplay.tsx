@@ -90,6 +90,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
         )}
 
         <div className="space-y-3">
+          {question.questionType === "SHORT_ANSWER" && <label className="grid gap-2 text-sm font-medium">Your answer<textarea className="min-h-28 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[var(--foreground)]" value={selectedOptionId ?? ""} onChange={event => onSelectAnswer(question.id, event.target.value)} /></label>}
           {question.options.map((option: QuestionOptionAttempt, index: number) => {
             const label = OPTION_LABELS[index] ?? String(index + 1);
             const isSelected = selectedOptionId === option.id;

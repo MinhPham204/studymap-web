@@ -14,6 +14,7 @@ const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("../pages/PaymentCancel"));
 const CommunityPage = lazy(() => import("../pages/CommunityPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
+const LearningMaterialsPage = lazy(() => import("../pages/LearningMaterialsPage"));
 const EditorRoadmapPage = lazy(() => import("../pages/EditorRoadmapPage"));
 const EditorGuidePage = lazy(() => import("../pages/EditorGuidePage"));
 const Forbidden = lazy(() => import("../pages/errors/Forbidden"));
@@ -70,6 +71,7 @@ function AppRoute() {
             }
           />
           <Route path="/community" element={<CommunityPage />} />
+          <Route path="/materials" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><LearningMaterialsPage /></ProtectedRoute>} />
           <Route path="/community/:id" element={<ViewRoadmapPage />} />
           <Route
             path="/billing"

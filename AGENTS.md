@@ -31,7 +31,7 @@
 
 ## Xác minh và bàn giao
 
-- Không đổi đồng thời `package-lock.json` và `yarn.lock` hoặc đổi package manager ngoài task. Repo hiện có cả hai: giữ công cụ nhóm đã chọn, hỏi khi việc cài mới phụ thuộc quyết định này.
+- Frontend dùng npm 10.9.2 theo `packageManager` trong `package.json`; `package-lock.json` là lockfile duy nhất. Dùng `npm.cmd ci` khi cài từ checkout và npm để thêm/cập nhật dependency được giao; không tạo lại yarn.lock, cấu hình Yarn hoặc đổi package manager ngoài phạm vi task. Không xóa lockfile để làm kiểm tra xanh.
 - Tại thư mục này: `npm.cmd run type-check` chạy app rồi Vite config qua `type-check:app` và `type-check:node`; app fail thì chuỗi dừng, chạy node riêng để kiểm tra phần còn lại. Không dùng `tsc --noEmit` ở solution tsconfig có `files: []` để chứng nhận source đã được kiểm tra.
 - Kiểm tra phù hợp khác: `npm.cmd run lint`, `npm.cmd test -- --run`, `npm.cmd run build`. Type-check/build/test là các bằng chứng khác nhau; lỗi baseline phải báo, không giảm strictness hoặc sửa source ngoài phạm vi để làm xanh lệnh.
 - Ghi task/change, repo/file sửa, lệnh/môi trường/PASS/FAIL/NOT RUN, giới hạn và phần bàn giao trong báo cáo/PR theo `../docs/codex/VERIFICATION.md`. Chỉ tạo evidence.md riêng khi task/quy ước change yêu cầu; không giả định OpenSpec tự sinh evidence hoặc tự xác nhận review.

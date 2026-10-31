@@ -17,6 +17,7 @@ export interface FlashcardSessionSummary {
 }
 
 export interface FlashcardSet {
+  knowledgeCheckPublicationId?: string | null;
   id: string;
   title: string;
   description?: string | null;

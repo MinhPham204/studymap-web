@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { updateQuizAnswer } from "../utils/quiz-answer";
 import { useNavigate, useParams } from "react-router-dom";
 import type {
   QuestionAttempt,
@@ -26,7 +27,7 @@ const getSelectedOptionId = (
 ): string | undefined => {
   if (!answers) return undefined;
   const answer = answers[questionId];
-  return answer?.selectedOptionId;
+  return answer?.textAnswer ?? answer?.selectedOptionId;
 };
 
 const isQuestionFlagged = (
@@ -364,10 +365,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
   const selectAnswer = useCallback((questionId: string, optionId: string) => {
     setAttemptState((prev) => ({
       ...prev,
-      answers: {
-        ...prev.answers,
-        [questionId]: { questionId, selectedOptionId: optionId },
-      },
+      answers: updateQuizAnswer(prev.answers, prev.questions?.find(q => q.id === questionId), questionId, optionId),
     }));
   }, []);
 

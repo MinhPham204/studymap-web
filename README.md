@@ -54,14 +54,22 @@ A React 19 + Vite SPA that serves as the primary interface for teachers and stud
 
 ## Running Locally
 
+Frontend thống nhất dùng **npm 10.9.2**, khai báo tại `packageManager` trong `package.json`. Chỉ duy trì `package-lock.json`; không tạo lại `yarn.lock` hoặc cài dependency bằng Yarn. CI cũng dùng npm 10.9.2 và `npm ci`.
+
+Node phải đáp ứng dependency Vite/jsdom đã khóa: Node 20.19+ trong dòng 20, Node 22.12+ trong dòng 22 hoặc Node 24+. Máy thiết lập hiện dùng Node 22.16.0 và npm 10.9.2. `packageManager` ghi phiên bản được chọn, không tự cài hay cưỡng chế phiên bản npm trên máy.
+
 ```bash
 cd memap-frontend
-yarn dev          # dev server at http://localhost:5173
-yarn build        # production build to dist/
-yarn lint         # ESLint
-yarn type-check   # tsc --noEmit
-yarn test         # Vitest unit tests
+npm ci                     # cài đúng dependency trong package-lock.json
+npm run dev                # dev server tại http://localhost:5173
+npm run build              # production build vào dist/
+npm run lint               # ESLint
+npm run type-check         # kiểm tra app rồi Vite config
+npm run type-check:node    # kiểm tra config riêng nếu app đang lỗi baseline
+npm test -- --run          # Vitest chạy một lần
 ```
+
+Trên PowerShell có thể dùng `npm.cmd` thay `npm` nếu execution policy chặn `npm.ps1`. Khi chủ động thêm/cập nhật dependency, dùng `npm install <package>` và review cả `package.json`/`package-lock.json`; không xóa lockfile để xử lý lỗi cài đặt. `npm ci` thay thế `node_modules`, nên dừng dev server trước khi chạy.
 
 Requires a running Keycloak instance and the backend services reachable via the API Gateway.
 

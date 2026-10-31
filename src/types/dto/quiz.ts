@@ -17,11 +17,12 @@ export const DifficultyQuiz = {
 } as const;
 
 // Question Type type and const
-export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER';
 
 export const QuestionType = {
   MULTIPLE_CHOICE: 'MULTIPLE_CHOICE' as QuestionType,
   TRUE_FALSE: 'TRUE_FALSE' as QuestionType,
+  SHORT_ANSWER: 'SHORT_ANSWER' as QuestionType,
 } as const;
 
 // Quiz Attempt History Entry
@@ -46,6 +47,7 @@ export interface QuizUserStatus {
 
 // Quiz Types
 export interface Quiz {
+  knowledgeCheckPublicationId?: string;
   id: string;
   title: string;
   description?: string;
