@@ -90,6 +90,9 @@ function getNavigationRoute(
   if (referenceType === "ROADMAP") {
     return `/roadmap/${referenceId}`;
   }
+  if (referenceType === "CLASS") {
+    return `/classes/${encodeURIComponent(referenceId)}#announcements`;
+  }
 
   return null;
 }
@@ -114,6 +117,7 @@ function Notification() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [panelPos, setPanelPos] = useState({ top: 0, right: 0 });
   const { keycloak, initialized } = useKeycloak();
+  const currentUserId = keycloak.subject ?? keycloak.tokenParsed?.sub;
   const navigate = useNavigate();
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -239,18 +243,26 @@ function Notification() {
   useNotificationSSE({ onNotification: handleSSENotification });
 
   useEffect(() => {
-    if (!initialized || !keycloak.authenticated) return;
+    let active = true;
+    setNotifications([]);
+    setExpandedIds(new Set());
+    if (!initialized || !keycloak.authenticated || !currentUserId) return;
 
     notificationService
       .getNotifications({ page: 0, size: 10 })
       .then((res) => {
-        const items = res.result?.content ?? [];
-        setNotifications(items.map(mapToNotificationItem));
+        if (!active) return;
+        const items = (res.result?.content ?? []).filter(n => n.receiver === currentUserId).map(mapToNotificationItem);
+        setNotifications(current => {
+          const liveIds = new Set(current.map(n => n.id));
+          return [...current, ...items.filter(n => !liveIds.has(n.id))];
+        });
       })
       .catch(() => {
         // silently fail – keep empty list
       });
-  }, [initialized, keycloak.authenticated]);
+    return () => { active = false; };
+  }, [initialized, keycloak.authenticated, currentUserId]);
 
   const updatePosition = useCallback(() => {
     if (buttonRef.current) {

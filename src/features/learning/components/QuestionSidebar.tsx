@@ -91,47 +91,52 @@ export default function QuestionSidebar({
               const isActive = selectedQuestionId === question.id;
 
               return (
-                <button
+                <div
                   key={question.id}
-                  type="button"
-                  onClick={() => onSelectQuestion(question.id)}
                   className={`w-full rounded-xl border p-4 text-left transition-all ${
                     isActive
                       ? "border-blue-400 bg-blue-50 shadow-sm"
                       : "border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/40"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <span className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${
-                        isActive
-                          ? "bg-blue-600 text-white"
-                          : "bg-blue-100 text-blue-600"
-                      }`}>
-                        {index + 1}
+                  <button
+                    type="button"
+                    onClick={() => onSelectQuestion(question.id)}
+                    aria-current={isActive ? "true" : undefined}
+                    className="w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <span className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${
+                          isActive
+                            ? "bg-blue-600 text-white"
+                            : "bg-blue-100 text-blue-600"
+                        }`}>
+                          {index + 1}
+                        </span>
+                        <p className="line-clamp-2 text-sm font-medium text-slate-800">
+                          {question.questionText || "Untitled question"}
+                        </p>
+                      </div>
+                      <span
+                        className={`flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusChip(status)}`}
+                      >
+                        {status === "new" ? "New" : status === "modified" ? "Edited" : "Saved"}
                       </span>
-                      <p className="line-clamp-2 text-sm font-medium text-slate-800">
-                        {question.questionText || "Untitled question"}
-                      </p>
                     </div>
-                    <span
-                      className={`flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusChip(status)}`}
-                    >
-                      {status === "new" ? "New" : status === "modified" ? "Edited" : "Saved"}
-                    </span>
-                  </div>
 
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs">
-                    <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
-                      {question.questionType === "MULTIPLE_CHOICE" ? "Multiple choice" : "True / False"}
-                    </span>
-                    <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
-                      {question.points} pts
-                    </span>
-                    <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
-                      {question.options.length} options
-                    </span>
-                  </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs">
+                      <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
+                        {question.questionType === "MULTIPLE_CHOICE" ? "Multiple choice" : "True / False"}
+                      </span>
+                      <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
+                        {question.points} pts
+                      </span>
+                      <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-blue-600">
+                        {question.options.length} options
+                      </span>
+                    </div>
+                  </button>
 
                   <div className="mt-3 flex items-center justify-end gap-1">
                     <button
@@ -139,6 +144,7 @@ export default function QuestionSidebar({
                       onClick={(e) => handleDuplicate(e, question.id)}
                       className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
                       title="Duplicate"
+                      aria-label={`Duplicate question ${index + 1}`}
                     >
                       <FaCopy size={11} />
                     </button>
@@ -148,6 +154,7 @@ export default function QuestionSidebar({
                       disabled={deletingId === question.id}
                       className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
                       title="Delete"
+                      aria-label={`Delete question ${index + 1}`}
                     >
                       {deletingId === question.id ? (
                         <div className="h-3 w-3 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
@@ -156,7 +163,7 @@ export default function QuestionSidebar({
                       )}
                     </button>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>

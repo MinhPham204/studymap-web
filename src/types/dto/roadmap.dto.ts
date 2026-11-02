@@ -17,6 +17,60 @@ export type RoadmapResponse = {
   starred?: boolean;
 };
 
+export type RoadmapDraftResponse = RoadmapResponse & {
+  roadmapId: string;
+  baseRoadmapVersionId?: string | null;
+  basePublishEventId?: string | null;
+  latestRoadmapVersionId?: string | null;
+  checkpointId?: string | null;
+  checkpointSequence: number;
+  updatedAt?: string;
+  attachments?: RoadmapActivityAttachment[];
+};
+
+export type RoadmapActivityAttachment = {
+  logicalActivityId: string;
+  scope: "ROADMAP" | "NODE";
+  nodeId?: string | null;
+  assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
+  assetId: string;
+  position: number;
+};
+
+export type AttachRoadmapActivityRequest = Omit<RoadmapActivityAttachment, "logicalActivityId">;
+
+export type RoadmapPublishedResponse = {
+  roadmapId: string;
+  publishEventId?: string | null;
+  checkpointId: string;
+  checkpointSequence: number;
+  name: string;
+  description?: string;
+  nodes: NodeResponse[];
+  edges: EdgeResponse[];
+  category: RoadmapCategory | null;
+  publishedBy?: string;
+  publishedAt?: string;
+  attachments?: RoadmapActivityAttachment[];
+  lastPublishChanges?: Array<{ type: string; logicalId?: string | null }>;
+};
+
+export type PlacementImpact = {
+  placementId: string; allocationId: string; classId: string | null; assetType: "QUIZ" | "ASSIGNMENT";
+  assetId: string; logicalActivityId: string; removedNodeId: string;
+  availableNodes: Array<{ nodeId: string; label: string }>;
+};
+export type PlacementResolution = { allocationId: string; action: "MOVE_TO_NODE" | "MOVE_TO_ROADMAP" | "HIDE"; targetNodeId?: string | null };
+
+export type RoadmapAttachmentConflict = {
+  logicalActivityId: string;
+  assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
+  draftAssetId: string;
+  publishedAssetId: string;
+  nodeId?: string | null;
+  scope: "ROADMAP" | "NODE";
+};
+
 export type CreateRoadmapRequest = {
   name: string;
   description: string;
@@ -145,6 +199,8 @@ export type UpdateRoadmapImageResponse = {
 
 export type RoadmapTrackingProgressResponse = {
   roadmapId: string;
+  allocationId?: string;
+  roadmapVersionId?: string;
   nodeTrackingStatus: NodeTrackingResponse[];
 };
 
@@ -161,10 +217,13 @@ export type NodeTracking =
 export type NodeTrackingResponse = {
   nodeId: string;
   trackingStatus: NodeTracking;
+  allocationId?: string;
+  roadmapVersionId?: string;
 };
 export type NodeTrackingUpdate = {
   nodeId: string;
   status: NodeTracking;
+  allocationId?: string;
 };
 
 export const AccessStatusRoadmapEnum = {
@@ -191,7 +250,7 @@ export type RoadmapAccessPermission = {
 export type RoadmapInfo = {
   name: string;
   description: string;
-  category: RoadmapCategory;
+  category: RoadmapCategory | null;
 };
 
 export type RoadmapInfoBrief = {

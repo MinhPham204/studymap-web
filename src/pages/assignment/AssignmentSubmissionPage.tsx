@@ -84,11 +84,14 @@ export default function AssignmentSubmissionPage() {
   const assignmentEndDate =
     assignment?.endDate || state?.assignmentEndDate || searchParams.get("endDate") || "";
   const deadlineDate = assignmentEndDate ? new Date(assignmentEndDate) : null;
+  const historyReadOnly = searchParams.get("historyReadOnly") === "true";
+  const allocationId = searchParams.get("allocationId") || assignment?.allocationId || undefined;
   const isEditable =
+    !historyReadOnly && (
     assignment?.canEditSubmission ??
     (!deadlineDate || Number.isNaN(deadlineDate.getTime())
       ? true
-      : deadlineDate.getTime() >= Date.now());
+      : deadlineDate.getTime() >= Date.now()));
   const deadlineLabel =
     deadlineDate && !Number.isNaN(deadlineDate.getTime())
       ? deadlineDate.toLocaleString("en-US", {
@@ -106,7 +109,7 @@ export default function AssignmentSubmissionPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh bg-[#F8F8F7]">
+      <div className="min-h-dvh bg-gray-50">
         <div className="mx-auto flex min-h-dvh w-full max-w-4xl items-center px-4 py-10 sm:px-6">
           <div className="w-full rounded-3xl border border-black/[0.06] bg-white px-6 py-20 shadow-[0_4px_32px_rgba(0,0,0,0.08)]">
             <LoadingState
@@ -121,7 +124,7 @@ export default function AssignmentSubmissionPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F8F8F7]">
+    <div className="min-h-dvh bg-gray-50">
       {/* Ambient glow blob */}
       <div
         aria-hidden
@@ -149,7 +152,9 @@ export default function AssignmentSubmissionPage() {
             </h1>
 
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-500">
-              {isEditable
+              {historyReadOnly
+                ? "This submission belongs to a previous roadmap version and is read-only."
+                : isEditable
                 ? "Review and update your submission until the deadline."
                 : "The submission window has closed. This page is read-only."}
             </p>
@@ -187,6 +192,7 @@ export default function AssignmentSubmissionPage() {
             {assignmentType === "file" ? (
               <FileSubmission
                 assignmentId={assignmentId}
+                allocationId={allocationId}
                 assignmentTitle={assignmentTitle}
                 onSubmitSuccess={() => {}}
                 onCancel={() => navigate(returnTo)}
@@ -196,6 +202,7 @@ export default function AssignmentSubmissionPage() {
             ) : (
               <TextSubmission
                 assignmentId={assignmentId}
+                allocationId={allocationId}
                 assignmentTitle={assignmentTitle}
                 onSubmitSuccess={() => {}}
                 onCancel={() => navigate(returnTo)}

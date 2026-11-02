@@ -79,6 +79,7 @@ export default function StatusDropdown({
   }, []);
 
   function selectOption(option: StatusOption) {
+    if (option.key === NodeTrackingEnum.DONE) return;
     setValue(option.key);
     setOpen(false);
     onChange?.(option.key);
@@ -88,6 +89,8 @@ export default function StatusDropdown({
     <div className="relative inline-block text-left">
       <button
         ref={btnRef}
+        aria-label={`Learning status: ${currentOption?.label ?? value}`}
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         className="inline-flex items-center space-x-2 bg-white border border-ink-200 rounded-md px-3 py-1 shadow-sm hover:shadow-md focus:outline-none text-sm font-medium"
         type="button"
@@ -117,14 +120,17 @@ export default function StatusDropdown({
           {STATUS_OPTIONS.map((opt) => (
             <button
               key={opt.key}
+              disabled={opt.key === NodeTrackingEnum.DONE}
+              title={opt.key === NodeTrackingEnum.DONE ? "Completion is calculated from learning requirements." : undefined}
               onClick={() => selectOption(opt)}
-              className="w-full flex items-center px-4 py-3 text-left hover:bg-ink-50 focus:bg-ink-50 text-sm"
+              className="w-full flex items-center px-4 py-3 text-left hover:bg-ink-50 focus:bg-ink-50 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
             >
               <StatusDot colorClass={opt.color} />
               <span className="ml-3">{opt.label}</span>
             </button>
           ))}
+          <p className="border-t border-ink-100 px-4 py-2 text-xs text-ink-500">Completion is calculated from learning requirements.</p>
         </div>
       )}
     </div>

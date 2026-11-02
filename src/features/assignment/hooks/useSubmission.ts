@@ -9,6 +9,7 @@ import { storageService } from '../../../service/storage.service';
 
 interface UseSubmissionOptions {
   assignmentId: string;
+  allocationId?: string;
   onSuccess?: () => void;
   onError?: (error: Error) => void;
 }
@@ -38,6 +39,7 @@ const toError = (err: unknown, fallbackMessage: string): Error => {
 
 export function useSubmission({
   assignmentId,
+  allocationId,
   onSuccess,
   onError,
 }: UseSubmissionOptions) {
@@ -127,7 +129,7 @@ export function useSubmission({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await AssignmentService.getMySubmission(assignmentId);
+      const response = await AssignmentService.getMySubmission(assignmentId, allocationId);
       const submission = response.result
         ? AssignmentService.mapSubmission(response.result)
         : null;
@@ -147,7 +149,7 @@ export function useSubmission({
     } finally {
       setIsLoading(false);
     }
-  }, [assignmentId]);
+  }, [allocationId, assignmentId]);
 
   // Submit text content
   const submitText = useCallback(
@@ -168,6 +170,7 @@ export function useSubmission({
           assignmentId,
           {
             textContent: trimmedContent,
+            allocationId,
           },
         );
 
@@ -184,7 +187,7 @@ export function useSubmission({
         setIsSubmitting(false);
       }
     },
-    [assignmentId],
+    [allocationId, assignmentId],
   );
 
   // Submit one or more files
@@ -222,6 +225,7 @@ export function useSubmission({
           assignmentId,
           {
             fileIds: uploadedFileIds,
+            allocationId,
           },
         );
 
@@ -240,7 +244,7 @@ export function useSubmission({
         setUploadProgress(0);
       }
     },
-    [assignmentId],
+    [allocationId, assignmentId],
   );
 
   // Delete my submission

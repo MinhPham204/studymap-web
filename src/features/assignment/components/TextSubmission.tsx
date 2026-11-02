@@ -12,6 +12,7 @@ import { useSubmission } from "../hooks/useSubmission";
 
 interface TextSubmissionProps {
   assignmentId: string;
+  allocationId?: string;
   assignmentTitle: string;
   onSubmitSuccess?: () => void;
   onCancel: () => void;
@@ -31,6 +32,7 @@ const formatDate = (dateStr: string) =>
 
 export default function TextSubmission({
   assignmentId,
+  allocationId,
   assignmentTitle,
   onSubmitSuccess,
   onCancel,
@@ -45,6 +47,7 @@ export default function TextSubmission({
 
   const { submitText, isSubmitting, mySubmission, fetchMySubmission } = useSubmission({
     assignmentId,
+    allocationId,
     onSuccess: () => { setIsSubmitted(true); onSubmitSuccess?.(); },
     onError: (err) => setError(err.message),
   });

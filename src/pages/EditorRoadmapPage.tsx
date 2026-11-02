@@ -10,6 +10,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import EditorHeader from "../components/Header/EditorHeader";
 import EditorToolbar from "../features/roadmap/components/editor-toolbar/EditorToolbar";
+import DraftStaleReviewDialog from "../features/roadmap/components/DraftStaleReviewDialog";
 import RightPanel from "../features/roadmap/components/right-panel/RightPanel";
 import RoadmapCanvas from "../features/roadmap/RoadmapEditor";
 import { HocusProvider } from "../features/roadmap/context/HocusProvider";
@@ -26,17 +27,18 @@ import {
   setRoadmapId,
   setSelectedComponent,
 } from "../store/slices/roadmap/editorSlice";
-import type { RoadmapResponse } from "../types/dto/roadmap.dto";
+import type { RoadmapDraftResponse, RoadmapPublishedResponse } from "../types/dto/roadmap.dto";
 
 function EditorRoadmapContent() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { provider, nodesMap, edgesMap, roadmapInfoMap, undoManager } =
-    useHocuspocusContext();
+  const { undoManager, nodesMap, edgesMap } = useHocuspocusContext();
 
   const [nodes, setNodes] = useNodesState<Node>([]);
   const [edges, setEdges] = useEdgesState<Edge>([]);
-  const [roadmap, setRoadmap] = useState<RoadmapResponse>();
+  const [roadmap, setRoadmap] = useState<RoadmapDraftResponse>();
+  const [latestPublished, setLatestPublished] = useState<RoadmapPublishedResponse>();
+  const [draftReviewAccepted, setDraftReviewAccepted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const { undo, redo, canUndo, canRedo, takeSnapshot } = useUndoRedo(
@@ -51,9 +53,12 @@ function EditorRoadmapContent() {
   const selectedComponent = useAppSelector(
     (state) => state.roadmap.editor.selectedComponent,
   );
-  dispatch(setRoadmapId(id || null));
   
   const selectedId = selectedComponent.id;
+
+  useEffect(() => {
+    dispatch(setRoadmapId(id || null));
+  }, [dispatch, id]);
 
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null) => {
@@ -130,11 +135,13 @@ function EditorRoadmapContent() {
 
     setIsLoading(true);
 
-    RoadmapService.getRoadmapById(id)
-      .then((res) => {
+    RoadmapService.getRoadmapDraft(id)
+      .then(async (res) => {
         const roadmap = res?.result;
+        try { setLatestPublished((await RoadmapService.getCurrentPublishedRoadmap(id)).result); }
+        catch { setLatestPublished(undefined); }
         console.log(
-          "[EditorRoadmapPage] REST API response — roadmap:",
+          "[EditorRoadmapPage] Draft API response — roadmap:",
           roadmap?.id,
           "nodes:",
           roadmap?.nodes?.length,
@@ -144,7 +151,6 @@ function EditorRoadmapContent() {
         setRoadmap(roadmap);
         setNodes(convertToTopics(roadmap?.nodes || []));
         setEdges(convertToEdges(roadmap?.edges || []));
-        dispatch(setRoadmapId(roadmap?.id));
       })
       .catch((err) => {
         console.log(err);
@@ -158,49 +164,11 @@ function EditorRoadmapContent() {
         setIsLoading(false);
       });
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [dispatch, id, navigate, setEdges, setNodes]);
 
-  // Hydrate the collaborative (Yjs) document from the REST snapshot the first
-  // time a roadmap is opened in the editor. The canvas and header render purely
-  // from the Yjs maps, so a roadmap that has never been edited collaboratively
-  // (e.g. freshly AI-generated) would otherwise show a blank canvas and an
-  // "Untitled Roadmap" title even though REST returned its nodes/edges.
-  useEffect(() => {
-    if (!provider || !roadmap || !nodesMap || !edgesMap || !roadmapInfoMap) {
-      return;
-    }
-
-    const seedFromRest = () => {
-      // Only seed when the shared document is empty so we never clobber data
-      // already authored by collaborators.
-      if (nodesMap.size === 0 && edgesMap.size === 0) {
-        nodesMap.doc?.transact(() => {
-          roadmap.nodes?.forEach((node) => nodesMap.set(node.nodeId, node));
-          roadmap.edges?.forEach((edge) => edgesMap.set(edge.edgeId, edge));
-        });
-      }
-
-      if (!roadmapInfoMap.get("roadmapInfo")) {
-        roadmapInfoMap.set("roadmapInfo", {
-          name: roadmap.name,
-          description: roadmap.description ?? "",
-          category: roadmap.category,
-        });
-      }
-    };
-
-    if (provider.synced) {
-      seedFromRest();
-      return;
-    }
-
-    provider.on("synced", seedFromRest);
-    return () => {
-      provider.off("synced", seedFromRest);
-    };
-  }, [provider, roadmap, nodesMap, edgesMap, roadmapInfoMap]);
-
+  const baselinePublishEventId = roadmap?.basePublishEventId;
+  const currentPublishEventId = latestPublished?.publishEventId ?? undefined;
+  const draftIsStale = Boolean(roadmap && currentPublishEventId && baselinePublishEventId !== currentPublishEventId);
   return (
     <UndoRedoContext.Provider
       value={{ undo, redo, canUndo, canRedo, takeSnapshot }}
@@ -228,6 +196,11 @@ function EditorRoadmapContent() {
           </div>
         ) : roadmap ? (
           <>
+            <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-blue-50 px-4 py-2 text-sm text-blue-900" role="status">
+              <strong>Edit Draft</strong><span>· Baseline: {baselinePublishEventId ? baselinePublishEventId.slice(-6) : "unknown"}</span>
+              <span>· Published: {currentPublishEventId ? currentPublishEventId.slice(-6) : "none"}</span>
+              {draftIsStale && <span className="font-semibold text-amber-800">· Draft baseline is stale</span>}
+            </div>
             <EditorHeader
               roadmap={roadmap}
               setRoadmap={setRoadmap}
@@ -251,6 +224,16 @@ function EditorRoadmapContent() {
                 </Allotment.Pane>
               </Allotment>
             </div>
+            {draftIsStale && !draftReviewAccepted && roadmap && currentPublishEventId && (
+              <DraftStaleReviewDialog
+                roadmap={roadmap}
+                baselinePublishEventId={baselinePublishEventId}
+                currentPublishEventId={currentPublishEventId}
+                latestPublished={latestPublished}
+                onLeave={() => navigate(`/roadmap/${id}`)}
+                onContinue={() => setDraftReviewAccepted(true)}
+              />
+            )}
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center">

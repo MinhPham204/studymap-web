@@ -36,6 +36,8 @@ function RoadmapViewer({
   onActiveNodeChange,
   onTrackingChange,
   readOnly = false,
+  contentReadOnly = false,
+  historyReadOnly = false,
   allowWheelPan = false,
   pageScroll = false,
   initialViewport,
@@ -50,6 +52,8 @@ function RoadmapViewer({
   onActiveNodeChange?: (nodeId: string) => void;
   onTrackingChange?: () => void;
   readOnly?: boolean;
+  contentReadOnly?: boolean;
+  historyReadOnly?: boolean;
   allowWheelPan?: boolean;
   pageScroll?: boolean;
   initialViewport?: Viewport | null;
@@ -443,6 +447,8 @@ function RoadmapViewer({
                     hasPrev={hasPrev}
                     hasNext={hasNext}
                     readOnly={readOnly}
+                    contentReadOnly={contentReadOnly}
+                    historyReadOnly={historyReadOnly}
                   />
                 </motion.div>
               </>

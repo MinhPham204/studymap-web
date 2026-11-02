@@ -32,12 +32,14 @@ function LeftMenu({ onOpen }: LeftMenuProps) {
   const menuItems = [
     { to: "/", label: "Home", icon: HiOutlineHome },
     { to: "/dashboard", label: "Roadmap", icon: MdOutlineMap },
+    { to: "/classes", label: "Classes", icon: HiOutlineUsers },
     { to: "/community", label: "Community", icon: HiOutlineUsers },
     {
       to: role === USER_ROLES.TEACHER ? "/flashcards/teacher" : "/flashcards/student",
       label: "Flashcards",
       icon: IoLayersOutline,
     },
+    ...(role === USER_ROLES.TEACHER ? [{ to: "/content-library", label: "Content library", icon: IoLayersOutline }] : []),
     { to: "/account/profile", label: "Profile", icon: BsPerson },
     { to: "/about", label: "About", icon: IoInformationCircleOutline },
   ];

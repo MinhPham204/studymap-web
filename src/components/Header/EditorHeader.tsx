@@ -14,6 +14,8 @@ import Access from "../../features/roadmap/components/access/Access";
 import EditRoadmapInfoModal from "../../features/roadmap/components/form/EditRoadmapInfoModal";
 import type { RoadmapInfo, RoadmapResponse } from "../../types/dto/roadmap.dto";
 import { useHocuspocusContext } from "../../features/roadmap/context/HocuspocusContext";
+import { RoadmapService } from "../../service/roadmap.service";
+import { classroomService } from "../../features/classes/class.service";
 import {
   buildRoadmapExportFile,
   buildRoadmapFromImport,
@@ -26,6 +28,9 @@ interface EditorHeaderProps {
   setRoadmap: (roadmap: RoadmapResponse) => void;
 }
 
+type RedoCandidate = { key: string; logicalActivityId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId: string; location: string; classId: string; allocationId: string; className: string; students: Array<{ userId: string; displayName: string }> };
+type PendingPublish = { resolutions: Record<string, "KEEP_PUBLISHED" | "USE_DRAFT">; placementResolutions: Record<string, import("../../types/dto/roadmap.dto").PlacementResolution>; candidates: RedoCandidate[] };
+
 function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
   const navigate = useNavigate();
   const [openAcess, setOpenAcess] = useState(false);
@@ -33,10 +38,118 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
   const [openLiveViewModal, setOpenLiveViewModal] = useState(false);
   const [isLiveViewReady, setIsLiveViewReady] = useState(false);
   const [roadmapInfo, setRoadmapInfo] = useState<RoadmapInfo | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [pendingPublish, setPendingPublish] = useState<PendingPublish | null>(null);
+  const [redoStudents, setRedoStudents] = useState<Record<string, string[]>>({});
+  const [redoReason, setRedoReason] = useState("");
   const importInputRef = useRef<HTMLInputElement>(null);
 
-  const { provider, nodesMap, edgesMap, roadmapInfoMap } =
+  const { provider, nodesMap, edgesMap, roadmapInfoMap, persistenceStatus, savedCheckpoint } =
     useHocuspocusContext();
+
+  const handlePublish = useCallback(async () => {
+    if (!window.confirm("Replace the current Published roadmap with the saved Draft? Students will see the update after it is published.")) return;
+    setIsPublishing(true);
+    try {
+      const conflicts = (await RoadmapService.getPublishConflicts(roadmap.id)).result ?? [];
+      const resolutions: Record<string, "KEEP_PUBLISHED" | "USE_DRAFT"> = {};
+      for (const conflict of conflicts) {
+        const target = conflict.scope === "NODE" ? `node ${conflict.nodeId}` : "roadmap level";
+        const keepPublished = window.confirm(`This Draft and current Published use different ${conflict.assetType} assets at ${target}. Choose OK to keep the current Published asset. Choose Cancel to review the Draft option.`);
+        if (keepPublished) {
+          resolutions[conflict.logicalActivityId] = "KEEP_PUBLISHED";
+          continue;
+        }
+        const useDraft = window.confirm(`Use the Draft ${conflict.assetType} asset instead and replace the newer Published asset at ${target}? This choice will apply when Publish succeeds.`);
+        if (!useDraft) return;
+        resolutions[conflict.logicalActivityId] = "USE_DRAFT";
+      }
+      const placementImpacts = (await RoadmapService.getPublishPlacementImpacts(roadmap.id)).result ?? [];
+      const placementResolutions: Record<string, import("../../types/dto/roadmap.dto").PlacementResolution> = {};
+      for (const impact of placementImpacts) {
+        const choice = window.prompt(
+          `Class ${impact.classId ?? "unknown"}, allocation ${impact.allocationId} has a ${impact.assetType} on removed node ${impact.removedNodeId}. Enter HIDE, ROADMAP, or a target node ID: ${impact.availableNodes.map((node) => `${node.nodeId} (${node.label})`).join(", ")}`,
+        );
+        if (choice === null) return;
+        const normalized = choice.trim();
+        if (/^hide$/i.test(normalized)) placementResolutions[impact.placementId] = { allocationId: impact.allocationId, action: "HIDE" };
+        else if (/^(roadmap|move_to_roadmap)$/i.test(normalized)) placementResolutions[impact.placementId] = { allocationId: impact.allocationId, action: "MOVE_TO_ROADMAP" };
+        else if (impact.availableNodes.some((node) => node.nodeId === normalized)) placementResolutions[impact.placementId] = { allocationId: impact.allocationId, action: "MOVE_TO_NODE", targetNodeId: normalized };
+        else { toast.error("Choose HIDE, ROADMAP, or one of the listed node IDs."); return; }
+      }
+      const [draftResponse, publishedResponse] = await Promise.all([
+        RoadmapService.getRoadmapDraft(roadmap.id), RoadmapService.getCurrentPublishedRoadmap(roadmap.id),
+      ]);
+      const oldById = new Map((publishedResponse.result?.attachments ?? []).map((item) => [item.logicalActivityId, item]));
+      const changed = (draftResponse.result?.attachments ?? []).filter((item) => {
+        const old = oldById.get(item.logicalActivityId);
+        return old && old.assetId !== item.assetId && item.assetType !== "FLASHCARD"
+          && (item.assetType === "QUIZ" || item.assetType === "ASSIGNMENT");
+      });
+      const usageLists = await Promise.all(changed.map(async (item) => {
+        const old = oldById.get(item.logicalActivityId)!;
+        try { return [item, (await RoadmapService.getAssetUsage(item.assetType, old.assetId)).result ?? []] as const; }
+        catch { return [item, []] as const; }
+      }));
+      const candidateRows: RedoCandidate[] = [];
+      for (const [item, usages] of usageLists) {
+        const allocations = usages.filter((usage) => usage.state === "ALLOCATION_SHARED" && usage.classId && usage.allocationId);
+        const rosters = await Promise.all(allocations.map(async (usage) => {
+          try { return [usage, await classroomService.get(usage.classId!)] as const; }
+          catch { return [usage, null] as const; }
+        }));
+        for (const [usage, classroom] of rosters) if (classroom) candidateRows.push({
+          key: `${item.logicalActivityId}:${usage.allocationId}`, logicalActivityId: item.logicalActivityId,
+          assetType: item.assetType as "QUIZ" | "ASSIGNMENT", assetId: item.assetId,
+          location: item.scope === "NODE" ? `node ${item.nodeId ?? "unknown"}` : "roadmap level",
+          classId: usage.classId!, allocationId: usage.allocationId!, className: classroom.name,
+          students: classroom.students ?? [],
+        });
+      }
+      setPendingPublish({ resolutions, placementResolutions, candidates: candidateRows });
+      setRedoStudents({}); setRedoReason("");
+    } catch (error) {
+      console.error("Failed to publish roadmap:", error);
+      const responseCode = (error as { response?: { data?: { code?: number } } })?.response?.data?.code;
+      toast.error(responseCode === 1038
+        ? "Publish failed because the latest Draft checkpoint was not confirmed. Retry when the connection is stable."
+        : responseCode === 1040
+          ? "Published changed while this Draft was open. Reload it and review the attachment conflicts before trying again."
+          : "Publish failed. Check your connection and review the Draft before trying again.");
+    } finally {
+      setIsPublishing(false);
+    }
+  }, [roadmap.id]);
+
+  const confirmPublish = useCallback(async () => {
+    if (!pendingPublish) return;
+    setIsPublishing(true);
+    try {
+      const published = await RoadmapService.publishRoadmap(roadmap.id, crypto.randomUUID(),
+        pendingPublish.resolutions, pendingPublish.placementResolutions);
+      const eventId = published.result?.publishEventId;
+      const failures: string[] = [];
+      if (eventId) for (const candidate of pendingPublish.candidates) {
+        const studentIds = redoStudents[candidate.key] ?? [];
+        if (!studentIds.length) continue;
+        try { await classroomService.requestRedo(candidate.classId, candidate.allocationId, {
+          logicalActivityId: candidate.logicalActivityId, changeEventId: eventId, assetType: candidate.assetType,
+          assetId: candidate.assetId, studentIds, reason: redoReason.trim(),
+        }); } catch { failures.push(candidate.className); }
+      }
+      setPendingPublish(null);
+      toast.success("The current Published roadmap has been updated.");
+      if (failures.length) toast.error(`Some redo requests could not be saved for ${failures.join(", ")}. Use the class redo panel to retry.`);
+    } catch (error) {
+      console.error("Failed to publish roadmap:", error);
+      const responseCode = (error as { response?: { data?: { code?: number } } })?.response?.data?.code;
+      toast.error(responseCode === 1038
+        ? "Publish failed because the latest Draft checkpoint was not confirmed. Retry when the connection is stable."
+        : responseCode === 1040
+          ? "Published changed while this Draft was open. Reload it and review the attachment conflicts before trying again."
+          : "Publish failed. Check your connection and review the Draft before trying again.");
+    } finally { setIsPublishing(false); }
+  }, [pendingPublish, redoReason, redoStudents, roadmap.id]);
 
 
   const handleExportRoadmap = useCallback(() => {
@@ -241,6 +354,26 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
           <IoEyeOutline className="w-4 h-4" />
           Live View
         </button>
+        <button
+          type="button"
+          onClick={() => navigate(`/roadmap/${encodeURIComponent(roadmap.id)}/published-preview`)}
+          className="flex items-center gap-2 rounded-lg border border-primary-200 px-4 py-2 text-sm font-medium text-primary-700 shadow-sm transition-colors hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+        >
+          <IoEyeOutline className="h-4 w-4" />
+          Preview Published
+        </button>
+        <div className="text-xs text-ink-500 min-w-24" role="status" aria-live="polite">
+          {persistenceStatus === "saving" && "Saving Draft…"}
+          {persistenceStatus === "error" && "Draft save failed"}
+          {persistenceStatus === "saved" && `Saved${savedCheckpoint ? ` · ${savedCheckpoint.checkpointSequence}` : ""}`}
+        </div>
+        <button
+          onClick={handlePublish}
+          disabled={isPublishing}
+          className="px-4 py-2 rounded-lg bg-primary-700 text-white text-sm font-medium hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPublishing ? "Publishing…" : "Publish"}
+        </button>
       </div>
       {openLiveViewModal && (
         <>
@@ -308,6 +441,30 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
           </div>
         </>
       )}
+      {pendingPublish && <div className="fixed inset-0 z-[250] flex items-center justify-center bg-black/50 px-4" role="presentation">
+        <section role="dialog" aria-modal="true" aria-labelledby="publish-redo-title" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-ink-200 bg-white p-5 shadow-xl">
+          <h2 id="publish-redo-title" className="text-lg font-semibold text-ink-900">Review redo requests before Publish</h2>
+          <p className="mt-2 text-sm text-ink-600">Students keep their old results. Choose specific students who should redo changed Quizzes or Assignments. Nothing is selected by default.</p>
+          {!pendingPublish.candidates.length ? <p className="mt-4 rounded-lg bg-ink-50 p-3 text-sm text-ink-600">No changed Quiz/Assignment currently used by a class was found.</p>
+            : <ul className="mt-4 space-y-3">{pendingPublish.candidates.map((candidate) => <li key={candidate.key} className="rounded-lg border border-ink-200 p-3">
+              <p className="font-medium">{candidate.assetType} · {candidate.className}</p>
+              <p className="text-xs text-ink-600">{candidate.assetType} was replaced at {candidate.location}. Allocation {candidate.allocationId}; previous results stay in history.</p>
+              {candidate.students.length ? candidate.students.map((student) => <label key={student.userId} className="mt-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={(redoStudents[candidate.key] ?? []).includes(student.userId)} onChange={(event) => setRedoStudents((current) => ({
+                  ...current, [candidate.key]: event.target.checked ? [...(current[candidate.key] ?? []), student.userId]
+                    : (current[candidate.key] ?? []).filter((value) => value !== student.userId),
+                }))} />{student.displayName || student.userId}
+              </label>) : <p className="mt-2 text-xs text-ink-600">No student roster could be loaded; this allocation will not receive a redo request.</p>}
+            </li>)}</ul>}
+          {Object.values(redoStudents).some((ids) => ids.length > 0) && <label className="mt-4 block text-sm font-medium">Reason for redo
+            <input value={redoReason} onChange={(event) => setRedoReason(event.target.value)} maxLength={500} className="mt-1 w-full rounded-lg border border-ink-300 px-3 py-2" placeholder="For example, the answer key changed" />
+          </label>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" disabled={isPublishing} onClick={() => setPendingPublish(null)} className="rounded-lg border border-ink-300 px-4 py-2 text-sm font-medium">Cancel</button>
+            <button type="button" disabled={isPublishing || (Object.values(redoStudents).some((ids) => ids.length > 0) && !redoReason.trim())} onClick={() => void confirmPublish()} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{isPublishing ? "Publishing…" : "Confirm Publish"}</button>
+          </div>
+        </section>
+      </div>}
       {openEditorInfor && (
         <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[120]">
           <EditRoadmapInfoModal
