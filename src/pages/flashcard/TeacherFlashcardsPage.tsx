@@ -99,7 +99,7 @@ export default function TeacherFlashcardsPage() {
     const response = await FlashcardService.getTeacherSets(nextRoadmapId);
     const items = response.result ?? [];
     setSets(items);
-    const requestedSetId = searchParams.get("setId");
+    const requestedSetId = selectedId ?? searchParams.get("setId");
     setSelectedSet((current) => items.find((item) => item.id === requestedSetId)
       ?? items.find((item) => item.id === current?.id) ?? items[0] ?? null);
   };

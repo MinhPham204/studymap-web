@@ -29,6 +29,6 @@ it("opens AI drafts directly from the Flashcards toolbar",async()=>{
 it("refreshes normal flashcard list and selects newly published cards",async()=>{
  vi.mocked(FlashcardService.getAnalytics).mockResolvedValue({code:1000,result:null} as never);
  mount();fireEvent.click(await screen.findByRole("button",{name:"AI drafts"}));
- vi.mocked(FlashcardService.getTeacherSets).mockResolvedValue({code:1000,result:[{id:"new-set",title:"Published cards",roadmapId:"r",teacherId:"teacher",visible:true,cards:[],cardCount:0}]} as never);
+ vi.mocked(FlashcardService.getTeacherSets).mockResolvedValue({code:1000,result:[{id:"old-set",title:"Existing cards",roadmapId:"r",teacherId:"teacher",visible:true,cards:[],cardCount:0},{id:"new-set",title:"Published cards",roadmapId:"r",teacherId:"teacher",visible:true,cards:[],cardCount:0}]} as never);
  fireEvent.click(screen.getByText("Publish cards stub"));await screen.findByRole("heading",{name:"Published cards"});expect(screen.queryByRole("dialog")).toBeNull();
 });
