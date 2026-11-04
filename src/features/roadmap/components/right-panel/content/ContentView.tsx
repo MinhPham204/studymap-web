@@ -1,21 +1,25 @@
 import DOMPurify from "dompurify";
-import { useEffect, useState } from "react";
-import { FaBookOpen, FaCheckCircle, FaClipboardCheck, FaCommentDots, FaLayerGroup, FaPlay, FaQuestionCircle } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import { FaBookOpen, FaCheckCircle, FaClipboardCheck, FaCommentDots, FaHistory, FaLayerGroup, FaPlay, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
 import { IoChevronBack, IoChevronForward, IoCloseSharp } from "react-icons/io5";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAppSelector } from "../../../../../store/hooks";
 import type { NodeTracking, RoadmapPublishedResponse } from "../../../../../types/dto/roadmap.dto";
 import type { Resource } from "../../../../../types/Node";
-import type { Quiz } from "../../../../../types/dto/quiz";
+import type { GetQuizAttemptResponse, Quiz, QuizAttemptSummaryEntry, QuizFormData } from "../../../../../types/dto/quiz";
 import { RoadmapService } from "../../../../../service/roadmap.service";
-import { getResourceHref, isResourcePreviewable } from "../../nodes/ResourceNode";
+import { getResourceHref, isResourcePreviewable } from "../../nodes/resource-link";
 import { QuizService } from "../../../../../service/quiz.service";
 import AssignmentService from "../../../../../service/assignment.service";
 import FlashcardService from "../../../../../service/flashcard.service";
 import { classroomService } from "../../../../classes/class.service";
 import type { AssignmentListItem } from "../../../../../types/dto/assignment";
 import type { FlashcardSet } from "../../../../../types/dto/flashcard";
+import { getErrorMessage } from "../../../../learning/utils/error-handler";
+import { CreateQuizModal } from "../../quizz/CreateQuizModal";
+import { MaterialsWorkspace } from "../../../../../pages/LearningMaterialsPage";
+import { loadNodeQuizzes } from "../../../../learning/utils/load-node-quizzes";
 import StatusDropdown from "./StatusDropdown";
 import AIChatPanel from "./AIChatPanel";
 import NodeCommentSection from "../../../../../components/Comments/NodeCommentSection";
@@ -141,6 +145,23 @@ function ContentView({
   const [activityErrors, setActivityErrors] = useState<string[]>([]);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("ALL");
   const [openLearningPanel, setOpenLearningPanel] = useState<"resources" | "activities" | null>(null);
+  const [isQuizListOpen, setIsQuizListOpen] = useState(false);
+  const [aiLibrary, setAiLibrary] = useState(false);
+  const [aiLibraryActive, setAiLibraryActive] = useState(false);
+  const [isCreateQuizOpen, setIsCreateQuizOpen] = useState(false);
+  const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
+  const [historyActiveAttempts, setHistoryActiveAttempts] = useState<Record<string, GetQuizAttemptResponse>>({});
+  const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(false);
+  const [quizListError, setQuizListError] = useState("");
+  const quizRequest = useRef(0);
+  useEffect(() => {
+    setNodeQuizzes([]); setQuizListError(""); setAiLibrary(false); setAiLibraryActive(false);
+    return () => { quizRequest.current = quizRequest.current + 1; };
+  }, [id, roadmapId, userRole]);
+  const [historyByQuiz, setHistoryByQuiz] = useState<Record<string, QuizAttemptSummaryEntry[]>>({});
+  const [loadingHistoryFor, setLoadingHistoryFor] = useState<string | null>(null);
+  const [openHistoryFor, setOpenHistoryFor] = useState<string | null>(null);
+  const historyCache = useRef<Record<string, QuizAttemptSummaryEntry[]>>({});
   const [panelWidth, setPanelWidth] = useState(720);
   const navigate = useNavigate();
   const location = useLocation();
@@ -336,6 +357,103 @@ function ContentView({
     }
   };
 
+  const refreshNodeQuizzes = async () => {
+    const request = ++quizRequest.current;
+    setIsLoadingQuizzes(true); setQuizListError("");
+    try {
+      let records: Quiz[];
+      if (isTeacher && !historyReadOnly) {
+        records = await loadNodeQuizzes(roadmapId || "", id, true);
+      } else {
+        const response = await QuizService.getQuizzesByNodeId(id, {
+          roadmapId: roadmapId || undefined,
+          allocationId,
+          roadmapVersionId,
+        });
+        if (response.code !== 1000 || !Array.isArray(response.result)) {
+          throw new Error("Quiz list unavailable");
+        }
+        records = response.result;
+      }
+      if (request !== quizRequest.current) return;
+      setNodeQuizzes(records);
+      if (historyReadOnly && allocationId && roadmapVersionId) {
+        const attempts = await Promise.all(records.map(async (quiz) => {
+          try {
+            const response = await QuizService.getActiveQuizAttempt(quiz.id, allocationId, roadmapVersionId);
+            return [quiz.id, response.result] as const;
+          } catch {
+            return [quiz.id, undefined] as const;
+          }
+        }));
+        if (request === quizRequest.current) {
+          setHistoryActiveAttempts(Object.fromEntries(attempts.filter((entry) => Boolean(entry[1])) as [string, GetQuizAttemptResponse][]));
+        }
+      }
+    } catch {
+      if (request === quizRequest.current) setQuizListError("Unable to load quizzes. Please retry.");
+    } finally { if (request === quizRequest.current) setIsLoadingQuizzes(false); }
+  };
+  const handleOpenQuizList = async () => {
+    setIsQuizListOpen(true);
+    if (nodeQuizzes.length === 0) {
+      await refreshNodeQuizzes();
+    }
+  };
+
+  const handleAiPublished = () => {
+    setIsCreateQuizOpen(false);
+    setAiLibrary(false);
+    setAiLibraryActive(false);
+    setIsQuizListOpen(true);
+    void refreshNodeQuizzes();
+  };
+
+  const handleCreateQuiz = async (data: QuizFormData) => {
+    if (!roadmapId) return;
+    setIsCreatingQuiz(true);
+    try {
+      const res = await RoadmapService.createAndAttachDraftActivity(roadmapId, {
+        requestId: crypto.randomUUID(),
+        assetType: "QUIZ",
+        scope: "NODE",
+        nodeId: id,
+        quiz: data,
+      });
+      setIsCreateQuizOpen(false);
+      toast.success("Quiz created and attached to the Draft. Students will see it after the roadmap is published.");
+      if (res.result?.assetId) navigate(`/quizzes/${res.result.assetId}/questions`);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsCreatingQuiz(false);
+    }
+  };
+
+  const handleToggleHistory = async (quizId: string) => {
+    if (openHistoryFor === quizId) {
+      setOpenHistoryFor(null);
+      return;
+    }
+    setOpenHistoryFor(quizId);
+    if (historyCache.current[quizId]) {
+      setHistoryByQuiz((prev) => ({ ...prev, [quizId]: historyCache.current[quizId] }));
+      return;
+    }
+    setLoadingHistoryFor(quizId);
+    try {
+      const response = await QuizService.getStudentAttemptsForQuiz(quizId, allocationId);
+      const entries = response.result ?? [];
+      historyCache.current[quizId] = entries;
+      setHistoryByQuiz((prev) => ({ ...prev, [quizId]: entries }));
+    } catch {
+      historyCache.current[quizId] = [];
+      setHistoryByQuiz((prev) => ({ ...prev, [quizId]: [] }));
+    } finally {
+      setLoadingHistoryFor(null);
+    }
+  };
+
   if (resourcesOnly) {
     return (
       <div className="pointer-events-auto flex h-full w-full flex-col overflow-hidden rounded-l-2xl bg-white p-6 shadow-2xl">
@@ -410,6 +528,25 @@ function ContentView({
                       <FaCommentDots className="h-3.5 w-3.5 text-sky-500" />
                       Comments
                     </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 transition-all duration-200 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
+                      onClick={() => void handleOpenQuizList()}
+                    >
+                      <FaQuestionCircle className="h-3.5 w-3.5 text-violet-500" />
+                      Quizzes
+                    </button>
+                    {isTeacher && (
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white transition-all duration-200 hover:bg-emerald-700 disabled:opacity-50"
+                        onClick={() => setIsCreateQuizOpen(true)}
+                        disabled={contentReadOnly}
+                      >
+                        <FaPlus className="h-3 w-3" />
+                        Create Quiz
+                      </button>
+                    )}
                     <button
                       className="flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 transition-all duration-200 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
                       onClick={() => setIsAIChatOpen(!isAIChatOpen)}
@@ -586,6 +723,174 @@ function ContentView({
           document.body,
         )}
 
+      {!readOnly && isQuizListOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className={`w-full ${isTeacher && aiLibrary ? "max-w-5xl" : "max-w-lg"} max-h-[85vh] overflow-hidden rounded-2xl bg-[var(--surface)] text-[var(--foreground)] shadow-2xl flex flex-col`}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-ink-200">
+              <h3 className="text-base font-semibold text-ink-900">Node Quizzes</h3>
+              <button
+                className="p-2 rounded-lg hover:bg-ink-100 transition-colors"
+                onClick={() => { if (!aiLibraryActive || window.confirm("Discard unsaved edits and close?")) { setIsQuizListOpen(false); setAiLibraryActive(false); } }}
+                aria-label="Close quizzes"
+              >
+                <IoCloseSharp className="w-5 h-5" />
+              </button>
+            </div>
+            {isTeacher && <nav aria-label="Quiz library" className="flex gap-2 border-b border-[var(--border)] px-5 py-3">
+              <button className="rounded-lg border px-3 py-2 text-sm" aria-pressed={!aiLibrary} onClick={() => {
+                if (!aiLibraryActive || window.confirm("Discard unsaved edits and switch tabs?")) { setAiLibrary(false); setAiLibraryActive(false); void refreshNodeQuizzes(); }
+              }}>Quizzes</button>
+              <button className="rounded-lg border px-3 py-2 text-sm" aria-pressed={aiLibrary} onClick={() => setAiLibrary(true)}>AI drafts</button>
+            </nav>}
+            <div className="flex-1 overflow-y-auto p-5">
+              {isTeacher && aiLibrary && roadmapId ? <MaterialsWorkspace embedded kind="QUIZ" initialView="library" initialRoadmapId={roadmapId} initialNodeId={id}
+                onActivityChange={setAiLibraryActive} onPublished={handleAiPublished} onDone={() => { setAiLibraryActive(false); setIsQuizListOpen(false); }} /> : isLoadingQuizzes ? (
+                <div className="flex justify-center py-8 text-ink-400 text-sm">Loading quizzes…</div>
+              ) : quizListError ? <div role="alert"><p>{quizListError}</p><button className="mt-3 rounded-lg border px-3 py-2" onClick={() => void refreshNodeQuizzes()}>Retry quizzes</button></div> : nodeQuizzes.length === 0 ? (
+                <div className="text-center py-10">
+                  <FaQuestionCircle className="mx-auto h-8 w-8 text-ink-200 mb-3" />
+                  <p className="text-sm text-ink-500">No quizzes for this node.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {nodeQuizzes.map((quiz) => {
+                    const us = quiz.userStatus;
+                    const attempted = us?.hasAttempted || (us?.attemptsCount ?? 0) > 0;
+                    const isHistoryOpen = openHistoryFor === quiz.id;
+                    const historyEntries = historyByQuiz[quiz.id] ?? [];
+                    const isLoadingHistory = loadingHistoryFor === quiz.id;
+                    return (
+                      <div key={quiz.id} className="rounded-xl border border-ink-200 bg-ink-50 overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-sm font-semibold text-ink-900">{quiz.title}</p>
+                              {isTeacher && <span className="text-xs text-[var(--foreground-muted)]">{quiz.visible ? "Published" : "Draft"}</span>}
+                              {us?.isPassed && (
+                                <FaCheckCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0" title="Passed" />
+                              )}
+                            </div>
+                            {quiz.description && (
+                              <p className="text-xs text-ink-500 mt-0.5 line-clamp-1">{quiz.description}</p>
+                            )}
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                              <span className="text-xs text-ink-400">
+                                {quiz.questionCount} question{quiz.questionCount !== 1 ? "s" : ""}
+                                {quiz.durationMinutes ? ` · ${quiz.durationMinutes} min` : ""}
+                              </span>
+                              {attempted && (
+                                <>
+                                  <span className="text-ink-300">·</span>
+                                  <span className="text-xs text-violet-600 font-medium">
+                                    {us?.attemptsCount ?? 0} attempt{(us?.attemptsCount ?? 0) !== 1 ? "s" : ""}
+                                  </span>
+                                  {us?.highestScore != null && (
+                                    <>
+                                      <span className="text-ink-300">·</span>
+                                      <span className="text-xs text-ink-500">
+                                        Best: <span className="font-semibold text-ink-700">{us.highestScore}%</span>
+                                      </span>
+                                    </>
+                                  )}
+                                </>
+                              )}
+                              {quiz.maxAttempts != null && us?.attemptsLeft != null && (
+                                <>
+                                  <span className="text-ink-300">·</span>
+                                  <span className={`text-xs font-medium ${us.attemptsLeft === 0 ? "text-red-500" : "text-amber-600"}`}>
+                                    {us.attemptsLeft} left
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 ml-3 shrink-0">
+                            {attempted && (
+                              <button
+                                onClick={() => handleToggleHistory(quiz.id)}
+                                className="rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-100 transition-colors flex items-center gap-1"
+                                title="View attempt history"
+                              >
+                                <FaHistory className="h-3 w-3" />
+                                History
+                              </button>
+                            )}
+                            {isTeacher && !historyReadOnly ? (
+                              <button
+                                onClick={() => navigate(`/quizzes/${quiz.id}/questions`)}
+                                className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+                              >
+                                View quiz
+                              </button>
+                            ) : historyReadOnly ? (
+                              historyActiveAttempts[quiz.id]?.mode === "CONTINUE" && historyActiveAttempts[quiz.id]?.QuizAttemptStatus ? (
+                                <button type="button" onClick={() => {
+                                  setIsQuizListOpen(false);
+                                  const params = new URLSearchParams({ allocationId: allocationId || "", attemptId: historyActiveAttempts[quiz.id].QuizAttemptStatus!.attemptId });
+                                  navigate(`/quizzes/${quiz.id}/attempt?${params.toString()}`);
+                                }} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Continue saved attempt</button>
+                              ) : <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-600">No in-progress attempt for this version</span>
+                            ) : quiz.statusTakeQuiz !== "EXHAUSTED" && (
+                              <button
+                                onClick={() => {
+                                  setIsQuizListOpen(false);
+                                  navigate(`/quizzes/${quiz.id}/attempt${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}` : ""}`);
+                                }}
+                                className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+                              >
+                                {quiz.statusTakeQuiz === "CONTINUE" ? "Continue" : "Start"}
+                              </button>
+                            )}
+                            {!isTeacher && quiz.statusTakeQuiz === "EXHAUSTED" && (
+                              <span className="rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-medium text-ink-400">
+                                Exhausted
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {isHistoryOpen && (
+                          <div className="border-t border-ink-200 bg-white px-4 py-3">
+                            {isLoadingHistory ? (
+                              <p className="text-xs text-ink-400 py-1">Loading history…</p>
+                            ) : historyEntries.length === 0 ? (
+                              <p className="text-xs text-ink-400 py-1">No completed attempts yet.</p>
+                            ) : (
+                              <div className="space-y-2">
+                                {historyEntries.map((entry) => (
+                                  <div key={entry.id} className="flex items-center justify-between text-xs">
+                                    <span className="text-ink-500">
+                                      Attempt #{entry.attemptNumber}
+                                      {entry.roadmapVersionId && <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">Published · {entry.roadmapVersionId.slice(-6)}</span>}
+                                      {entry.submittedAt && (
+                                        <span className="text-ink-400 ml-1">
+                                          · {new Date(entry.submittedAt).toLocaleDateString()}
+                                        </span>
+                                      )}
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-semibold text-ink-700">{entry.score}%</span>
+                                      {entry.isPassed ? (
+                                        <FaCheckCircle className="h-3 w-3 text-emerald-500" />
+                                      ) : (
+                                        <FaTimesCircle className="h-3 w-3 text-red-400" />
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {!readOnly && !historyReadOnly && isCommentPopupOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -620,6 +925,18 @@ function ContentView({
         </div>
       )}
 
+      {isTeacher && (
+        <CreateQuizModal
+          key={`${roadmapId}:${id}`}
+          isOpen={isCreateQuizOpen}
+          onClose={() => setIsCreateQuizOpen(false)}
+          onCreate={handleCreateQuiz}
+          isCreating={isCreatingQuiz}
+          contextLabel="node"
+            onPublished={handleAiPublished}
+            aiSource={roadmapId ? { roadmapId, nodeId: id, nodeContent: content ?? "" } : undefined}
+        />
+      )}
     </div>
   );
 }

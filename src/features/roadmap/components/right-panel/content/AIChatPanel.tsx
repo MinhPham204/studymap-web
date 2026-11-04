@@ -29,15 +29,25 @@ export default function AIChatPanel({
   isOpen,
   onClose,
   nodeId,
-  nodeContent,
 }: AIChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [session, setSession] = useState<{
+    id: string;
+    nodeId: string;
+    roadmapId: string;
+  } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const roadmapId = useAppSelector((state) => state.roadmap.view.roadmapId);
+  const sessionRequestRef = useRef<{
+    nodeId: string;
+    roadmapId: string;
+    promise: ReturnType<typeof AIService.getChatSession>;
+  } | null>(null);
+  const contextRef = useRef({ nodeId, roadmapId, isOpen });
+  contextRef.current = { nodeId, roadmapId, isOpen };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -55,29 +65,30 @@ export default function AIChatPanel({
 
   // Fetch chat session when panel opens
   useEffect(() => {
+    let cancelled = false;
+    setSession(null);
+    setMessages([]);
     const fetchChatSession = async () => {
       if (!isOpen || !roadmapId || !nodeId) return;
 
       try {
-        console.log(
-          "Attempting to fetch chat session for nodeId:",
-          nodeId + " and scope: " + EAIScope.NODE,
-        );
-        const response = await AIService.getChatSession({
+        const promise = AIService.getChatSession({
           contextId: nodeId,
           scope: EAIScope.NODE,
         });
+        sessionRequestRef.current = { nodeId, roadmapId, promise };
+        const response = await promise;
 
-        console.log("Chat session response:", response);
+        if (cancelled) return;
 
         const dataResponse = response.result;
 
-        if (!dataResponse) {
+        if (!dataResponse?.id) {
           toast.error("Failed to load chat session. Please try again.");
           return;
         }
 
-        setSessionId(dataResponse.id);
+        setSession({ id: dataResponse.id, nodeId, roadmapId });
 
         // Load chat history if exists
         if (dataResponse.messages && dataResponse.messages.length > 0) {
@@ -102,6 +113,7 @@ export default function AIChatPanel({
           ]);
         }
       } catch (error) {
+        if (cancelled) return;
         console.error("Error fetching chat session:", error);
         // Reset to default greeting on error
         setMessages([
@@ -112,14 +124,17 @@ export default function AIChatPanel({
             timestamp: new Date(),
           },
         ]);
+      } finally {
+        if (!cancelled) sessionRequestRef.current = null;
       }
     };
 
     fetchChatSession();
+    return () => { cancelled = true; };
   }, [isOpen, roadmapId, nodeId]);
 
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading) return;
+    if (!inputValue.trim() || isLoading || !roadmapId || !nodeId) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -128,15 +143,32 @@ export default function AIChatPanel({
       timestamp: new Date(),
     };
 
-    // avoid error
-    console.log("Node ID:", nodeId);
-    console.log("Node Content:", nodeContent);
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInputValue("");
     setIsLoading(true);
+    const isCurrentContext = () => contextRef.current.nodeId === nodeId
+      && contextRef.current.roadmapId === roadmapId && contextRef.current.isOpen;
 
     try {
+      let sessionId = session?.nodeId === nodeId && session.roadmapId === roadmapId
+        ? session.id
+        : null;
+      if (!sessionId) {
+        const pending = sessionRequestRef.current;
+        const response = await (pending?.nodeId === nodeId && pending.roadmapId === roadmapId
+          ? pending.promise
+          : AIService.getChatSession({
+          contextId: nodeId,
+          scope: EAIScope.NODE,
+        }));
+        if (!isCurrentContext()) return;
+        sessionId = response.result?.id ?? null;
+        if (!sessionId) {
+          toast.error("Failed to load chat session. Please try again.");
+          return;
+        }
+        setSession({ id: sessionId, nodeId, roadmapId });
+      }
+      setMessages((prev) => [...prev, userMessage]);
+      setInputValue("");
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
@@ -158,6 +190,7 @@ export default function AIChatPanel({
           },
         };
         const response = await AIService.process(request);
+        if (!isCurrentContext()) return;
         const dataResponse = response.result?.data as
           | NodeChatResponse
           | undefined;
@@ -170,6 +203,7 @@ export default function AIChatPanel({
         setMessages((prev) => [...prev, aiResponse]);
       }
     } catch (error) {
+      if (!isCurrentContext()) return;
       console.error("Error:", error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),

@@ -1,50 +1,17 @@
 ---
-description: 'Use when styling UI components, choosing colors, writing CSS, applying Tailwind classes, or reviewing color consistency. Covers the Memap color palette, CSS variables, and Tailwind color conventions.'
+description: 'Use when styling or reviewing MeMap colors and light/dark theme. Follow DESIGN.md and src/index.css; preserve legacy/user content outside the requested change.'
 applyTo: ['src/**/*.tsx', 'src/**/*.css', 'src/**/*.ts']
 ---
 
-# Memap Color Palette Guidelines
+# MeMap — hướng dẫn màu
 
-## Semantic CSS Variables
+Đọc `AGENTS.md`, `DESIGN.md` mục màu/theme và `docs/palette.md` trước khi thay màu trong một task UI. Nguồn token thực thi là `src/index.css`; không dùng một bảng màu độc lập trong instruction này.
 
-Defined in `src/App.css`. Always prefer these for shared surfaces, text, borders, and background gradients.
-
-| Variable               | Value                | Usage                          |
-| ---------------------- | -------------------- | ------------------------------ |
-| `--text-primary`       | `#e8e8e8`            | Primary text on dark surfaces  |
-| `--purely-white`       | `#ffffff`            | Pure white text or backgrounds |
-| `--inside-card-bg`     | `hsl(217, 10%, 25%)` | Card / panel backgrounds       |
-| `--background-primary` | `#1b1f23`            | Main page background           |
-| `--border-color`       | `#032650`            | Borders and dividers           |
-| `--linear-one`         | `#090b0c`            | Gradient start                 |
-| `--linear-second`      | `#070e14`            | Gradient mid                   |
-| `--linear-third`       | `#032650`            | Gradient end                   |
-
-```css
-/* Correct usage */
-background-color: var(--background-primary);
-color: var(--text-primary);
-border: 1px solid var(--border-color);
-```
-
-## Tailwind Color Conventions
-
-Use these established Tailwind utility classes for feature-level accents and state colors. Do NOT introduce new one-off hex values.
-
-| Purpose                 | Class                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| Neutral surfaces / text | `gray-50`, `gray-100`, `gray-200`, `gray-500`, `gray-700`, `gray-800`, `gray-900` |
-| Success / progress      | `green-50`, `green-100`, `green-600`, `green-700`                                 |
-| Warning / in-progress   | `yellow-600`, `amber-50`, `amber-200`, `amber-700`                                |
-| Info / links            | `blue-50`, `blue-600`                                                             |
-| Accent / AI features    | `purple-500`, `purple-600`                                                        |
-| Danger / destructive    | `red-50`, `red-100`, `red-600`, `red-700`                                         |
-| Highlights              | `sky-500`, `cyan-400/80`                                                          |
-
-## Rules
-
-- **Prefer existing palette names** before adding new custom hex values.
-- Use CSS variables (`var(--...)`) for shared surfaces, text, and gradients — never hard-code their hex equivalents inline.
-- Use Tailwind classes for component-level state colors (hover, active, error, success).
-- The ad-hoc dark surface color `#0a1628` is used in some legacy UI — prefer `--background-primary` or `gray-900` for new code.
-- Do not mix `var(--...)` and inline hex for the same semantic role within a component.
+- Bề mặt theo theme: `--background`, `--surface`, `--surface-muted`, `--surface-elevated`; chữ: `--foreground`, `--foreground-muted`, `--foreground-subtle`; viền: `--border`/`--border-strong`.
+- Hành động: nhóm semantic `--primary`/`--accent`, biến hover và foreground tương ứng; focus: `--ring`.
+- Palette utility hiện có: `primary-*`, `accent-*`, `ink-*`, `success-500/600`, `warning-500/600`, `danger-500/600`. Shade cố định không tự hỗ trợ cả hai theme.
+- Dùng token cho vai trò chung thay vì nhân bản hex. Trạng thái cần nhãn/icon phù hợp; kiểm tra tương phản của cặp màu sử dụng, không tự tuyên bố mọi token đã đạt a11y.
+- Các biến trong `src/App.css` là legacy, giữ tương thích. Không restyle hàng loạt hoặc xóa token/usage cũ trong task chỉ sửa tài liệu.
+- Giữ màu nội dung/node/edge do người dùng soạn; không ép chúng theo theme ứng dụng.
+- Khi thiếu token hoặc nguồn mâu thuẫn, ghi rõ và đề xuất thay đổi có phạm vi; không tự lấy palette từ website khác hoặc thêm theme mới.
+- Với phase tương lai, màu chỉ biểu diễn trạng thái theo hợp đồng; không tự định nghĩa ngưỡng đạt, công thức progress hay khóa sau deadline.

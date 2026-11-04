@@ -7,11 +7,14 @@ import { useAuthenticatedImage } from "../hooks/useAuthenticatedImage";
 export interface QuestionEditorProps {
   question: Question;
   onUpdate: (question: Question) => void;
+  /** Private knowledge-check drafts currently store text/choices only. Full editor stays unchanged. */
+  mode?: "full" | "text";
 }
 
 export default function QuestionEditor({
   question,
   onUpdate,
+  mode = "full",
 }: QuestionEditorProps) {
   const [showCodeSnippet, setShowCodeSnippet] = useState(
     !!question.codeSnippet,
@@ -119,6 +122,22 @@ export default function QuestionEditor({
       }));
     onUpdate({ ...question, options });
   };
+
+  if (mode === "text") {
+    const field = "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)]";
+    return <div className="space-y-3">
+      <label className="block">Question<textarea className={field} value={question.questionText}
+        onChange={(event) => onUpdate({ ...question, questionText: event.target.value })} /></label>
+      {question.options.map((option, index) => <div key={option.id} className="flex items-start gap-2">
+        <label className="flex items-center gap-2"><input type="radio" name={`kc-${question.quizId}-${question.id}`}
+          checked={option.isCorrect} onChange={() => handleCorrectAnswerChange(index)} />Correct {index + 1}</label>
+        <label className="flex-1">Option {index + 1}<input className={field} value={option.optionText}
+          onChange={(event) => handleOptionTextChange(index, event.target.value)} /></label>
+      </div>)}
+      <label className="block">Explanation<textarea className={field} value={question.explanation ?? ""}
+        onChange={(event) => onUpdate({ ...question, explanation: event.target.value })} /></label>
+    </div>;
+  }
 
   return (
     <div className="mx-auto max-w-4xl">

@@ -1,3 +1,4 @@
+import { EAIScope, EAIMode } from "../types/dto/ai.dto";
 import type {
   AIRequest,
   AIResponse,
@@ -19,7 +20,10 @@ export const AIService = {
    */
   process: (request: AIRequest): Promise<ApiResponse<AIResponse>> => {
     const url = `${CONTEXT_PATH}/ai`;
-    return axiosInstance.post(url, request);
+    // Node follow-ups may require query rewrite + retrieval + answer; keep all other modes unchanged.
+    return request.scope === EAIScope.NODE && request.mode === EAIMode.CHAT
+      ? axiosInstance.post(url, request, { timeout: 120_000 })
+      : axiosInstance.post(url, request);
   },
 
   /**

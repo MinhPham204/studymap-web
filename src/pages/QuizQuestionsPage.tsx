@@ -611,6 +611,17 @@ export default function QuizQuestionsPage() {
     );
   }
 
+  if (quiz?.knowledgeCheckPublicationId) return <main className="mx-auto max-w-5xl space-y-5 p-6 text-[var(--foreground)]">
+    <button className="rounded-lg border border-[var(--border)] px-4 py-2" onClick={handleExit}>Back to roadmap</button>
+    <h1 className="text-2xl font-semibold">{quiz.title}</h1>
+    <p>Published AI quiz · Read-only snapshot. Edit the saved AI draft and publish a new copy to make changes.</p>
+    {questions.map((question, index) => <article key={question.id} className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <h2 className="font-semibold">{index + 1}. {question.questionText}</h2>
+      {question.options?.map(option => <p key={option.id}>{option.optionText}{option.isCorrect ? " — Correct" : ""}</p>)}
+      {question.questionType === "SHORT_ANSWER" && <p>Suggested answer: {question.correctAnswer}</p>}
+      <p className="text-sm">{question.explanation}</p>
+    </article>)}
+  </main>;
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-sky-50 flex flex-col">
       <ToastContainer

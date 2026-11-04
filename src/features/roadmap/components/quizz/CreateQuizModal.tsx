@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { IoCloseSharp } from "react-icons/io5";
 import type { QuizFormData } from "../../../../types/dto/quiz";
+import { MaterialsWorkspace } from "../../../../pages/LearningMaterialsPage";
+import CreationDialog from "../../../learning/knowledge-check/CreationDialog";
+import type { AiPublication } from "../../../learning/knowledge-check/knowledge-check-publication-api";
 
 interface CreateQuizModalProps {
   isOpen: boolean;
@@ -8,6 +11,8 @@ interface CreateQuizModalProps {
   onCreate: (data: QuizFormData) => Promise<void>;
   isCreating: boolean;
   contextLabel?: string;
+  aiSource?: { roadmapId: string; nodeId: string; nodeContent?: string };
+  onPublished?: (publication: AiPublication) => void;
 }
 
 interface CreateQuizFormState {
@@ -15,6 +20,8 @@ interface CreateQuizFormState {
   description: string;
   durationMinutes: string;
   maxAttempts: string;
+  startDate: string;
+  endDate: string;
 }
 
 const INITIAL_FORM_STATE: CreateQuizFormState = {
@@ -22,28 +29,40 @@ const INITIAL_FORM_STATE: CreateQuizFormState = {
   description: "",
   durationMinutes: "20",
   maxAttempts: "1",
+  startDate: "",
+  endDate: "",
 };
 
-export function CreateQuizModal({
-  isOpen,
+export function CreateQuizModal(props: CreateQuizModalProps) {
+  return props.isOpen ? <CreateQuizModalContent {...props} /> : null;
+}
+
+function CreateQuizModalContent({
   onClose,
   onCreate,
   isCreating,
   contextLabel = "roadmap",
+  aiSource,
+  onPublished,
 }: CreateQuizModalProps) {
   const [form, setForm] = useState<CreateQuizFormState>(INITIAL_FORM_STATE);
   const [titleError, setTitleError] = useState("");
-
-  if (!isOpen) return null;
+  const [scheduleError, setScheduleError] = useState("");
+  const [mode, setMode] = useState<"manual" | "ai">("manual");
+  const [aiActive, setAiActive] = useState(false);
 
   const handleChange = (key: keyof CreateQuizFormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (key === "title" && value.trim()) setTitleError("");
+    if (key === "startDate" || key === "endDate") setScheduleError("");
   };
 
   const handleClose = () => {
+    if (isCreating || (aiActive && !window.confirm("There are unsaved changes or an operation in progress. Close this dialog?"))) return;
     setForm(INITIAL_FORM_STATE);
     setTitleError("");
+    setScheduleError("");
+    setMode("manual"); setAiActive(false);
     onClose();
   };
 
@@ -52,42 +71,50 @@ export function CreateQuizModal({
       setTitleError("Title is required.");
       return;
     }
+    if (form.startDate && form.endDate && form.startDate > form.endDate) {
+      setScheduleError("End must be after start.");
+      return;
+    }
     await onCreate({
       title: form.title.trim(),
       description: form.description.trim() || undefined,
       durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
       maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
+      startDate: form.startDate || undefined,
+      endDate: form.endDate || undefined,
       visible: false,
     });
     setForm(INITIAL_FORM_STATE);
     setTitleError("");
+    setScheduleError("");
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-ink-200 px-5 py-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-ink-400">
-              {contextLabel}
-            </p>
-            <h2 className="text-base font-semibold text-ink-900">Create quiz</h2>
+    <CreationDialog title="Create quiz" onClose={handleClose} wide={!!aiSource} className={aiSource ? "flex h-[min(760px,90dvh)] flex-col" : ""}>
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-lg text-[var(--accent)]">✓</span>
+            <div><h2 className="text-lg font-bold">Create quiz</h2><p className="text-xs text-[var(--foreground-muted)]">Add an assessment to this {contextLabel}</p></div>
           </div>
-          <button
-            onClick={handleClose}
-            className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
-            aria-label="Close"
-          >
-            <IoCloseSharp className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {aiSource && <fieldset disabled={isCreating} className="flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
+              <legend className="sr-only">Question creation method</legend>
+              {([['ai', 'AI-assisted'], ['manual', 'Manual']] as const).map(([value, label]) => <label key={value} className={`cursor-pointer rounded-lg px-3 py-2 text-sm focus-within:outline-2 focus-within:outline-[var(--primary)] ${mode === value ? "bg-[var(--surface)] font-semibold text-[var(--accent)] shadow-sm" : "text-[var(--foreground-muted)]"}`}>
+                <input className="sr-only" type="radio" name="quiz-creation-mode" value={value} checked={mode === value} onChange={() => {
+                  if (aiActive && !window.confirm("There are unsaved changes or an operation in progress. Switch creation method?")) return;
+                  setAiActive(false); setMode(value);
+                }} />{label}
+              </label>)}
+            </fieldset>}
+            <button type="button" onClick={handleClose} className="rounded-lg p-2 text-[var(--foreground-muted)] hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" aria-label="Close"><IoCloseSharp className="h-5 w-5" /></button>
+          </div>
         </div>
-
+        {mode === "ai" && aiSource ? <div className="px-5 pb-5"><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId={aiSource.roadmapId} initialNodeId={aiSource.nodeId} nodeContent={aiSource.nodeContent} onActivityChange={setAiActive} onDone={handleClose} onPublished={onPublished} /></div> : <>
         {/* Body */}
-        <div className="space-y-4 px-5 py-4">
+        <div className="flex-1 space-y-4 px-5 py-4">
           {/* Title */}
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink-700">
+            <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
               Title <span className="text-red-500">*</span>
             </label>
             <input
@@ -96,8 +123,8 @@ export function CreateQuizModal({
               onChange={(e) => handleChange("title", e.target.value)}
               placeholder="e.g. Quiz 1 – Data Structures"
               autoFocus
-              className={`w-full rounded-xl border px-3 py-2 text-sm text-ink-900 outline-none placeholder:text-ink-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 ${
-                titleError ? "border-red-400" : "border-ink-300"
+              className={`w-full rounded-xl border bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--foreground-subtle)] focus:border-primary-500 focus:ring-2 focus:ring-primary-100 ${
+                titleError ? "border-red-400" : "border-[var(--border-strong)]"
               }`}
             />
             {titleError && <p className="mt-1 text-xs text-red-600">{titleError}</p>}
@@ -105,22 +132,22 @@ export function CreateQuizModal({
 
           {/* Description */}
           <div>
-            <label className="mb-1 block text-sm font-medium text-ink-700">
-              Description <span className="text-ink-400 font-normal">(optional)</span>
+            <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
+              Description <span className="text-[var(--foreground-subtle)] font-normal">(optional)</span>
             </label>
             <textarea
               value={form.description}
               onChange={(e) => handleChange("description", e.target.value)}
               placeholder="What should students know before taking this quiz?"
               rows={3}
-              className="w-full rounded-xl border border-ink-300 px-3 py-2 text-sm text-ink-900 outline-none placeholder:text-ink-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+              className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--foreground-subtle)] focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
             />
           </div>
 
           {/* Duration + Max attempts */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">
+              <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
                 Duration (min)
               </label>
               <input
@@ -128,11 +155,11 @@ export function CreateQuizModal({
                 min={1}
                 value={form.durationMinutes}
                 onChange={(e) => handleChange("durationMinutes", e.target.value)}
-                className="w-full rounded-xl border border-ink-300 px-3 py-2 text-sm text-ink-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">
+              <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
                 Max attempts
               </label>
               <input
@@ -140,31 +167,53 @@ export function CreateQuizModal({
                 min={1}
                 value={form.maxAttempts}
                 onChange={(e) => handleChange("maxAttempts", e.target.value)}
-                className="w-full rounded-xl border border-ink-300 px-3 py-2 text-sm text-ink-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           </div>
 
+          {/* Schedule */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">Start</label>
+              <input
+                type="datetime-local"
+                value={form.startDate}
+                onChange={(e) => handleChange("startDate", e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">End</label>
+              <input
+                type="datetime-local"
+                value={form.endDate}
+                onChange={(e) => handleChange("endDate", e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+              />
+            </div>
+          </div>
+          {scheduleError && <p className="text-xs text-red-600">{scheduleError}</p>}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-ink-200 px-5 py-3">
+        <div className="sticky bottom-0 flex shrink-0 items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3">
           <button
             onClick={handleClose}
             disabled={isCreating}
-            className="rounded-xl border border-ink-300 px-4 py-2 text-sm font-medium text-ink-700 hover:border-ink-500 hover:text-ink-900 disabled:opacity-50"
+            className="rounded-xl border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--foreground-muted)] hover:border-[var(--primary)] hover:text-[var(--foreground)] disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={isCreating}
-            className="rounded-xl bg-ink-900 px-4 py-2 text-sm font-medium text-white hover:bg-ink-800 disabled:opacity-70"
+            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-70"
           >
             {isCreating ? "Creating…" : "Create & add questions"}
           </button>
         </div>
-      </div>
-    </div>
+        </>}
+    </CreationDialog>
   );
 }

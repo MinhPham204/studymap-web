@@ -15,11 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+
+      - name: Use project npm version
+        run: npm install --global npm@10.9.2
 
       - name: Install dependencies
-        run: |
-          rm -rf node_modules package-lock.json
-          npm install
+        run: npm ci
       - name: Create .env
         run: |
           echo "VITE_MEMAP_BACKEND_API=${{ secrets.VITE_MEMAP_BACKEND_API }}" >> .env
