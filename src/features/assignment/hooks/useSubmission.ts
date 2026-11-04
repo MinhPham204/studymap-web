@@ -55,6 +55,7 @@ export function useSubmission({
     useState<SubmissionPagination>(DEFAULT_PAGINATION);
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
+  const uploadedEvidenceByFileKey = useRef(new Map<string, string>());
 
   useEffect(() => {
     onSuccessRef.current = onSuccess;
@@ -208,16 +209,17 @@ export function useSubmission({
         const uploadedFileIds: string[] = [];
 
         for (const [index, file] of files.entries()) {
-          const uploadResponse = await storageService.upload(file);
-          const uploadedFile = uploadResponse.result;
-
-          if (!uploadedFile?.fileId) {
-            throw new Error(
-              `${file.name}: Storage upload did not return a file identifier.`,
-            );
+          const fileKey = `${assignmentId}:${allocationId ?? "shared"}:${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+          let fileId = uploadedEvidenceByFileKey.current.get(fileKey);
+          if (!fileId) {
+            const uploadResponse = await storageService.upload(file);
+            fileId = uploadResponse.result?.fileId;
+            if (!fileId) {
+              throw new Error(`${file.name}: Storage upload did not return a file identifier.`);
+            }
+            uploadedEvidenceByFileKey.current.set(fileKey, fileId);
           }
-
-          uploadedFileIds.push(uploadedFile.fileId);
+          uploadedFileIds.push(fileId);
           setUploadProgress(Math.round(((index + 1) / files.length) * 90));
         }
 
@@ -230,6 +232,7 @@ export function useSubmission({
         );
 
         const newSubmission = AssignmentService.mapSubmission(response.result);
+        uploadedEvidenceByFileKey.current.clear();
         setUploadProgress(100);
         setMySubmission(newSubmission);
         onSuccessRef.current?.();

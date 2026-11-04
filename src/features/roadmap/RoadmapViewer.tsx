@@ -15,7 +15,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CustomeNodeTypes } from "../../constants/roadmap-config";
-import type { NodeTracking } from "../../types/dto/roadmap.dto";
+import type { NodeTracking, RoadmapPublishedResponse } from "../../types/dto/roadmap.dto";
+import type { Resource } from "../../types/Node";
 import { StraightEdge } from "./components/edges/Edges";
 import { LabeledGroupNode } from "./components/nodes/LabeledGroupNode";
 import LabelNode from "./components/nodes/LabelNode";
@@ -38,6 +39,9 @@ function RoadmapViewer({
   readOnly = false,
   contentReadOnly = false,
   historyReadOnly = false,
+  publishedPreview = false,
+  roadmapId,
+  publishedSnapshot,
   allowWheelPan = false,
   pageScroll = false,
   initialViewport,
@@ -54,6 +58,9 @@ function RoadmapViewer({
   readOnly?: boolean;
   contentReadOnly?: boolean;
   historyReadOnly?: boolean;
+  publishedPreview?: boolean;
+  roadmapId?: string;
+  publishedSnapshot?: RoadmapPublishedResponse;
   allowWheelPan?: boolean;
   pageScroll?: boolean;
   initialViewport?: Viewport | null;
@@ -62,6 +69,8 @@ function RoadmapViewer({
 }) {
   const [openContent, setOpenContent] = useState(false);
   const [content, setContent] = useState<string>();
+  const [nodeResources, setNodeResources] = useState<Resource[]>([]);
+  const [isResourceNodeReader, setIsResourceNodeReader] = useState(false);
   const [idNode, setIdNode] = useState<string>();
   const [nodeTitle, setNodeTitle] = useState<string>();
   const [selectedTrackingStatus, setSelectedTrackingStatus] =
@@ -142,6 +151,8 @@ function RoadmapViewer({
 
     setIdNode(node.id);
     setContent(node.data?.content as string);
+    setNodeResources((node.data?.resources as Resource[] | undefined) ?? []);
+    setIsResourceNodeReader(node.type === CustomeNodeTypes.RESOURCE);
     setNodeTitle(node.data?.label as string);
     setSelectedTrackingStatus(node.data?.trackingStatus as NodeTracking);
     setOpenContent(true);
@@ -166,9 +177,21 @@ function RoadmapViewer({
       focusNode(node);
       setOpenContent(true);
       setContent(node.data?.content as string);
+      setNodeResources((node.data?.resources as Resource[] | undefined) ?? []);
+      setIsResourceNodeReader(false);
       setIdNode(node.id);
       setNodeTitle(node.data?.label as string);
+    setNodeResources((node.data?.resources as Resource[] | undefined) ?? []);
       setSelectedTrackingStatus(node.data?.trackingStatus as NodeTracking);
+    } else if (node.type === CustomeNodeTypes.RESOURCE) {
+      focusNode(node);
+      setOpenContent(true);
+      setContent(undefined);
+      setNodeResources((node.data?.resources as Resource[] | undefined) ?? []);
+      setIdNode(node.id);
+      setNodeTitle(node.data?.label as string);
+      setSelectedTrackingStatus(undefined);
+      setIsResourceNodeReader(true);
     }
   };
 
@@ -438,6 +461,8 @@ function RoadmapViewer({
                   <ContentView
                     id={idNode || ""}
                     content={content}
+                    resources={nodeResources}
+                    resourcesOnly={isResourceNodeReader}
                     setOpenContent={setOpenContent}
                     onTrackingChange={onTrackingChange}
                     nodeTitle={nodeTitle}
@@ -449,6 +474,9 @@ function RoadmapViewer({
                     readOnly={readOnly}
                     contentReadOnly={contentReadOnly}
                     historyReadOnly={historyReadOnly}
+                    publishedPreview={publishedPreview}
+                    roadmapId={roadmapId}
+                    publishedSnapshot={publishedSnapshot}
                   />
                 </motion.div>
               </>

@@ -60,7 +60,7 @@ export type PlacementImpact = {
   assetId: string; logicalActivityId: string; removedNodeId: string;
   availableNodes: Array<{ nodeId: string; label: string }>;
 };
-export type PlacementResolution = { allocationId: string; action: "MOVE_TO_NODE" | "MOVE_TO_ROADMAP" | "HIDE"; targetNodeId?: string | null };
+export type PlacementResolution = { allocationId: string; action: "MOVE_TO_NODE" | "HIDE"; targetNodeId?: string | null };
 
 export type RoadmapAttachmentConflict = {
   logicalActivityId: string;

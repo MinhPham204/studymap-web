@@ -1,491 +1,368 @@
-import { useEffect, useState } from "react";
-import { BsCheckCircleFill } from "react-icons/bs";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  FaBolt,
-  FaCreditCard,
-  FaGem,
-} from "react-icons/fa6";
-import {
-  HiOutlineLightBulb,
-  HiOutlineSparkles,
-} from "react-icons/hi2";
-import { IoInfinite } from "react-icons/io5";
-import { MdOutlineCancel, MdOutlineHistory, MdOutlineShield } from "react-icons/md";
-import SubscribeModal from "../components/SubscribeModal/SubscribeModal";
-import { PaymentService } from "../service/payment.service";
+  ArrowDownLeft,
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  Clock3,
+  Coins,
+  CreditCard,
+  Database,
+  FileText,
+  LoaderCircle,
+  Sparkles,
+  WalletCards,
+} from "lucide-react";
+import { PaymentService, type SpringPage } from "../service/payment.service";
 import type {
-  BillingCycle,
+  CreditBalance,
+  CreditPackage,
+  CreditTransaction,
   PaymentHistoryItem,
+  PaymentOrder,
   PlanResponse,
-  PlanType,
   SubscriptionResponse,
 } from "../types/dto/payment.dto";
 
-type BasePlanCode = "FREE" | "PRO" | "ENTERPRISE";
+type ApiEnvelope<T> = { data?: T; result?: T };
+type ActionTarget = string | null;
 
-function getBasePlanCode(code: PlanType): BasePlanCode {
-  if (code === "PRO_YEARLY") return "PRO";
-  if (code === "ENTERPRISE_YEARLY") return "ENTERPRISE";
-  return code as BasePlanCode;
+function payload<T>(response: ApiEnvelope<T> | null | undefined): T | null {
+  return response?.data ?? response?.result ?? null;
 }
 
-const PLAN_COLORS: Record<BasePlanCode, { text: string; bg: string; border: string; popular?: boolean }> = {
-  FREE: { text: "text-ink-500", bg: "bg-ink-100", border: "border-ink-200" },
-  PRO: { text: "text-primary-600", bg: "bg-primary-100", border: "border-primary-500", popular: true },
-  ENTERPRISE: { text: "text-amber-600", bg: "bg-amber-100", border: "border-amber-200" },
-};
-
-function formatStorage(bytes: number): string {
-  if (bytes <= 0) return "—";
-  const gb = bytes / (1024 * 1024 * 1024);
-  if (gb >= 1) return `${Math.round(gb)} GB`;
-  const mb = bytes / (1024 * 1024);
-  return `${Math.round(mb)} MB`;
-}
-
-function formatAmount(amount: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
+function formatVnd(amount: number) {
+  return new Intl.NumberFormat("vi-VN", {
     style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amount / 100);
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
-function formatDate(isoStr: string) {
-  return new Date(isoStr).toLocaleDateString("en-US", {
+function formatDate(value?: string | null) {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("vi-VN", {
+    day: "2-digit",
     month: "short",
-    day: "numeric",
     year: "numeric",
   });
 }
 
-function SubscriptionBanner({ subscription, planName, onCancel }: { subscription: SubscriptionResponse; planName: string; onCancel: () => void }) {
-  const statusColors: Record<string, string> = {
-    ACTIVE: "bg-green-50 border-green-200 text-green-800",
-    PAST_DUE: "bg-yellow-50 border-yellow-200 text-yellow-800",
-    CANCELLED: "bg-rose-50 border-rose-200 text-rose-800",
-    INCOMPLETE: "bg-ink-50 border-ink-200 text-ink-600",
-  };
-  const statusDot: Record<string, string> = {
-    ACTIVE: "bg-green-500",
-    PAST_DUE: "bg-yellow-500",
-    CANCELLED: "bg-rose-500",
-    INCOMPLETE: "bg-ink-400",
-  };
-  const colorClass = statusColors[subscription.status] ?? "bg-ink-50 border-ink-200 text-ink-600";
-  const dotClass = statusDot[subscription.status] ?? "bg-ink-400";
-
-  return (
-    <div className="max-w-6xl mx-auto px-6 mb-2">
-      <div className={`flex items-center justify-between p-4 rounded-2xl border ${colorClass}`}>
-        <div className="flex items-center gap-3">
-          <div className={`w-2.5 h-2.5 rounded-full ${dotClass} ${subscription.status === "ACTIVE" ? "animate-pulse" : ""}`} />
-          <div>
-            <span className="font-semibold">
-              {planName} Plan
-            </span>
-            <span className="mx-2 text-sm opacity-70">·</span>
-            <span className="text-sm opacity-80 capitalize">{subscription.status.toLowerCase()}</span>
-            {subscription.cancelAtPeriodEnd && subscription.currentPeriodEnd && (
-              <span className="ml-2 px-2 py-0.5 bg-rose-100 text-rose-600 text-xs rounded-full font-medium">
-                Cancels {formatDate(subscription.currentPeriodEnd)}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          {subscription.currentPeriodEnd && (
-            <span className="opacity-70">
-              Renews {formatDate(subscription.currentPeriodEnd)}
-            </span>
-          )}
-          {subscription.status === "ACTIVE" && !subscription.cancelAtPeriodEnd && (
-            <button
-              onClick={onCancel}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-current opacity-70 hover:opacity-100 transition-opacity text-xs font-medium"
-            >
-              <MdOutlineCancel className="w-3.5 h-3.5" />
-              Cancel
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+function planLabel(planType?: string | null) {
+  return planType === "PRO" ? "PRO" : "FREE";
 }
 
-function CancelConfirmModal({ isOpen, onConfirm, onClose, loading }: {
-  isOpen: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-  loading: boolean;
-}) {
-  if (!isOpen) return null;
+function historyRows<T>(page: SpringPage<T> | null): T[] {
+  return Array.isArray(page?.content) ? page.content : [];
+}
+
+function StatusPill({ status }: { status: string }) {
+  const paid = status === "FULFILLED" || status === "PAID" || status === "SUCCESS";
+  const pending = status === "PENDING";
+  const style = paid
+    ? "bg-emerald-50 text-emerald-700 ring-emerald-600/10"
+    : pending
+      ? "bg-amber-50 text-amber-700 ring-amber-600/10"
+      : "bg-ink-100 text-ink-600 ring-ink-500/10";
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center">
-        <div className="w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center mx-auto mb-4">
-          <MdOutlineCancel className="w-8 h-8 text-rose-500" />
-        </div>
-        <h3 className="text-xl font-bold text-ink-900 mb-2">Cancel Subscription?</h3>
-        <p className="text-ink-500 text-sm mb-6 leading-relaxed">
-          You'll keep access until your current period ends. Your data is never deleted.
-        </p>
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-ink-200 text-ink-700 font-medium hover:bg-ink-50 transition-all text-sm"
-          >
-            Keep Plan
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={loading}
-            className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-medium transition-all text-sm disabled:opacity-60"
-          >
-            {loading ? "Cancelling..." : "Yes, Cancel"}
-          </button>
-        </div>
-      </div>
-    </div>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${style}`}>
+      {status === "FULFILLED" ? "Thành công" : status === "PENDING" ? "Đang chờ" : status}
+    </span>
   );
 }
 
 export default function Billing() {
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [plans, setPlans] = useState<PlanResponse[]>([]);
+  const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionResponse | null>(null);
-  const [history, setHistory] = useState<PaymentHistoryItem[]>([]);
-  const [loadingPlans, setLoadingPlans] = useState(true);
-  const [selectedPlan, setSelectedPlan] = useState<PlanResponse | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [cancelModalOpen, setCancelModalOpen] = useState(false);
-  const [cancelLoading, setCancelLoading] = useState(false);
+  const [balance, setBalance] = useState<CreditBalance | null>(null);
+  const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryItem[]>([]);
+  const [creditHistory, setCreditHistory] = useState<CreditTransaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionTarget, setActionTarget] = useState<ActionTarget>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setLoadingPlans(true);
-    Promise.all([
-      PaymentService.getPlans(),
-      PaymentService.getCurrentSubscription().catch(() => null),
-      PaymentService.getPaymentHistory().catch(() => null),
-    ]).then(([plansRes, subRes, histRes]) => {
-      const planList = plansRes.data ?? plansRes.result;
-      if (planList) setPlans(planList.filter((p) => p.active && p.visible));
-      const sub = subRes?.result ?? subRes?.data;
-      if (sub) setSubscription(sub);
-      const hist = histRes?.result ?? histRes?.data;
-      if (hist?.data) {
-        const raw = hist.data;
-        setHistory(Array.isArray(raw) ? raw : []);
-      }
-    }).finally(() => setLoadingPlans(false));
+  const loadBilling = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [planRes, packageRes, subscriptionRes, balanceRes, paymentRes, creditRes] =
+      await Promise.allSettled([
+        PaymentService.getPlans(),
+        PaymentService.getCreditPackages(),
+        PaymentService.getCurrentSubscription(),
+        PaymentService.getBalance(),
+        PaymentService.getPaymentHistory(),
+        PaymentService.getCreditHistory(),
+      ]);
+
+    if (planRes.status === "fulfilled") {
+      setPlans((payload(planRes.value) ?? [])
+        .filter((plan) => plan.planType === "FREE" || plan.planType === "PRO"));
+    } else {
+      setError("Không tải được bảng giá. Vui lòng thử tải lại trang.");
+    }
+    if (packageRes.status === "fulfilled") {
+      setPackages(payload(packageRes.value) ?? []);
+    }
+    if (subscriptionRes.status === "fulfilled") setSubscription(payload(subscriptionRes.value));
+    if (balanceRes.status === "fulfilled") setBalance(payload(balanceRes.value));
+    if (paymentRes.status === "fulfilled") setPaymentHistory(historyRows(payload(paymentRes.value)));
+    if (creditRes.status === "fulfilled") setCreditHistory(historyRows(payload(creditRes.value)));
+    setLoading(false);
   }, []);
 
-  const currentPlan = plans.find((p) => p.id === subscription?.planId) ?? null;
-  const currentPlanType = currentPlan?.planCode ?? null;
-  const currentPlanName = currentPlan?.name ?? subscription?.planId ?? "";
+  useEffect(() => {
+    void loadBilling();
+  }, [loadBilling]);
 
-  const filteredPlans = plans.filter((p) =>
-    p.interval === (billingCycle === "monthly" ? "month" : "year") || p.amount === 0
+  const currentPlan = subscription?.planType ?? "FREE";
+  const orderedPlans = useMemo(
+    () => [...plans].sort((left, right) => (left.planType === "FREE" ? -1 : right.planType === "FREE" ? 1 : 0)),
+    [plans],
   );
 
-  const handleSelectPlan = (plan: PlanResponse) => {
-    if (plan.planCode === currentPlanType) return;
-    setSelectedPlan(plan);
-    setModalOpen(true);
-  };
-
-  const handleCancelSubscription = async () => {
-    setCancelLoading(true);
+  const checkout = async (type: "PRO_PERIOD" | "CREDIT_TOP_UP", productCode: string) => {
+    setActionTarget(productCode);
+    setError(null);
     try {
-      await PaymentService.cancelSubscription();
-      const res = await PaymentService.getCurrentSubscription();
-      const updated = res.result ?? res.data;
-      if (updated) setSubscription(updated);
-      setCancelModalOpen(false);
-    } catch {
-      // silently fail — user can retry
-    } finally {
-      setCancelLoading(false);
+      const response = await PaymentService.createPaymentOrder(type, productCode);
+      const order = payload<PaymentOrder>(response);
+      if (!order?.checkoutUrl) throw new Error("PayOS chưa trả đường dẫn thanh toán.");
+      window.location.assign(order.checkoutUrl);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Chưa thể tạo liên kết thanh toán. Hãy thử lại.");
+      setActionTarget(null);
     }
   };
 
-  const getButtonLabel = (plan: PlanResponse) => {
-    if (plan.planCode === currentPlanType) return "Current Plan";
-    if (plan.amount === 0) return "Get Started";
-    if (currentPlanType) {
-      const order = ["FREE", "PRO", "PRO_YEARLY", "ENTERPRISE", "ENTERPRISE_YEARLY"];
-      const currentIdx = order.indexOf(currentPlanType);
-      const newIdx = order.indexOf(plan.planCode);
-      return newIdx > currentIdx ? "Upgrade Now" : "Switch Plan";
-    }
-    return "Get Started";
-  };
+  const totalCredits = balance?.balance ?? 0;
+  const periodEnd = subscription?.currentPeriodEnd;
 
   return (
-    <div className="min-h-screen bg-ink-50 text-ink-900">
-      {/* Hero */}
-      <div className="relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-primary-100 blur-3xl rounded-full opacity-40 pointer-events-none" />
-        <div className="relative max-w-6xl mx-auto px-6 pt-20 pb-10 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-50 border border-primary-200 mb-6">
-            <FaGem className="w-4 h-4 text-primary-600" />
-            <span className="text-sm font-medium text-primary-700">Pricing & Plans</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">
-            Choose Your <span className="text-primary-600">Plan</span>
-          </h1>
-          <p className="text-xl text-ink-500 max-w-2xl mx-auto mb-10">
-            Unlock your full learning potential with flexible pricing
-          </p>
+    <main className="min-h-screen bg-ink-50 pb-20 text-ink-900">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-primary-950 text-white">
+        <div className="absolute -right-24 -top-44 -z-10 h-[34rem] w-[34rem] rounded-full bg-primary-500/20 blur-3xl" />
+        <div className="absolute -bottom-48 left-10 -z-10 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+        <div className="mx-auto max-w-6xl px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20">
+          <div className="grid gap-10 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
+            <div>
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-primary-100 backdrop-blur">
+                <Sparkles className="h-4 w-4" /> Gói dịch vụ MeMap
+              </div>
+              <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
+                Học tập theo cách <span className="text-cyan-300">của bạn.</span>
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-7 text-ink-200 sm:text-lg">
+                Chọn gói phù hợp, theo dõi Credit và thanh toán bảo mật bằng PayOS.
+                Gói PRO được kích hoạt sau khi hệ thống xác nhận thanh toán.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3 text-sm text-ink-100">
+                <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"><BadgeCheck className="h-4 w-4 text-emerald-300" /> Xác nhận tự động</span>
+                <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"><WalletCards className="h-4 w-4 text-cyan-300" /> Giá hiển thị bằng VND</span>
+              </div>
+            </div>
 
-          {/* Billing toggle */}
-          <div className="inline-flex items-center gap-4 p-1.5 bg-ink-100 rounded-full border border-ink-200">
-            <button
-              onClick={() => setBillingCycle("monthly")}
-              className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 ${
-                billingCycle === "monthly" ? "bg-ink-900 text-white" : "text-ink-500 hover:text-ink-900"
-              }`}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setBillingCycle("yearly")}
-              className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 ${
-                billingCycle === "yearly" ? "bg-ink-900 text-white" : "text-ink-500 hover:text-ink-900"
-              }`}
-            >
-              Yearly
-              <span className="px-2 py-0.5 bg-green-100 text-green-600 text-xs rounded-full">Save 17%</span>
-            </button>
+            <div className="rounded-3xl border border-white/15 bg-white/[0.08] p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-7">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-ink-200">Số dư Credit khả dụng</p>
+                  <p className="mt-2 text-4xl font-bold tracking-tight">{totalCredits.toLocaleString("vi-VN")}</p>
+                </div>
+                <div className="rounded-2xl bg-cyan-300/15 p-3 text-cyan-200"><Coins className="h-6 w-6" /></div>
+              </div>
+              <div className="mt-6 grid grid-cols-3 gap-2">
+                {(["FREE", "PRO", "PURCHASE"] as const).map((source) => {
+                  const grant = balance?.breakdown.find((item) => item.source === source);
+                  return (
+                    <div key={source} className="rounded-2xl border border-white/10 bg-black/10 px-3 py-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-300">{source}</p>
+                      <p className="mt-1 text-lg font-semibold">{(grant?.balance ?? 0).toLocaleString("vi-VN")}</p>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-xs leading-5 text-ink-300">
+                Credit theo gói sẽ hết hạn theo kỳ; Credit mua thêm được giữ lại và dùng sau cùng.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Active subscription banner */}
-      {subscription && (
-        <SubscriptionBanner
-          subscription={subscription}
-          planName={currentPlanName}
-          onCancel={() => setCancelModalOpen(true)}
-        />
-      )}
-
-      {/* Pricing Cards */}
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        {loadingPlans ? (
-          <div className="grid md:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-[480px] rounded-3xl bg-white border border-ink-100 animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-3 gap-6">
-            {filteredPlans.map((plan, index) => {
-              const base = getBasePlanCode(plan.planCode);
-              const colors = PLAN_COLORS[base];
-              const isCurrent = plan.planCode === currentPlanType;
-              return (
-                <div
-                  key={plan.id}
-                  className={`relative rounded-3xl p-6 transition-all duration-300 hover:scale-[1.02] ${
-                    colors.popular
-                      ? "bg-white border-2 border-primary-500 shadow-xl"
-                      : "bg-white border border-ink-200 shadow-sm"
-                  }`}
-                  style={{ animationDelay: `${index * 100}ms` }}
-                >
-                  {colors.popular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-ink-900 rounded-full text-white text-sm font-semibold flex items-center gap-2 whitespace-nowrap">
-                      <HiOutlineSparkles className="w-4 h-4" />
-                      Most Popular
-                    </div>
-                  )}
-                  {isCurrent && (
-                    <div className="absolute top-4 right-4 px-3 py-1 bg-green-100 text-green-600 text-xs rounded-full font-medium flex items-center gap-1">
-                      <BsCheckCircleFill className="w-3 h-3" />
-                      Current
-                    </div>
-                  )}
-
-                  <h3 className="text-2xl font-bold mb-1">{plan.name}</h3>
-                  <p className="text-ink-500 text-sm mb-4">{plan.description}</p>
-
-                  <div className="mb-6">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold">
-                        {plan.amount === 0 ? "Free" : `$${(plan.amount / 100).toFixed(2)}`}
-                      </span>
-                      {plan.amount > 0 && (
-                        <span className="text-ink-500">/{plan.interval}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mb-6 p-4 rounded-xl bg-ink-50 border border-ink-100 space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-ink-500">Roadmaps</span>
-                      {plan.maxRoadmaps === -1 ? (
-                        <span className="flex items-center gap-1 font-semibold text-ink-700">
-                          <IoInfinite className="w-4 h-4 text-primary-600" /> Unlimited
-                        </span>
-                      ) : (
-                        <span className="font-semibold text-ink-700">{plan.maxRoadmaps}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-ink-500">Storage / roadmap</span>
-                      <span className="font-semibold text-ink-700">
-                        {formatStorage(plan.maxStoragePerRoadmap)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleSelectPlan(plan)}
-                    disabled={isCurrent}
-                    className={`w-full py-3 rounded-xl font-semibold transition-all duration-300 ${
-                      colors.popular && !isCurrent
-                        ? "bg-ink-900 text-white hover:bg-ink-800 shadow-md hover:shadow-lg hover:-translate-y-0.5"
-                        : isCurrent
-                        ? "bg-ink-100 text-ink-400 cursor-default"
-                        : "bg-ink-100 text-ink-700 hover:bg-ink-200"
-                    }`}
-                  >
-                    {getButtonLabel(plan)}
-                  </button>
-                </div>
-              );
-            })}
+      <div className="mx-auto max-w-6xl space-y-14 px-5 pt-10 sm:px-8 sm:pt-14">
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">
+            <span>{error}</span>
+            <button onClick={() => void loadBilling()} className="rounded-lg px-3 py-2 font-semibold hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">Tải lại</button>
           </div>
         )}
-      </div>
 
-      {/* Why Upgrade */}
-      <div className="max-w-6xl mx-auto px-6 py-16">
-        <div className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-100 text-primary-600 text-sm mb-4">
-            <HiOutlineLightBulb className="w-4 h-4" />
-            Why Upgrade?
-          </span>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Unlock Powerful Features</h2>
-          <p className="text-ink-500 max-w-xl mx-auto">
-            Get access to advanced tools that supercharge your learning journey
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { icon: <FaBolt className="w-6 h-6 text-purple-600" />, bg: "bg-purple-100", title: "AI-Powered Content", desc: "Generate comprehensive learning content with our advanced AI assistant" },
-            { icon: <IoInfinite className="w-6 h-6 text-primary-600" />, bg: "bg-primary-100", title: "Unlimited Roadmaps", desc: "Create as many roadmaps as you need without any restrictions" },
-            { icon: <MdOutlineShield className="w-6 h-6 text-green-600" />, bg: "bg-green-100", title: "Priority Support", desc: "Get faster responses and dedicated support from our team" },
-          ].map((item) => (
-            <div key={item.title} className="p-6 rounded-2xl bg-white border border-ink-200 hover:border-primary-300 transition-all duration-300 shadow-sm hover:shadow-md">
-              <div className={`w-12 h-12 rounded-xl ${item.bg} flex items-center justify-center mb-4`}>
-                {item.icon}
+        <section aria-labelledby="current-plan-heading" className="rounded-3xl border border-ink-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`rounded-2xl p-3 ${currentPlan === "PRO" ? "bg-primary-50 text-primary-700" : "bg-ink-100 text-ink-600"}`}>
+                {currentPlan === "PRO" ? <Sparkles className="h-6 w-6" /> : <BadgeCheck className="h-6 w-6" />}
               </div>
-              <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
-              <p className="text-ink-500 text-sm">{item.desc}</p>
+              <div>
+                <h2 id="current-plan-heading" className="text-lg font-bold">Gói hiện tại: {planLabel(currentPlan)}</h2>
+                <p className="mt-1 text-sm text-ink-500">
+                  {currentPlan === "PRO" && periodEnd
+                    ? `Kỳ hiện tại kết thúc ${formatDate(periodEnd)}. Gói không tự động gia hạn.`
+                    : "Bạn đang dùng gói miễn phí; dữ liệu hiện có vẫn được giữ nguyên."}
+                </p>
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Billing History */}
-      <div className="max-w-6xl mx-auto px-6 py-16">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-bold mb-2 flex items-center gap-3">
-              <MdOutlineHistory className="w-6 h-6 text-primary-600" />
-              Billing History
-            </h2>
-            <p className="text-ink-500">Your past transactions</p>
+            <a href="#plans" className="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+              Xem các gói <ArrowDownLeft className="h-4 w-4 rotate-180" />
+            </a>
           </div>
-          <button className="px-4 py-2 bg-ink-100 hover:bg-ink-200 border border-ink-200 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 text-ink-700">
-            <FaCreditCard className="w-4 h-4" />
-            Manage Payment Method
-          </button>
-        </div>
+        </section>
 
-        <div className="bg-white rounded-2xl border border-ink-200 overflow-hidden shadow-sm">
-          {history.length === 0 ? (
-            <div className="py-16 text-center">
-              <MdOutlineHistory className="w-12 h-12 text-ink-200 mx-auto mb-3" />
-              <p className="text-ink-400 font-medium">No billing history yet</p>
-              <p className="text-ink-400 text-sm">Your transactions will appear here after your first payment.</p>
+        <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[.15em] text-primary-700">Bắt đầu từ nhu cầu của bạn</p>
+              <h2 id="plans-heading" className="mt-2 text-3xl font-bold tracking-tight">Gói học tập</h2>
+              <p className="mt-2 text-ink-500">Gia hạn thủ công khi kỳ PRO kết thúc. Không có khoản thu định kỳ.</p>
             </div>
+          </div>
+
+          {loading ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              {[1, 2].map((item) => <div key={item} className="h-80 animate-pulse rounded-3xl border border-ink-200 bg-white" />)}
+            </div>
+          ) : orderedPlans.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-ink-300 bg-white p-10 text-center text-ink-500">Bảng giá tạm thời chưa khả dụng.</div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-ink-200">
-                  <th className="text-left px-6 py-4 text-ink-500 font-medium text-sm">Date</th>
-                  <th className="text-left px-6 py-4 text-ink-500 font-medium text-sm">Description</th>
-                  <th className="text-left px-6 py-4 text-ink-500 font-medium text-sm">Amount</th>
-                  <th className="text-left px-6 py-4 text-ink-500 font-medium text-sm">Status</th>
-                  <th className="text-right px-6 py-4 text-ink-500 font-medium text-sm">Invoice</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((item) => (
-                  <tr key={item.id} className="border-b border-ink-100 hover:bg-ink-50 transition-colors">
-                    <td className="px-6 py-4 text-sm">{formatDate(item.createdAt)}</td>
-                    <td className="px-6 py-4 text-sm text-ink-600">{item.description || "Subscription"}</td>
-                    <td className="px-6 py-4 text-sm font-medium">{formatAmount(item.amount, item.currency)}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-                        item.status === "succeeded"
-                          ? "bg-green-100 text-green-700"
-                          : item.status === "failed"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-yellow-100 text-yellow-700"
-                      }`}>
-                        <BsCheckCircleFill className="w-3 h-3" />
-                        {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button className="text-primary-600 hover:underline text-sm font-medium">Download</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="grid gap-5 md:grid-cols-2">
+              {orderedPlans.map((plan) => {
+                const isPro = plan.planType === "PRO";
+                const isCurrent = currentPlan === plan.planType;
+                const busy = actionTarget === plan.code;
+                return (
+                  <article key={plan.code} className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-within:ring-2 focus-within:ring-primary-400 sm:p-8 ${isPro ? "border-primary-300 ring-1 ring-primary-100" : "border-ink-200"}`}>
+                    {isPro && <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-400 via-cyan-400 to-primary-600" />}
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-2xl font-bold">{plan.displayName}</h3>
+                          {isPro && <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-primary-700">Nhiều quyền lợi hơn</span>}
+                        </div>
+                        <p className="mt-2 text-sm text-ink-500">{isPro ? "Dành cho hành trình học tập nghiêm túc và liên tục." : "Bắt đầu miễn phí với các công cụ học tập cốt lõi."}</p>
+                      </div>
+                      <div className={`rounded-2xl p-3 ${isPro ? "bg-primary-50 text-primary-700" : "bg-ink-100 text-ink-600"}`}>{isPro ? <Sparkles className="h-5 w-5" /> : <BadgeCheck className="h-5 w-5" />}</div>
+                    </div>
+                    <div className="mt-7 flex items-end gap-2">
+                      <span className="text-4xl font-bold tracking-tight">{plan.amountVnd === 0 ? "Miễn phí" : formatVnd(plan.amountVnd)}</span>
+                      {plan.amountVnd > 0 && <span className="pb-1.5 text-sm text-ink-500">/ {plan.periodCount} tháng</span>}
+                    </div>
+                    <div className="my-6 h-px bg-ink-100" />
+                    <ul className="mb-7 grid gap-3 text-sm text-ink-700">
+                      <li className="flex items-center gap-3"><Check className="h-4 w-4 text-emerald-600" /> {plan.creditsPerPeriod.toLocaleString("vi-VN")} Credit theo kỳ</li>
+                      <li className="flex items-center gap-3"><Database className="h-4 w-4 text-primary-600" /> {plan.storageGb} GB lưu trữ cho mỗi roadmap</li>
+                      <li className="flex items-center gap-3"><FileText className="h-4 w-4 text-primary-600" /> Tối đa {plan.maxRoadmaps} roadmap</li>
+                      {isPro && <li className="flex items-center gap-3"><Clock3 className="h-4 w-4 text-primary-600" /> Credit PRO hết hạn khi kỳ kết thúc</li>}
+                    </ul>
+                    <button
+                      onClick={() => isPro && void checkout("PRO_PERIOD", plan.code)}
+                      disabled={!isPro || isCurrent || actionTarget !== null}
+                      className={`mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${isPro ? "bg-ink-900 text-white shadow-sm hover:bg-primary-700 hover:shadow-lg focus-visible:ring-primary-500" : "border border-ink-200 bg-ink-50 text-ink-600"}`}
+                    >
+                      {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : isCurrent ? <Check className="h-4 w-4" /> : isPro ? <CreditCard className="h-4 w-4" /> : null}
+                      {busy ? "Đang tạo liên kết…" : isCurrent ? "Gói hiện tại" : isPro ? "Chọn gói PRO" : "Đang sử dụng"}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
           )}
-        </div>
-      </div>
+        </section>
 
-      {/* Help Section */}
-      <div className="max-w-6xl mx-auto px-6 py-16">
-        <div className="bg-white rounded-3xl p-8 md:p-12 border border-ink-200 shadow-sm text-center">
-          <h2 className="text-2xl md:text-3xl font-bold mb-4">Need Help Choosing?</h2>
-          <p className="text-ink-500 mb-6 max-w-xl mx-auto">
-            Our team is here to help you find the perfect plan for your needs.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <button className="px-6 py-3 bg-ink-900 text-white rounded-xl font-semibold hover:bg-ink-800 transition-all duration-300">
-              Contact Sales
-            </button>
-            <button className="px-6 py-3 bg-ink-100 hover:bg-ink-200 border border-ink-200 rounded-xl font-medium transition-all duration-300 text-ink-700">
-              View FAQ
-            </button>
+        <section aria-labelledby="topup-heading">
+          <div className="mb-6 max-w-2xl">
+            <p className="text-sm font-semibold uppercase tracking-[.15em] text-primary-700">Credit mua thêm</p>
+            <h2 id="topup-heading" className="mt-2 text-3xl font-bold tracking-tight">Nạp thêm khi bạn cần</h2>
+            <p className="mt-2 text-ink-500">Credit mua thêm không hết hạn, được giữ khi đổi gói và chỉ được dùng sau Credit theo quyền lợi hiện tại.</p>
           </div>
-        </div>
+          {loading ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-48 animate-pulse rounded-3xl bg-white" />)}</div>
+          ) : packages.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-ink-300 bg-white p-8 text-center text-sm text-ink-500">Gói Credit mua thêm hiện chưa được mở bán.</div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {packages.map((item) => {
+                const busy = actionTarget === item.code;
+                return (
+                  <article key={item.code} className="group rounded-3xl border border-ink-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary-300 hover:shadow-lg sm:p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="rounded-2xl bg-primary-50 p-3 text-primary-700 transition group-hover:bg-primary-100"><Coins className="h-5 w-5" /></div>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Không hết hạn</span>
+                    </div>
+                    <h3 className="mt-5 text-lg font-bold">{item.displayName}</h3>
+                    <p className="mt-1 text-3xl font-bold tracking-tight">{item.creditAmount.toLocaleString("vi-VN")} <span className="text-sm font-semibold text-ink-500">Credit</span></p>
+                    <div className="mt-5 flex items-center justify-between gap-3">
+                      <span className="font-semibold text-ink-700">{formatVnd(item.amountVnd)}</span>
+                      <button onClick={() => void checkout("CREDIT_TOP_UP", item.code)} disabled={actionTarget !== null} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60">
+                        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
+                        {busy ? "Đang tạo…" : "Nạp Credit"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="grid gap-8 lg:grid-cols-2">
+          <HistoryCard title="Thanh toán gần đây" description="Trạng thái chỉ được cập nhật sau khi backend xác minh với PayOS.">
+            {paymentHistory.length ? (
+              <div className="divide-y divide-ink-100">
+                {paymentHistory.map((item) => (
+                  <div key={item.orderCode} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.productName}</p><p className="mt-1 text-xs text-ink-500">#{item.orderCode} · {formatDate(item.paidAt)}</p></div>
+                    <div className="flex items-center gap-3"><span className="text-sm font-semibold">{formatVnd(item.amountVnd)}</span><StatusPill status={item.status} /></div>
+                  </div>
+                ))}
+              </div>
+            ) : <EmptyHistory text="Thanh toán của bạn sẽ xuất hiện tại đây." />}
+          </HistoryCard>
+
+          <HistoryCard title="Lịch sử Credit" description="Theo dõi nguồn cấp, thời hạn và phần Credit đã sử dụng.">
+            {creditHistory.length ? (
+              <div className="divide-y divide-ink-100">
+                {creditHistory.slice(0, 8).map((item) => {
+                  const incoming = item.type !== "USAGE";
+                  return (
+                    <div key={item.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={`rounded-xl p-2 ${incoming ? "bg-emerald-50 text-emerald-700" : "bg-ink-100 text-ink-600"}`}>{incoming ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</span>
+                        <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.description || (incoming ? "Credit được cấp" : "Sử dụng Credit")}</p><p className="mt-1 text-xs text-ink-500">{item.source ?? item.allocations.map((part) => part.source).join(" + ")} · {formatDate(item.createdAt)}</p></div>
+                      </div>
+                      <span className={`shrink-0 text-sm font-bold ${incoming ? "text-emerald-700" : "text-ink-700"}`}>{incoming ? "+" : "−"}{item.amount.toLocaleString("vi-VN")}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <EmptyHistory text="Lịch sử cấp và sử dụng Credit sẽ xuất hiện tại đây." />}
+          </HistoryCard>
+        </section>
+
+        <p className="text-center text-xs leading-5 text-ink-400">Liên kết thanh toán được tạo từ đơn hàng nội bộ và PayOS. Việc quay về trang này không tự xác nhận giao dịch.</p>
       </div>
-
-      {/* Modals */}
-      <SubscribeModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        selectedPlan={selectedPlan}
-        currentPlanType={currentPlanType}
-      />
-
-      <CancelConfirmModal
-        isOpen={cancelModalOpen}
-        onConfirm={handleCancelSubscription}
-        onClose={() => setCancelModalOpen(false)}
-        loading={cancelLoading}
-      />
-    </div>
+    </main>
   );
+}
+
+function HistoryCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-5 flex items-start gap-3"><span className="rounded-xl bg-ink-100 p-2.5 text-ink-700"><FileText className="h-4 w-4" /></span><div><h2 className="font-bold">{title}</h2><p className="mt-1 text-xs leading-5 text-ink-500">{description}</p></div></div>
+      {children}
+    </section>
+  );
+}
+
+function EmptyHistory({ text }: { text: string }) {
+  return <div className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/70 px-4 py-8 text-center text-sm text-ink-500">{text}</div>;
 }

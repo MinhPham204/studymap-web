@@ -182,8 +182,8 @@ export const AssignmentService = {
     const url = `${CONTEXT_PATH}/api/assignment/${assignmentId}`;
     return axiosInstance.get(url);
   },
-  duplicateAssignment: (assignmentId: string, title: string): Promise<ApiResponse<AssignmentApiItem>> =>
-    axiosInstance.post(`${CONTEXT_PATH}/api/assignment/${assignmentId}/duplicate`, { title }),
+  duplicateAssignment: (assignmentId: string, title: string, requestId: string): Promise<ApiResponse<AssignmentApiItem>> =>
+    axiosInstance.post(`${CONTEXT_PATH}/api/assignment/${assignmentId}/duplicate`, { title, requestId }),
   getTeacherWorkspace: (
     params: { roadmapId?: string; allocationId?: string; page?: number; size?: number } = {},
   ): Promise<ApiResponse<PageResponse<AssignmentApiItem[]>>> => {

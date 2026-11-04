@@ -1,5 +1,4 @@
 import { IoFolder, IoTime } from "react-icons/io5";
-import { FiCopy } from "react-icons/fi";
 import type { RoadmapResponse } from "../../../../types/dto/roadmap.dto";
 import type { UserEmailResponse } from "../../../../types/dto/user.dto";
 import { useNavigate } from "react-router-dom";
@@ -11,13 +10,11 @@ function RoadmapItem({
   owner,
   variant = "owned",
   onClick,
-  onDuplicate,
 }: {
   roadmap: RoadmapResponse;
   owner?: UserEmailResponse | null;
   variant?: "owned" | "shared";
   onClick?: (roadmap: RoadmapResponse) => void;
-  onDuplicate?: (roadmap: RoadmapResponse) => void;
 }) {
   const navigate = useNavigate();
   const handleClickRoadmap = (item: RoadmapResponse) => () => {
@@ -102,20 +99,6 @@ function RoadmapItem({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            {variant === "owned" && onDuplicate && (
-              <button
-                type="button"
-                aria-label={`Duplicate ${roadmap.name}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onDuplicate(roadmap);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-primary-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-              >
-                <FiCopy className="h-3.5 w-3.5" />
-                Duplicate
-              </button>
-            )}
             <div className="flex items-center gap-1.5 text-ink-500 text-xs">
               <IoTime className="w-3.5 h-3.5" />
               <span>Updated recently</span>

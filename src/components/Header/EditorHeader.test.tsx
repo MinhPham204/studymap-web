@@ -53,17 +53,22 @@ describe("EditorHeader Draft and Publish status", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows pending Draft persistence and asks for confirmation before publishing", async () => {
+  it("shows an in-app Publish confirmation when there are no redo candidates", async () => {
     const publish = vi.spyOn(RoadmapService, "publishRoadmap").mockResolvedValue({
       result: { roadmapId: "roadmap-1", publishEventId: "publish-event-4" },
     } as never);
     render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()} /></MemoryRouter>);
 
     expect(screen.getByRole("status").textContent).toContain("Saving Draft");
+    expect(screen.queryByRole("button", { name: "Live View" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Preview Published Roadmap" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm Publish" }));
+    expect(await screen.findByRole("dialog", { name: "Publish roadmap?" })).toBeTruthy();
+    expect(screen.getByText("Publish the saved Draft as the current roadmap. Students will see the update after it is published.")).toBeTruthy();
+    expect(publish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Publish" }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith("roadmap-1", "publish-request-1", {}, {}));
-    expect(window.confirm).toHaveBeenCalled();
+    expect(window.confirm).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("The current Published roadmap has been updated.");
   });
 

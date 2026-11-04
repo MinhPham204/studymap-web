@@ -5,7 +5,11 @@ import { toast } from "react-toastify";
 
 export type ResourceResult = {
   file: File | null;
+  url?: string;
   title: string;
+  kind: string;
+  purpose: string;
+  required: boolean;
 };
 
 type AddResourceModalProps = {
@@ -20,6 +24,7 @@ type AddResourceModalProps = {
   uploadProgress?: number;
   heading?: string;
   subheading?: string;
+  allowExternalUrl?: boolean;
 };
 
 export default function AddResourceModal({
@@ -34,9 +39,15 @@ export default function AddResourceModal({
   uploadProgress = 0,
   heading = "Add Resource",
   subheading = "Upload a file to this node",
+  allowExternalUrl = false,
 }: AddResourceModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState<string>(initialTitle);
+  const [kind, setKind] = useState("PDF");
+  const [purpose, setPurpose] = useState("LESSON");
+  const [required, setRequired] = useState(true);
+  const [externalUrl, setExternalUrl] = useState("");
+  const [sourceMode, setSourceMode] = useState<"file" | "url">("file");
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
@@ -46,6 +57,11 @@ export default function AddResourceModal({
     if (open) {
       setFile(null);
       setTitle(initialTitle);
+      setKind("PDF");
+      setPurpose("LESSON");
+      setRequired(true);
+      setExternalUrl("");
+      setSourceMode("file");
       // focus title after small delay
       setTimeout(() => titleInputRef.current?.focus(), 50);
       // lock scroll
@@ -59,18 +75,27 @@ export default function AddResourceModal({
   }, [open, initialTitle]);
 
   const handleSubmit = useCallback(() => {
-    if (!file) {
+    if (sourceMode === "file" && !file) {
       toast.error("Please choose a file.");
       return;
+    }
+    if (sourceMode === "url") {
+      try {
+        const parsed = new URL(externalUrl);
+        if (!(["http:", "https:"].includes(parsed.protocol))) throw new Error();
+      } catch {
+        toast.error("Enter a valid http or https link.");
+        return;
+      }
     }
     if (!title.trim()) {
       toast.error("Please enter a name for the file.");
       titleInputRef.current?.focus();
       return;
     }
-    onSubmit({ file, title: title.trim() });
+    onSubmit({ file: sourceMode === "file" ? file : null, url: sourceMode === "url" ? externalUrl.trim() : undefined, title: title.trim(), kind, purpose, required });
     // Don't call onClose() here - let parent handle closing after upload completes
-  }, [file, onSubmit, title]);
+  }, [externalUrl, file, kind, onSubmit, purpose, required, sourceMode, title]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -155,8 +180,11 @@ export default function AddResourceModal({
         </div>
 
         <div className="p-6 space-y-5">
-          {/* Drag & Drop Zone */}
-          <div
+          {allowExternalUrl && <div className="flex gap-2" role="group" aria-label="Resource source">
+            <button type="button" aria-pressed={sourceMode === "file"} onClick={() => { setSourceMode("file"); setKind("PDF"); }} className="rounded-lg border border-ink-200 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Upload file</button>
+            <button type="button" aria-pressed={sourceMode === "url"} onClick={() => { setSourceMode("url"); setKind("REFERENCE"); }} className="rounded-lg border border-ink-200 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">External URL</button>
+          </div>}
+          {sourceMode === "file" ? <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -217,7 +245,7 @@ export default function AddResourceModal({
               onChange={onFileChange}
               accept={accept}
             />
-          </div>
+          </div> : <label className="block text-sm font-medium text-ink-700">External URL<input type="url" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://example.com/resource" className="mt-2 w-full rounded-xl border border-ink-200 p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /></label>}
 
           {/* Title Input */}
           <div>
@@ -236,6 +264,23 @@ export default function AddResourceModal({
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium text-ink-700">Resource type
+              <select aria-label="Resource type" value={kind} onChange={(event) => setKind(event.target.value)} className="mt-1 w-full rounded-lg border border-ink-200 bg-white p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                <option value="PDF">PDF</option><option value="DOCX">DOCX</option><option value="IMAGE">Image</option><option value="VIDEO">Video</option><option value="REFERENCE">Reference</option>
+              </select>
+            </label>
+            <label className="text-sm font-medium text-ink-700">Purpose
+              <select aria-label="Resource purpose" value={purpose} onChange={(event) => setPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-ink-200 bg-white p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                <option value="LESSON">Lesson</option><option value="PRACTICE">Practice</option><option value="REFERENCE">Reference</option>
+              </select>
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-ink-700">
+            <input type="checkbox" checked={required} onChange={(event) => setRequired(event.target.checked)} className="rounded border-ink-300 text-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500" />
+            Required learning material
+          </label>
 
           {/* Upload Progress */}
           {isUploading && (
@@ -269,10 +314,10 @@ export default function AddResourceModal({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={isUploading || !file}
+            disabled={isUploading || (sourceMode === "file" ? !file : !externalUrl.trim())}
             className="px-5 py-2.5 rounded-xl text-sm font-medium border border-ink-900 text-ink-900 hover:bg-ink-900 hover:text-white transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            {isUploading ? (
+                {isUploading ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 Uploading...

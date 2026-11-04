@@ -281,21 +281,20 @@ const sections: Section[] = [
     ],
   },
   {
-    id: "live-view",
+    id: "preview-published",
     icon: <HiOutlineEye className="h-5 w-5" />,
     color: "bg-primary-100 text-primary-600",
-    title: "Live View",
-    subtitle: "Preview the published read-only roadmap",
-    videoSrc: "", // → /videos/guide/07-live-view.mp4
+    title: "Preview Published Roadmap",
+    subtitle: "Check the roadmap learners currently see",
+    videoSrc: "", // → /videos/guide/07-preview-published.mp4
     steps: [
-      "Click <strong>Live View</strong> in the editor header.",
-      "A modal appears — wait 3 seconds while recent edits sync to the server.",
-      "The progress bar fills to 100 % when ready.",
-      "Click <strong>Open Live View</strong> to navigate to the public read-only view.",
+      "Click <strong>Preview Published Roadmap</strong> in the editor header.",
+      "Review the currently published roadmap in read-only mode.",
+      "Return to the editor when you are done reviewing.",
     ],
     tips: [
-      "Live View is the page your students or collaborators will see.",
-      "You can return to editing at any time from the dashboard.",
+      "Changes in Draft are not shown until you publish them.",
+      "Preview Published Roadmap does not change the roadmap or learner progress.",
     ],
   },
 ];

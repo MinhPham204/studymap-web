@@ -8,6 +8,7 @@ import {
 } from "@xyflow/react";
 import { useState } from "react";
 import type { Resource } from "../../../../types/Node";
+import { getResourceHref, isResourcePreviewable } from "./resource-link";
 
 export const ResourceNode = (props: NodeProps<Node>) => {
   const { id, data, selected } = props;
@@ -94,17 +95,17 @@ export const ResourceNode = (props: NodeProps<Node>) => {
           className="border-t  my-2"
         ></div>
         <div className="space-y-1">
-          {((data?.resources as Resource[]) || []).map((r, i) => (
+          {[...(((data?.resources as Resource[]) || []))].sort((left, right) => (left.order ?? 0) - (right.order ?? 0)).map((r, i) => (
             <div key={i}>
-              <a
-                href={r.url}
+              {getResourceHref(r) ? <a
+                href={getResourceHref(r) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline cursor-pointer text-primary-600 hover:text-primary-800"
+                className="underline cursor-pointer text-primary-600 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 onClick={(e) => e.stopPropagation()}
-              >
-                {r.title}
-              </a>
+                aria-label={`${r.fileId && !isResourcePreviewable(r) ? "Download" : "Open"} ${r.title}`}
+              >{r.fileId && !isResourcePreviewable(r) ? `${r.title} (download)` : r.title}</a>
+                : <span className="text-ink-500" aria-label={`${r.title} unavailable`}>{r.title} (unavailable)</span>}
             </div>
           ))}
         </div>

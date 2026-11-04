@@ -12,7 +12,11 @@ import Notification from "../Notification/Notification";
 import LeftMenu from "./LeftMenu";
 import Navbar from "./Navbar";
 
-function MainHeader() {
+type MainHeaderProps = {
+  variant?: "default" | "compact";
+};
+
+function MainHeader({ variant = "default" }: MainHeaderProps) {
   const [openAccount, setOpenAccount] = useState(false);
   const [openLeftMenu, setOpenLeftMenu] = useState(false);
   const profile = useAppSelector((state) => state.auth.user.profile);
@@ -62,7 +66,11 @@ function MainHeader() {
     },
   ];
   return (
-    <div className="relative z-50 flex justify-between items-center lg:px-30 pt-10 p-4">
+    <div className={`relative z-50 flex items-center justify-between ${
+      variant === "compact"
+        ? "gap-3 px-4 py-2.5 sm:px-6 lg:px-6 xl:px-10"
+        : "lg:px-30 pt-10 p-4"
+    }`}>
       {isLogout && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[9999]">
           <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-lg">
@@ -79,27 +87,27 @@ function MainHeader() {
       )}
       {/* Logo */}
       <div
-        className="flex gap-3 items-center cursor-pointer"
+        className={`flex shrink-0 cursor-pointer items-center ${variant === "compact" ? "gap-2" : "gap-3"}`}
         onClick={() => {
           navigate("/");
         }}
       >
-        <img src="/images/logo-icon.png" className="w-[28px] h-auto" />
-        <span className="text-black font-bold text-xl">Memap</span>
+        <img src="/images/logo-icon.png" className={variant === "compact" ? "h-auto w-6" : "w-[28px] h-auto"} />
+        <span className={`font-bold text-black ${variant === "compact" ? "text-lg" : "text-xl"}`}>Memap</span>
       </div>
 
       {/* Navbar - chỉ hiện trên lg */}
-      <div className="hidden lg:block z-100">
-        <Navbar />
+      <div className="relative hidden lg:block z-100">
+        <Navbar compact={variant === "compact"} />
       </div>
 
       {/* Bell + Avatar trên lg */}
       {profile ? (
-        <div className="relative hidden lg:flex gap-2 items-center">
+        <div className={`relative hidden items-center lg:flex ${variant === "compact" ? "gap-1.5" : "gap-2"}`}>
           <Notification />
 
           <img
-            className="cursor-pointer rounded-full w-[38px] h-[38px]"
+            className={`cursor-pointer rounded-full ${variant === "compact" ? "h-8 w-8" : "w-[38px] h-[38px]"}`}
             src={profile?.avatar || "/images/avatar.jpg"}
             alt="avatar"
             onClick={() => setOpenAccount(!openAccount)}
@@ -111,7 +119,7 @@ function MainHeader() {
           )}
         </div>
       ) : (
-        <div className="relative hidden lg:flex gap-2 items-center">
+        <div className={`relative hidden items-center lg:flex ${variant === "compact" ? "gap-1.5" : "gap-2"}`}>
           <button
             className="cursor-pointer rounded-full border border-ink-300 bg-white px-4 py-2 text-sm font-medium text-ink-800 transition-colors duration-200 hover:border-primary-600 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/20"
             onClick={handleLogin}
@@ -125,7 +133,7 @@ function MainHeader() {
       <div className="lg:hidden flex items-center gap-4">
         {!openLeftMenu ? (
           <FaBars
-            className="cursor-pointer h-[18px] w-[18px] text-white"
+            className="cursor-pointer h-[18px] w-[18px] text-ink-900 transition-colors hover:text-primary-700"
             onClick={() => setOpenLeftMenu(!openLeftMenu)}
           />
         ) : (

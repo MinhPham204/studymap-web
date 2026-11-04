@@ -7,6 +7,12 @@ export type NodeData = {
 };
 
 export type Resource = {
+  resourceId?: string;
+  fileId?: string;
   title: string;
-  url: string;
+  url?: string;
+  kind?: string;
+  purpose?: string;
+  required?: boolean;
+  order?: number;
 };

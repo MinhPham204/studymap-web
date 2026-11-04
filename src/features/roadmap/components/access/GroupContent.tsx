@@ -30,6 +30,8 @@ type UserAccessPermission = {
 function GroupContent({ roadmapId, roleFilter }: { roadmapId: string; roleFilter?: string }) {
   const [query, setQuery] = useState("");
   const [filtered, setFiltered] = useState<UserEmailResponse[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+  const searchRequestIdRef = useRef(0);
   const [permission, setPermission] = useState<UserAccessPermission[]>([]);
   const [searchTable, setSearchTable] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -92,19 +94,48 @@ function GroupContent({ roadmapId, roleFilter }: { roadmapId: string; roleFilter
     getRoadmapPermission();
   }, [roadmapId, roleFilter]);
 
+  // Do not carry search results from one role tab into the other.
+  useEffect(() => {
+    searchRequestIdRef.current += 1;
+    setQuery("");
+    setFiltered([]);
+    setSearchingUsers(false);
+  }, [roleFilter]);
+
   // search for adding users
   const handleChangeInput = async (email: string) => {
+    setQuery(email);
+    const normalizedEmail = email.trim();
+    const requestId = ++searchRequestIdRef.current;
+
+    if (!normalizedEmail) {
+      setFiltered([]);
+      setSearchingUsers(false);
+      return;
+    }
+
+    setSearchingUsers(true);
     try {
-      setQuery(email);
-      if (!email) {
-        setFiltered([]);
-        return;
+      const response = await userService.getEmailsOfUser(
+        normalizedEmail,
+        undefined,
+        0,
+        10,
+        roleFilter,
+      );
+      if (requestId === searchRequestIdRef.current) {
+        setFiltered(response.result?.data || []);
       }
-      const response = await userService.getEmailsOfUser(email, undefined, 0, 10, roleFilter);
-      setFiltered(response.result?.data || []);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to search for users");
+      if (requestId === searchRequestIdRef.current) {
+        setFiltered([]);
+        toast.error("Failed to search for users. Please try again.");
+      }
+    } finally {
+      if (requestId === searchRequestIdRef.current) {
+        setSearchingUsers(false);
+      }
     }
   };
 
@@ -115,6 +146,8 @@ function GroupContent({ roadmapId, roleFilter }: { roadmapId: string; roleFilter
     setModalOpen(true);
     setQuery("");
     setFiltered([]);
+    searchRequestIdRef.current += 1;
+    setSearchingUsers(false);
   };
 
   const handleEditExisting = (u: UserAccessPermission) => {
@@ -168,7 +201,14 @@ function GroupContent({ roadmapId, roleFilter }: { roadmapId: string; roleFilter
       toast.success("Permission updated successfully!");
     } catch (err) {
       console.error("Failed to update permission:", err);
-      toast.error("Failed to update permission");
+      const responseMessage = (err as {
+        response?: { data?: { message?: unknown } };
+      })?.response?.data?.message;
+      toast.error(
+        typeof responseMessage === "string" && responseMessage.trim()
+          ? responseMessage
+          : "Failed to update permission. Please try again.",
+      );
     }
   };
 
@@ -333,31 +373,69 @@ function GroupContent({ roadmapId, roleFilter }: { roadmapId: string; roleFilter
             type="email"
             value={query}
             onChange={(e) => handleChangeInput(e.target.value)}
+            onKeyDown={(event) => {
+              const exactMatch = filtered.find(
+                (user) => user.email.toLowerCase() === query.trim().toLowerCase(),
+              );
+              const singleMatch = filtered.length === 1 ? filtered[0] : undefined;
+              const userToSelect = exactMatch ?? singleMatch;
+              if (event.key === "Enter" && userToSelect) {
+                event.preventDefault();
+                handleSelect(userToSelect);
+              }
+            }}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={Boolean(query.trim())}
             className="border border-ink-300 rounded-lg px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             placeholder="Search email to add..."
-            onBlur={() => setTimeout(() => setFiltered([]), 150)}
+            onBlur={(event) => {
+              const nextFocusedElement = event.relatedTarget;
+              if (
+                nextFocusedElement instanceof Node &&
+                event.currentTarget.parentElement?.contains(nextFocusedElement)
+              ) {
+                return;
+              }
+              setTimeout(() => {
+                searchRequestIdRef.current += 1;
+                setQuery("");
+                setFiltered([]);
+                setSearchingUsers(false);
+              }, 150);
+            }}
           />
           {/* Dropdown suggestions */}
-          {filtered.length > 0 && (
+          {query.trim() && (
             <div className="absolute top-full mt-1 left-0 right-0 bg-white border border-ink-300 rounded-lg shadow-lg max-h-[200px] overflow-auto z-30">
-              {filtered.map((user) => (
-                <div
-                  key={user.email}
-                  onClick={() => handleSelect(user)}
-                  className="p-2.5 hover:bg-primary-50 cursor-pointer flex items-center gap-2.5 transition-colors"
-                >
-                  <img
-                    className="rounded-full w-8 h-8 object-cover"
-                    src={user?.avatar || "/images/avatar.jpg"}
-                    alt=""
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/images/avatar.jpg"; }}
-                  />
-                  <div>
-                    <p className="font-medium text-sm text-ink-800">{user.name}</p>
-                    <p className="text-xs text-ink-500">{user.email}</p>
-                  </div>
-                </div>
-              ))}
+              {searchingUsers ? (
+                <p className="px-3 py-2.5 text-sm text-ink-500">Searching accounts...</p>
+              ) : filtered.length > 0 ? (
+                filtered.map((user) => (
+                  <button
+                    type="button"
+                    key={user.userId}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleSelect(user)}
+                    className="p-2.5 w-full text-left hover:bg-primary-50 focus:bg-primary-50 focus:outline-none cursor-pointer flex items-center gap-2.5 transition-colors"
+                  >
+                    <img
+                      className="rounded-full w-8 h-8 object-cover"
+                      src={user?.avatar || "/images/avatar.jpg"}
+                      alt=""
+                      onError={(e) => { (e.target as HTMLImageElement).src = "/images/avatar.jpg"; }}
+                    />
+                    <div>
+                      <p className="font-medium text-sm text-ink-800">{user.name}</p>
+                      <p className="text-xs text-ink-500">{user.email}</p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-2.5 text-sm text-ink-500">
+                  No {roleFilter === "TEACHER" ? "teacher" : "student"} account found. Only existing accounts with this role can be shared here.
+                </p>
+              )}
             </div>
           )}
         </div>
