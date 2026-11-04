@@ -1,6 +1,7 @@
 import MainHeader from "../components/Header/MainHeader";
 import { Outlet } from "react-router-dom";
 import Footer from "../components/Footer/Footer";
+import PaymentExpiryReminder from "../components/billing/PaymentExpiryReminder";
 
 function Layout() {
   return (
@@ -12,6 +13,7 @@ function Layout() {
         <MainHeader />
         <Outlet />
         <Footer />
+        <PaymentExpiryReminder />
       </div>
     </div>
   );

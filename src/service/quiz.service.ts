@@ -49,8 +49,8 @@ export const QuizService = {
     return axiosInstance.get(url);
   },
 
-  duplicateQuiz: (id: string, title: string): Promise<ApiResponse<Quiz>> =>
-    axiosInstance.post(`${CONTEXT_PATH}/api/v1/quizzes/${id}/duplicate`, { title }),
+  duplicateQuiz: (id: string, title: string, requestId: string): Promise<ApiResponse<Quiz>> =>
+    axiosInstance.post(`${CONTEXT_PATH}/api/v1/quizzes/${id}/duplicate`, { title, requestId }),
 
   createQuiz: (quiz: QuizFormData): Promise<ApiResponse<Quiz>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes`;

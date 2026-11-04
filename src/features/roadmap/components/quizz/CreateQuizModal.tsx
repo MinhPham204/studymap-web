@@ -15,8 +15,6 @@ interface CreateQuizFormState {
   description: string;
   durationMinutes: string;
   maxAttempts: string;
-  startDate: string;
-  endDate: string;
 }
 
 const INITIAL_FORM_STATE: CreateQuizFormState = {
@@ -24,8 +22,6 @@ const INITIAL_FORM_STATE: CreateQuizFormState = {
   description: "",
   durationMinutes: "20",
   maxAttempts: "1",
-  startDate: "",
-  endDate: "",
 };
 
 export function CreateQuizModal({
@@ -37,20 +33,17 @@ export function CreateQuizModal({
 }: CreateQuizModalProps) {
   const [form, setForm] = useState<CreateQuizFormState>(INITIAL_FORM_STATE);
   const [titleError, setTitleError] = useState("");
-  const [scheduleError, setScheduleError] = useState("");
 
   if (!isOpen) return null;
 
   const handleChange = (key: keyof CreateQuizFormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (key === "title" && value.trim()) setTitleError("");
-    if (key === "startDate" || key === "endDate") setScheduleError("");
   };
 
   const handleClose = () => {
     setForm(INITIAL_FORM_STATE);
     setTitleError("");
-    setScheduleError("");
     onClose();
   };
 
@@ -59,22 +52,15 @@ export function CreateQuizModal({
       setTitleError("Title is required.");
       return;
     }
-    if (form.startDate && form.endDate && form.startDate > form.endDate) {
-      setScheduleError("End must be after start.");
-      return;
-    }
     await onCreate({
       title: form.title.trim(),
       description: form.description.trim() || undefined,
       durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
       maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
-      startDate: form.startDate || undefined,
-      endDate: form.endDate || undefined,
       visible: false,
     });
     setForm(INITIAL_FORM_STATE);
     setTitleError("");
-    setScheduleError("");
   };
 
   return (
@@ -159,28 +145,6 @@ export function CreateQuizModal({
             </div>
           </div>
 
-          {/* Schedule */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">Start</label>
-              <input
-                type="datetime-local"
-                value={form.startDate}
-                onChange={(e) => handleChange("startDate", e.target.value)}
-                className="w-full rounded-xl border border-ink-300 px-3 py-2 text-sm text-ink-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">End</label>
-              <input
-                type="datetime-local"
-                value={form.endDate}
-                onChange={(e) => handleChange("endDate", e.target.value)}
-                className="w-full rounded-xl border border-ink-300 px-3 py-2 text-sm text-ink-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-              />
-            </div>
-          </div>
-          {scheduleError && <p className="text-xs text-red-600">{scheduleError}</p>}
         </div>
 
         {/* Footer */}

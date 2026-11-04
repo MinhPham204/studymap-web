@@ -1,10 +1,9 @@
 import type { Edge, Node, Viewport } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BsPencilSquare, BsThreeDotsVertical } from "react-icons/bs";
-import { FaCommentDots, FaPlus, FaRegEdit } from "react-icons/fa";
+import { FaCommentDots, FaRegEdit } from "react-icons/fa";
 import { FaBookOpen } from "react-icons/fa6";
-import { FaListCheck } from "react-icons/fa6";
-import { FiMousePointer, FiMove, FiSearch } from "react-icons/fi";
+import { FiCopy, FiMousePointer, FiMove, FiSearch } from "react-icons/fi";
 import { HiOutlineDocumentText } from "react-icons/hi";
 import { HiOutlineArrowDownTray, HiOutlineUserGroup } from "react-icons/hi2";
 import { IoMdArrowBack } from "react-icons/io";
@@ -14,16 +13,15 @@ import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
+import MainHeader from "../components/Header/MainHeader";
 import ActionDropdown from "../components/ActionDropdown/ActionDropdown";
 import RoadmapCommentPanel from "../components/Comments/RoadmapCommentPanel";
 import LoadingScreen from "../components/LoadingPage/LoadingScreen";
 import StarButton from "../components/StarButton/StarButton";
 import { CustomeNodeTypes } from "../constants/roadmap-config";
-import type { Quiz, QuizFormData } from "../types/dto/quiz";
 import Access from "../features/roadmap/components/access/Access";
-import QuizListModal from "../features/roadmap/components/quizz/QuizListModal";
-import TeacherQuizListModal from "../features/roadmap/components/quizz/TeacherQuizListModal";
 import RoadmapResourcesPanel from "../features/roadmap/components/resources/RoadmapResourcesPanel";
+import LearningKitPanel from "../features/roadmap/components/resources/LearningKitPanel";
 import { useComments } from "../features/roadmap/hooks/useComments";
 import {
   useFocusMode,
@@ -31,13 +29,11 @@ import {
 } from "../features/roadmap/hooks/useFocusMode";
 import RoadmapViewer from "../features/roadmap/RoadmapViewer";
 import { PomodoroConfigDialog } from "../features/roadmap/components/focus/PomodoroConfigDialog";
-import { CreateQuizModal } from "../features/roadmap/components/quizz/CreateQuizModal";
 import {
   convertToEdges,
   convertToTopics,
 } from "../features/roadmap/utils/convert-data";
 import { exportRoadmapElementToPdf } from "../features/roadmap/utils/export-roadmap-pdf";
-import { QuizService } from "../service/quiz.service";
 import { RoadmapService } from "../service/roadmap.service";
 import { classroomService } from "../features/classes/class.service";
 import { userService } from "../service/user.service";
@@ -69,6 +65,9 @@ type FocusHistoryEntry = {
   progressPercent: number;
 };
 
+const formatFocusChartMinutes = (minutes: number) =>
+  minutes > 0 && minutes < 1 ? "<1m" : `${Math.round(minutes)}m`;
+
 const OUTLINE_GROUPS = [
   { key: "IN_PROGRESS", label: "In progress" },
   { key: "PENDING", label: "To learn" },
@@ -91,6 +90,12 @@ const isOutlineTopicNode = (node: Node) =>
 
 function ViewRoadmapPage() {
   const [openAction, setOpenAction] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+  const [duplicateName, setDuplicateName] = useState("");
+  const [duplicateSource, setDuplicateSource] = useState<"DRAFT" | "PUBLISHED">("PUBLISHED");
+  const duplicateRequestId = useRef<string>("");
+  const duplicateCheckpoint = useRef<{ checkpointId: string | null; checkpointSequence: number } | null>(null);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   const [roadmap, setRoadmap] = useState<RoadmapResponse>();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
@@ -102,14 +107,10 @@ function ViewRoadmapPage() {
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [showFocusSummary, setShowFocusSummary] = useState(false);
   const [showResources, setShowResources] = useState(false);
+  const [showLearningKit, setShowLearningKit] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [openAccess, setOpenAccess] = useState(false);
-  const [showQuizModal, setShowQuizModal] = useState(false);
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(false);
-  const [showCreateQuizModal, setShowCreateQuizModal] = useState(false);
-  const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -158,10 +159,29 @@ function ViewRoadmapPage() {
   const dispatch = useAppDispatch();
   const roadmapExportRef = useRef<HTMLDivElement | null>(null);
   const roadmapViewerShellRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const activeSessionIdRef = useRef<string | null>(null);
   const prevIsFullscreenRef = useRef(false);
   const hasRestoredActiveNodeRef = useRef(false);
   const isCommunityPreview = location.pathname.startsWith("/community/");
+
+  useEffect(() => {
+    if (!openAction) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !actionMenuRef.current?.contains(event.target)) {
+        setOpenAction(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenAction(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openAction]);
 
   const loadRoadmapForView = useCallback(async () => {
     if (allocationId && classId) {
@@ -230,8 +250,9 @@ function ViewRoadmapPage() {
   } = useFocusMode();
 
   const comments = useComments(id || "");
-  const focusHistoryStorageKey = id
-    ? `memap:roadmap-focus-history:${id}`
+  const learnerId = useAppSelector((state) => state.auth.user.profile?.id);
+  const focusHistoryStorageKey = id && learnerId
+    ? `memap:roadmap-focus-history:${learnerId}:${id}`
     : null;
   const viewportStorageKey = id ? `memap:roadmap-viewport:${id}` : null;
   const activeNodeStorageKey = id ? `memap:roadmap-active-node:${id}` : null;
@@ -417,56 +438,8 @@ function ViewRoadmapPage() {
       setShowResources(true);
     },
   };
-
   // Fetch quizzes for this roadmap
-  const fetchQuizzes = async () => {
-    if (!id) return;
-    setIsLoadingQuizzes(true);
-    try {
-      if (isStudent) {
-        const res = await QuizService.getAvailableQuizzes({
-          page: 0,
-          size: 100,
-          roadmapId: id,
-          allocationId,
-        });
-        setQuizzes(res.result?.data ?? []);
-      } else {
-        const res = await QuizService.getQuizzes({ page: 0, size: 100, roadmapId: id });
-        if (res.result?.data) setQuizzes(res.result.data);
-      }
-    } catch (err) {
-      console.error("Error fetching quizzes:", err);
-      toast.error(getErrorMessage(err));
-    } finally {
-      setIsLoadingQuizzes(false);
-    }
-  };
 
-  // Handle opening quiz modal
-  const handleOpenQuizzes = async () => {
-    setShowQuizModal(true);
-    await fetchQuizzes();
-  };
-
-  const handleCreateQuiz = async (data: QuizFormData) => {
-    if (!id) return;
-    setIsCreatingQuiz(true);
-    try {
-      const res = await QuizService.createQuiz({
-        ...data,
-        roadmapId: id,
-      });
-      if (res.result) {
-        navigate(`/quizzes/${res.result.id}/questions`);
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsCreatingQuiz(false);
-      setShowCreateQuizModal(false);
-    }
-  };
 
   // Handle delete roadmap
   const handleDeleteRoadmap = async () => {
@@ -483,6 +456,32 @@ function ViewRoadmapPage() {
       toast.error("Failed to delete roadmap. Please try again.");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleDuplicateRoadmap = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id || duplicateName.trim().length < 3 || isDuplicating) return;
+    setIsDuplicating(true);
+    try {
+      if (!duplicateRequestId.current) duplicateRequestId.current = crypto.randomUUID();
+      if (duplicateSource === "DRAFT" && !duplicateCheckpoint.current) {
+        const savedDraft = (await RoadmapService.getRoadmapDraft(id)).result;
+        duplicateCheckpoint.current = {
+          checkpointId: savedDraft.checkpointId ?? null,
+          checkpointSequence: savedDraft.checkpointSequence ?? 0,
+        };
+      }
+      await RoadmapService.duplicateRoadmap(id, duplicateName.trim(), duplicateSource, duplicateRequestId.current,
+        duplicateSource === "DRAFT" ? duplicateCheckpoint.current ?? undefined : undefined);
+      duplicateRequestId.current = "";
+      duplicateCheckpoint.current = null;
+      setShowDuplicateModal(false);
+      toast.success("Roadmap copy created as a separate Draft.");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsDuplicating(false);
     }
   };
 
@@ -528,10 +527,22 @@ function ViewRoadmapPage() {
     },
   };
 
+  const duplicateRoadmapAction = {
+    icon: <FiCopy className="w-[14px] h-[14px]" />,
+    label: "Duplicate Roadmap",
+    onClick: () => {
+      setOpenAction(false);
+      setDuplicateName(`${roadmap?.name ?? "Roadmap"} copy`);
+      setDuplicateSource("PUBLISHED");
+      setShowDuplicateModal(true);
+    },
+  };
+
   // ds các action trong dropdown for owner
   const dropdownOwnerItems = [
-    resourcesAction,
+    ...(allocationId ? [resourcesAction] : []),
     exportPdfAction,
+    duplicateRoadmapAction,
     {
       icon: <HiOutlineUserGroup className="w-[14px] h-[14px]" />,
       label: "Manage Access",
@@ -547,22 +558,6 @@ function ViewRoadmapPage() {
       onClick: () => setOpenAction(false),
     },
     {
-      icon: <FaPlus className="w-[14px] h-[14px]" />,
-      label: "Create Quiz",
-      onClick: () => {
-        setOpenAction(false);
-        setShowCreateQuizModal(true);
-      },
-    },
-    {
-      icon: <FaListCheck className="w-[14px] h-[14px]" />,
-      label: "View Quizzes",
-      onClick: () => {
-        setOpenAction(false);
-        handleOpenQuizzes();
-      },
-    },
-    {
       icon: <RiDeleteBin6Line className="w-[14px] h-[14px]" />,
       label: "Delete",
       onClick: () => {
@@ -574,43 +569,20 @@ function ViewRoadmapPage() {
 
   // ds các action trong dropdown for user has edit role
   const dropdownEditSharingItems = [
-    resourcesAction,
+    ...(allocationId ? [resourcesAction] : []),
     exportPdfAction,
+    duplicateRoadmapAction,
     {
       icon: <FaRegEdit className="w-[14px] h-[14px]" />,
       label: "Edit Draft",
       to: id ? `/roadmap/edt/${id}` : undefined,
       onClick: () => setOpenAction(false),
     },
-    {
-      icon: <FaPlus className="w-[14px] h-[14px]" />,
-      label: "Create Quiz",
-      onClick: () => {
-        setOpenAction(false);
-        setShowCreateQuizModal(true);
-      },
-    },
-    {
-      icon: <FaListCheck className="w-[14px] h-[14px]" />,
-      label: "View Quizzes",
-      onClick: () => {
-        setOpenAction(false);
-        handleOpenQuizzes();
-      },
-    },
   ];
   // ds các action trong dropdown for user hasn't edit role
   const dropdownViewSharingItems = [
-    resourcesAction,
+    ...(allocationId ? [resourcesAction] : []),
     exportPdfAction,
-    {
-      icon: <FaListCheck className="w-[14px] h-[14px]" />,
-      label: "View Quizzes",
-      onClick: () => {
-        setOpenAction(false);
-        handleOpenQuizzes();
-      },
-    },
   ];
   const formatFocusTime = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600);
@@ -1351,6 +1323,7 @@ function ViewRoadmapPage() {
 
   return (
     <div className="min-h-screen bg-white">
+      {!isCommunityPreview && !isFullscreen && !isViewFullscreen && <MainHeader />}
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -1364,12 +1337,6 @@ function ViewRoadmapPage() {
         theme="light"
         transition={Bounce}
       />
-      {openAction && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setOpenAction(false)}
-        ></div>
-      )}
       {showResources && (
         <div
           className="fixed inset-0 z-[110] bg-black/50"
@@ -1378,7 +1345,7 @@ function ViewRoadmapPage() {
       )}
       {showResources && roadmap && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center px-4 py-8">
-          <div className="relative max-h-full w-full max-w-5xl overflow-y-auto rounded-2xl">
+          <div className="relative max-h-full w-full max-w-4xl overflow-y-auto rounded-2xl">
             <button
               type="button"
               onClick={() => setShowResources(false)}
@@ -1388,19 +1355,39 @@ function ViewRoadmapPage() {
               <IoCloseSharp className="h-5 w-5" />
             </button>
             <RoadmapResourcesPanel
-              roadmapId={roadmap.id}
-              canManage={
-                roadmap.permission === "OWNER" || roadmap.permission === "EDIT"
-              }
+              nodes={roadmap.nodes || []}
+              onClose={() => setShowResources(false)}
+              onNavigateToNode={(nodeId) => {
+                setShowResources(false);
+                setFocusRequest({ nodeId, nonce: Date.now() });
+                setContinueRequest({ nodeId, nonce: Date.now() });
+              }}
               className="mx-auto"
             />
           </div>
         </div>
       )}
+      {showLearningKit && id && !allocationId && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-2 sm:p-5" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowLearningKit(false);
+        }}>
+          <LearningKitPanel
+            roadmapId={id}
+            roadmapName={roadmap?.name}
+            isTeacher={userRole === "TEACHER"}
+            onClose={() => setShowLearningKit(false)}
+            onNavigateToNode={(nodeId) => {
+              setShowLearningKit(false);
+              setFocusRequest({ nodeId, nonce: Date.now() });
+              setContinueRequest({ nodeId, nonce: Date.now() });
+            }}
+          />
+        </div>
+      )}
 
       {/* Header Section */}
       <div
-        className={`bg-gray-50 relative border-b border-ink-200 shadow-xs transition-all duration-700 relative z-60 ${
+        className={`bg-gray-50 relative border-b border-ink-200 shadow-xs transition-all duration-700 relative z-40 ${
           showContent ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
         } ${isViewFullscreen ? "hidden" : ""}`}
       >
@@ -1468,13 +1455,15 @@ function ViewRoadmapPage() {
                 Comments
               </button>
               <button
-                onClick={() => navigate(userRole === "TEACHER"
-                  ? `/assignments/teacher?roadmapId=${id}`
-                  : `/assignments/student?roadmapId=${id}${allocationId ? `&allocationId=${encodeURIComponent(allocationId)}` : ""}`)}
+                onClick={() => allocationId
+                  ? navigate(userRole === "TEACHER"
+                    ? `/assignments/teacher?roadmapId=${id}`
+                    : `/assignments/student?roadmapId=${id}&allocationId=${encodeURIComponent(allocationId)}`)
+                  : setShowLearningKit(true)}
                 className="group flex cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors shadow-sm"
               >
-                <FaListCheck className="w-3.5 h-3.5 text-primary-500 transition-colors" />
-                Assignments
+                {allocationId ? <FaListCheck className="w-3.5 h-3.5 text-primary-500 transition-colors" /> : <HiOutlineDocumentText className="w-3.5 h-3.5 text-primary-500 transition-colors" />}
+                {allocationId ? "Assignments" : "Learning Kit"}
               </button>
               <button
                 onClick={handleOpenNotes}
@@ -1513,8 +1502,11 @@ function ViewRoadmapPage() {
                 totalStar={roadmap?.totalStar}
                 isStarred={roadmap?.starred}
               />
-              <div className="relative z-50">
+              <div className="relative z-50" ref={actionMenuRef}>
                 <button
+                  type="button"
+                  aria-expanded={openAction}
+                  aria-haspopup="menu"
                   onClick={() => setOpenAction((prev) => !prev)}
                   className="flex cursor-pointer items-center gap-1 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-ink-400 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm"
                 >
@@ -1603,14 +1595,14 @@ function ViewRoadmapPage() {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-500">
-                      Learning History
+                      Focus Session History
                     </p>
                     <h3 className="mt-1 text-lg font-semibold text-ink-900">
-                      Focus sessions on this roadmap
+                      Your focus sessions on this roadmap
                     </h3>
                     <p className="text-sm text-ink-500">
                       Every finished focus session is saved here so learners can
-                      quickly review study time and progress snapshots.
+                    review recent focus time saved on this device.
                     </p>
                   </div>
                   <button
@@ -1645,7 +1637,7 @@ function ViewRoadmapPage() {
                 <div className="mt-4 space-y-2">
                   {focusHistory.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 px-4 py-6 text-sm text-ink-500">
-                      No learning history yet. Start <strong>Focus Mode</strong>{" "}
+                      No focus sessions saved yet. Start <strong>Focus Mode</strong>{" "}
                       to record the first session for this roadmap.
                     </div>
                   ) : (
@@ -1663,50 +1655,34 @@ function ViewRoadmapPage() {
                           {} as Record<string, typeof focusHistory>,
                         );
 
-                        return Object.entries(groupedByDay)
-                          .slice(0, 3)
-                          .map(([day, entries]) => {
-                            const totalActualMinutes = entries.reduce(
-                              (sum, e) => sum + e.durationSeconds / 60,
-                              0,
-                            );
-                            const totalCompletedWork = entries.reduce(
-                              (sum, e) =>
-                                e.isPomodoro
-                                  ? sum +
-                                    e.completedWorkSessions *
-                                      (e.targetWorkDuration / 60)
-                                  : e.durationSeconds / 60,
-                              0,
-                            );
-                            const totalBreak = entries.reduce(
-                              (sum, e) =>
-                                e.isPomodoro
-                                  ? sum +
-                                    e.completedBreakSessions *
-                                      (e.targetBreakDuration / 60)
-                                  : 0,
-                              0,
-                            );
-                            const maxMinutes =
-                              Math.max(
-                                totalActualMinutes,
-                                totalCompletedWork,
-                                totalBreak || 1,
-                              ) * 1.2;
+                        const daysToDisplay = Object.entries(groupedByDay).slice(0, 3);
+                        const chartMaxMinutes = Math.max(
+                          1,
+                          ...daysToDisplay.flatMap(([, entries]) => [
+                            entries.reduce((sum, entry) => sum + entry.durationSeconds / 60, 0),
+                            entries.reduce((sum, entry) => sum + (entry.isPomodoro
+                              ? entry.completedWorkSessions * (entry.targetWorkDuration / 60)
+                              : entry.durationSeconds / 60), 0),
+                            entries.reduce((sum, entry) => sum + (entry.isPomodoro
+                              ? entry.completedBreakSessions * (entry.targetBreakDuration / 60)
+                              : 0), 0),
+                          ]),
+                        ) * 1.2;
+
+                        return daysToDisplay.map(([day, entries]) => {
 
                             return (
                               <div
                                 key={day}
-                                className="flex items-center gap-2"
+                                className="flex items-end gap-2"
                               >
-                                <div className="w-12 text-xs text-ink-500 shrink-0">
+                                <div className="w-16 text-sm text-ink-600 shrink-0">
                                   {new Date(day).toLocaleDateString([], {
                                     month: "short",
                                     day: "numeric",
                                   })}
                                 </div>
-                                <div className="flex-1 flex items-end gap-1 h-10">
+                                <div className="flex-1 flex items-end gap-2 h-24 border-b border-ink-200">
                                   {entries.map((entry, idx) => {
                                     const totalDuration =
                                       entry.durationSeconds / 60;
@@ -1726,54 +1702,54 @@ function ViewRoadmapPage() {
                                     return (
                                       <div
                                         key={idx}
-                                        className="flex items-end gap-0.5"
+                                        className="flex items-end gap-1"
                                       >
                                         {entry.isPomodoro ? (
                                           <>
                                             <div className="flex flex-col items-center">
                                               <div
-                                                className="w-4 bg-green-500 rounded-t-sm"
+                                                className="w-6 bg-green-500 rounded-t-md"
                                                 style={{
                                                   height:
                                                     totalDuration > 0
-                                                      ? `${(totalDuration / maxMinutes) * 40}px`
+                                                      ? `${(totalDuration / chartMaxMinutes) * 84}px`
                                                       : "2px",
                                                 }}
                                               />
                                               {totalDuration > 0 && (
-                                                <span className="text-[7px] text-green-700">
-                                                  {Math.round(totalDuration)}m
+                                                <span className="text-[10px] font-medium text-green-700">
+                                                  {formatFocusChartMinutes(totalDuration)}
                                                 </span>
                                               )}
                                             </div>
                                             <div className="flex flex-col items-center">
                                               <div
-                                                className="w-4 bg-primary-600 rounded-t-sm"
+                                                className="w-6 bg-primary-600 rounded-t-md"
                                                 style={{
                                                   height:
                                                     completedWork > 0
-                                                      ? `${(completedWork / maxMinutes) * 40}px`
+                                                      ? `${(completedWork / chartMaxMinutes) * 84}px`
                                                       : "2px",
                                                 }}
                                               />
                                               {completedWork > 0 && (
-                                                <span className="text-[7px] text-primary-700">
-                                                  {Math.round(completedWork)}m
+                                                <span className="text-[10px] font-medium text-primary-700">
+                                                  {formatFocusChartMinutes(completedWork)}
                                                 </span>
                                               )}
                                             </div>
                                             <div className="flex flex-col items-center">
                                               <div
-                                                className="w-4 bg-primary-100 rounded-t-sm"
+                                                className="w-6 bg-primary-100 rounded-t-md"
                                                 style={{
                                                   height:
                                                     targetWork > 0
-                                                      ? `${(targetWork / maxMinutes) * 40}px`
+                                                      ? `${(targetWork / chartMaxMinutes) * 84}px`
                                                       : "2px",
                                                 }}
                                               />
                                               {targetWork > 0 && (
-                                                <span className="text-[7px] text-primary-500">
+                                                <span className="text-[10px] font-medium text-primary-500">
                                                   {Math.round(targetWork)}m
                                                 </span>
                                               )}
@@ -1781,13 +1757,13 @@ function ViewRoadmapPage() {
                                             {breakTime > 0 && (
                                               <div className="flex flex-col items-center">
                                                 <div
-                                                  className="w-4 bg-amber-400 rounded-t-sm"
+                                                  className="w-6 bg-amber-400 rounded-t-md"
                                                   style={{
-                                                    height: `${(breakTime / maxMinutes) * 40}px`,
+                                                    height: `${(breakTime / chartMaxMinutes) * 84}px`,
                                                   }}
                                                 />
-                                                <span className="text-[7px] text-amber-600">
-                                                  {Math.round(breakTime)}m
+                                                <span className="text-[10px] font-medium text-amber-600">
+                                                  {formatFocusChartMinutes(breakTime)}
                                                 </span>
                                               </div>
                                             )}
@@ -1795,13 +1771,13 @@ function ViewRoadmapPage() {
                                         ) : (
                                           <div className="flex flex-col items-center">
                                             <div
-                                              className="w-4 bg-ink-400 rounded-t-sm"
+                                              className="w-6 bg-ink-400 rounded-t-md"
                                               style={{
-                                                height: `${(totalDuration / maxMinutes) * 40}px`,
+                                                height: `${(totalDuration / chartMaxMinutes) * 84}px`,
                                               }}
                                             />
-                                            <span className="text-[7px] text-ink-600">
-                                              {Math.round(totalDuration)}m
+                                            <span className="text-[10px] font-medium text-ink-600">
+                                              {formatFocusChartMinutes(totalDuration)}
                                             </span>
                                           </div>
                                         )}
@@ -1816,21 +1792,21 @@ function ViewRoadmapPage() {
                             );
                           });
                       })()}
-                      <div className="flex gap-4 text-[10px] text-ink-500 pt-2">
+                      <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-600 pt-3">
                         <span className="flex items-center gap-1">
-                          <span className="w-2 h-2 bg-green-500 rounded-sm" />{" "}
+                          <span className="w-3 h-3 bg-green-500 rounded-sm" />{" "}
                           Total
                         </span>
                         <span className="flex items-center gap-1">
-                          <span className="w-2 h-2 bg-primary-600 rounded-sm" />{" "}
+                          <span className="w-3 h-3 bg-primary-600 rounded-sm" />{" "}
                           Work Done
                         </span>
                         <span className="flex items-center gap-1">
-                          <span className="w-2 h-2 bg-primary-100 rounded-sm" />{" "}
+                          <span className="w-3 h-3 bg-primary-100 rounded-sm" />{" "}
                           Target
                         </span>
                         <span className="flex items-center gap-1">
-                          <span className="w-2 h-2 bg-amber-400 rounded-sm" />{" "}
+                          <span className="w-3 h-3 bg-amber-400 rounded-sm" />{" "}
                           Break
                         </span>
                       </div>
@@ -1841,12 +1817,12 @@ function ViewRoadmapPage() {
 
               <div className="rounded-2xl border border-ink-200 bg-ink-50 p-4 shadow-sm">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-500">
-                  Session Snapshot
+                  Study Overview
                 </p>
                 <div className="mt-3 space-y-3">
                   <div className="rounded-xl border border-ink-200 bg-white p-3">
                     <p className="text-xs text-ink-500">
-                      Current roadmap progress
+                      Current progress
                     </p>
                     <p className="mt-1 text-2xl font-semibold text-ink-900">
                       {overallProgressPercent}%
@@ -1857,7 +1833,7 @@ function ViewRoadmapPage() {
                   </div>
 
                   <div className="rounded-xl border border-ink-200 bg-white p-3">
-                    <p className="text-xs text-ink-500">Latest session</p>
+                    <p className="text-xs text-ink-500">Latest focus session</p>
                     {latestFocusSession ? (
                       <>
                         <p className="mt-1 text-lg font-semibold text-ink-900">
@@ -1883,7 +1859,7 @@ function ViewRoadmapPage() {
                     <p className="text-sm font-medium text-amber-700">Tip</p>
                     <p className="mt-1 text-xs text-amber-700">
                       Keep using focus mode during study time to build a simple,
-                      local learning history for this roadmap.
+                      Focus session history is stored locally on this device for your account and this roadmap.
                     </p>
                   </div>
                 </div>
@@ -2072,7 +2048,7 @@ function ViewRoadmapPage() {
         )}
 
         <div
-          className={`fixed inset-y-0 left-0 z-[120] flex w-[360px] max-w-[90vw] flex-col transform transition-transform duration-300 ease-out bg-white border-r border-ink-200 ${
+          className={`fixed inset-y-0 left-0 z-[120] flex w-[420px] max-w-[94vw] flex-col transform transition-transform duration-300 ease-out bg-white border-r border-ink-200 ${
             isOutlineOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           style={{ boxShadow: "4px 0 24px rgba(0,0,0,0.07)" }}
@@ -2081,7 +2057,7 @@ function ViewRoadmapPage() {
           <div className="shrink-0 px-5 pt-5 pb-4 bg-gray-50 border-b border-ink-200">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-ink-400">
+                <p className="text-xs font-bold uppercase tracking-[0.3em] text-ink-400">
                   Navigator
                 </p>
                 <h3 className="mt-0.5 text-sm font-semibold text-ink-900">
@@ -2093,12 +2069,12 @@ function ViewRoadmapPage() {
                 onClick={() => setIsOutlineOpen(false)}
                 className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
               >
-                <IoCloseSharp className="h-4 w-4" />
+                <IoCloseSharp className="h-5 w-5" />
               </button>
             </div>
 
             {/* Status counts */}
-            <div className="mt-4 grid grid-cols-4 gap-1.5">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               {OUTLINE_GROUPS.map((group) => {
                 const count = visibleTopicNodes.filter((node) => {
                   const status = (node.data?.trackingStatus as string | undefined) ?? "PENDING";
@@ -2112,9 +2088,9 @@ function ViewRoadmapPage() {
                 };
                 const clr = colorMap[group.key] ?? colorMap.SKIP;
                 return (
-                  <div key={group.key} className={`rounded-lg border px-2 py-2 text-center ${clr.bg} ${clr.border}`}>
+                  <div key={group.key} className={`min-w-0 rounded-lg border px-3 py-3 text-center ${clr.bg} ${clr.border}`}>
                     <p className={`text-base font-bold leading-none ${clr.text}`}>{count}</p>
-                    <p className={`mt-1 text-[8px] font-semibold uppercase tracking-wide opacity-75 ${clr.text}`}>
+                    <p className={`mt-1 break-words text-xs font-semibold uppercase tracking-wide opacity-75 ${clr.text}`}>
                       {group.label}
                     </p>
                   </div>
@@ -2129,7 +2105,7 @@ function ViewRoadmapPage() {
                   key={mode.key}
                   type="button"
                   onClick={() => setOutlineSortMode(mode.key)}
-                  className={`flex-1 rounded-md py-1.5 text-[11px] font-medium transition-all duration-150 ${
+                  className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-all duration-150 ${
                     outlineSortMode === mode.key
                       ? "bg-white text-ink-900 shadow-sm"
                       : "text-ink-500 hover:text-ink-700"
@@ -2150,7 +2126,7 @@ function ViewRoadmapPage() {
                   : "border-ink-200 bg-white hover:border-ink-300"
               }`}
             >
-              <span className={`text-[11px] font-semibold uppercase tracking-wider ${
+              <span className={`text-sm font-semibold uppercase tracking-wider ${
                 isQuickReviewMode ? "text-primary-700" : "text-ink-500"
               }`}>
                 Quick Review
@@ -2159,7 +2135,7 @@ function ViewRoadmapPage() {
                 isQuickReviewMode ? "bg-primary-500" : "bg-ink-200"
               }`}>
                 <div
-                  className="absolute top-0 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200"
+                  className="absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200"
                   style={{ transform: isQuickReviewMode ? "translateX(16px)" : "translateX(0px)" }}
                 />
               </div>
@@ -2182,7 +2158,7 @@ function ViewRoadmapPage() {
           {branchProgressCards.length > 0 && (
             <div className="shrink-0 px-5 py-3 border-b border-ink-100">
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-ink-400">
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-ink-400">
                   Branches
                 </p>
                 <button
@@ -2193,7 +2169,7 @@ function ViewRoadmapPage() {
                       handleOutlineSelect(rootNodeId);
                     }
                   }}
-                  className="text-[10px] font-medium text-primary-600 transition-colors hover:text-primary-800"
+                  className="text-xs font-medium text-primary-600 transition-colors hover:text-primary-800"
                 >
                   Jump to root
                 </button>
@@ -2210,7 +2186,7 @@ function ViewRoadmapPage() {
                       <p className="truncate text-[12px] font-medium text-ink-700">
                         {branch.label}
                       </p>
-                      <span className="shrink-0 text-[10px] text-ink-400">
+                      <span className="shrink-0 text-xs text-ink-400">
                         {branch.completedCount}/{branch.totalCount}
                       </span>
                     </div>
@@ -2254,13 +2230,13 @@ function ViewRoadmapPage() {
                         className="mb-2 flex w-full items-center gap-2"
                       >
                         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${sc.dot}`} />
-                        <span className={`text-[9px] font-bold uppercase tracking-[0.22em] ${sc.label}`}>
+                        <span className={`text-xs font-bold uppercase tracking-[0.22em] ${sc.label}`}>
                           {group.label}
                         </span>
-                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${sc.pillBg} ${sc.pillText}`}>
+                        <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${sc.pillBg} ${sc.pillText}`}>
                           {group.nodes.length}
                         </span>
-                        <span className="ml-auto text-[9px] text-ink-400">
+                        <span className="ml-auto text-xs text-ink-400">
                           {isCollapsed ? "▶" : "▼"}
                         </span>
                       </button>
@@ -2276,24 +2252,24 @@ function ViewRoadmapPage() {
                             return (
                               <div
                                 key={node.id}
-                                className={`relative flex items-stretch rounded-r-lg transition-all ${styles.container}`}
+                                className={`relative flex min-w-0 items-stretch rounded-r-lg transition-all ${styles.container}`}
                               >
                                 <span
-                                  className={`absolute -left-[6px] top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${styles.dot}`}
+                                  className={`absolute -left-[6px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${styles.dot}`}
                                   style={{ boxShadow: "0 0 0 2px white" }}
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleOutlineSelect(node.id)}
-                                  className="min-w-0 flex-1 px-3 py-2.5 text-left"
+                                  className="min-w-0 flex-1 px-3 py-3 text-left"
                                 >
-                                  <p className={`text-[9px] font-bold uppercase tracking-[0.18em] ${styles.step}`}>
+                                  <p className={`text-xs font-bold uppercase tracking-[0.18em] ${styles.step}`}>
                                     Step {outlineStepMap[node.id] ?? 0}
                                   </p>
-                                  <p className={`mt-0.5 text-[13px] font-medium leading-snug text-ink-800 ${isDone ? "line-through text-ink-400" : ""}`}>
+                                  <p className={`mt-0.5 break-words text-base font-medium leading-snug text-ink-800 ${isDone ? "line-through text-ink-400" : ""}`}>
                                     {String(node.data?.label ?? "Untitled node")}
                                   </p>
-                                  <p className="mt-0.5 truncate text-[10px] text-ink-400">
+                                  <p className="mt-0.5 truncate text-xs text-ink-400">
                                     {String(
                                       topicGraph.nodeMap.get(
                                         topicGraph.branchRootByNodeId.get(node.id) ?? node.id,
@@ -2309,7 +2285,7 @@ function ViewRoadmapPage() {
                                     isDone ? "text-green-500" : "text-ink-300"
                                   }`}
                                 >
-                                  <IoCheckmarkCircle className="h-4 w-4" />
+                                  <IoCheckmarkCircle className="h-5 w-5" />
                                 </span>
                               </div>
                             );
@@ -2485,17 +2461,17 @@ function ViewRoadmapPage() {
         </div>
       </div>
 
-      {/* Learning History Modal */}
+      {/* Focus Session History Modal */}
       {isStudent && showHistory && (
         <div className="fixed inset-0 z-[205] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start justify-between border-b border-ink-100 px-6 py-4">
               <div>
                 <h2 className="text-lg font-semibold text-ink-900">
-                  Learning History
+                  Focus Session History
                 </h2>
                 <p className="text-sm text-ink-500">
-                  Review recent focus sessions for this roadmap.
+                  Review recent focus sessions saved on this device for this roadmap.
                 </p>
               </div>
               <button
@@ -2509,7 +2485,7 @@ function ViewRoadmapPage() {
             <div className="max-h-[65vh] overflow-y-auto px-6 py-4">
               {focusHistory.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 px-4 py-8 text-center text-sm text-ink-500">
-                  No learning history yet. Finish a focus session to save it
+                  No focus sessions saved yet. Finish a focus session to save it
                   here.
                 </div>
               ) : (
@@ -2575,7 +2551,7 @@ function ViewRoadmapPage() {
 
             <div className="flex flex-col gap-3 border-t border-ink-100 bg-ink-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-ink-500">
-                Stored locally on this device for quick review.
+                      Stored on this device for this account and roadmap (up to 12 sessions).
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -2670,7 +2646,7 @@ function ViewRoadmapPage() {
                   <p className="mt-2 text-xs text-ink-400">
                     {isPomodoroMode && completedWorkSessions > 0
                       ? "Your progress will be saved when you leave."
-                      : "This session will be saved to your learning history when you leave focus mode."}
+                      : "This session will be saved to Focus Session History when you leave focus mode."}
                   </p>
                 )}
               </div>
@@ -2753,38 +2729,70 @@ function ViewRoadmapPage() {
         </div>
       )}
 
-      {/* Quiz List Modal */}
-      {isStudent ? (
-        <QuizListModal
-          isOpen={showQuizModal}
-          onClose={() => setShowQuizModal(false)}
-          quizzes={quizzes}
-          nodes={nodes}
-          isLoading={isLoadingQuizzes}
-        />
-      ) : (
-        <TeacherQuizListModal
-          isOpen={showQuizModal}
-          onClose={() => setShowQuizModal(false)}
-          quizzes={quizzes}
-          nodes={nodes}
-          isLoading={isLoadingQuizzes}
-          onRefresh={fetchQuizzes}
-          onCreateNew={() => {
-            setShowQuizModal(false);
-            setShowCreateQuizModal(true);
+      {showDuplicateModal && (
+        <div
+          className="fixed inset-0 z-[190] flex items-center justify-center bg-ink-950/55 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isDuplicating) setShowDuplicateModal(false);
           }}
-        />
+        >
+          <form
+            onSubmit={handleDuplicateRoadmap}
+            className="w-full max-w-xl rounded-3xl border border-ink-200 bg-white p-6 shadow-2xl sm:p-8"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="view-duplicate-roadmap-title"
+          >
+            <div className="flex items-start gap-4">
+              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-700 ring-1 ring-primary-100"> <FiCopy size={21} /> </span>
+              <div>
+                <h2 id="view-duplicate-roadmap-title" className="text-2xl font-bold tracking-tight text-ink-900">Duplicate roadmap</h2>
+                <p className="mt-1 text-sm leading-6 text-ink-600">Create an independent copy. Its Draft starts from the content you choose, while Published starts empty.</p>
+              </div>
+            </div>
+            <label htmlFor="view-duplicate-roadmap-name" className="mt-5 block text-sm font-semibold text-ink-800">New roadmap name</label>
+            <input
+              id="view-duplicate-roadmap-name"
+              autoFocus
+              required
+              minLength={3}
+              maxLength={100}
+              value={duplicateName}
+              onChange={(event) => { setDuplicateName(event.target.value); duplicateRequestId.current = ""; duplicateCheckpoint.current = null; }}
+              placeholder="e.g. Biology — revised course"
+              className="mt-2 w-full rounded-xl border border-ink-300 px-4 py-3 text-ink-900 transition-shadow placeholder:text-ink-400 hover:border-ink-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+            />
+            <label htmlFor="view-duplicate-roadmap-source" className="mt-4 block text-sm font-semibold text-ink-800">Copy content from</label>
+            <select
+              id="view-duplicate-roadmap-source"
+              value={duplicateSource}
+              onChange={(event) => { setDuplicateSource(event.target.value as "DRAFT" | "PUBLISHED"); duplicateRequestId.current = ""; duplicateCheckpoint.current = null; }}
+              className="mt-2 w-full rounded-xl border border-ink-300 bg-white px-4 py-3 text-ink-900 transition-colors hover:border-ink-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+            >
+              <option value="PUBLISHED">Current Published</option>
+              <option value="DRAFT">Saved Draft</option>
+            </select>
+            <div className="mt-4 rounded-2xl border border-primary-100 bg-primary-50/70 p-4 text-sm leading-6 text-ink-700">
+              <p className="font-semibold text-ink-900">What carries over</p>
+              <p className="mt-1">Roadmap structure and reusable learning content are copied into a new Draft. Class allocations, placements, learner progress, attempts, and submissions stay with the original.</p>
+              <p className="mt-2 font-semibold text-primary-800">Publish the new roadmap when you are ready to use it.</p>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isDuplicating}
+                onClick={() => setShowDuplicateModal(false)}
+                className="rounded-xl border border-ink-300 px-4 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50"
+              >Cancel</button>
+              <button
+                type="submit"
+                disabled={isDuplicating || duplicateName.trim().length < 3}
+                className="rounded-xl bg-primary-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary-800 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >{isDuplicating ? "Creating…" : "Create Draft copy"}</button>
+            </div>
+          </form>
+        </div>
       )}
-
-      {/* Create Quiz Modal */}
-      <CreateQuizModal
-        isOpen={showCreateQuizModal}
-        onClose={() => setShowCreateQuizModal(false)}
-        onCreate={handleCreateQuiz}
-        isCreating={isCreatingQuiz}
-        contextLabel="roadmap"
-      />
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">

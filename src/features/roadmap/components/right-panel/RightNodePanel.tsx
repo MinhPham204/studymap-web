@@ -164,6 +164,7 @@ function Section({
 function RightNodePanel(props: RightNodePanelProps) {
   const { id, data, type } = props;
   const [openContent, setOpenContent] = useState(false);
+  const [focusResources, setFocusResources] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(true);
   const [showLayerControls, setShowLayerControls] = useState(true);
   const { setNodes, getNodes, getNode } = useReactFlow();
@@ -277,6 +278,9 @@ function RightNodePanel(props: RightNodePanelProps) {
           content={data.content}
           setOpenContent={setOpenContent}
           nodeTitle={data.label}
+          nodeData={data}
+          resourcesOnly={type === CustomeNodeTypes.RESOURCE}
+          focusResources={focusResources}
         />
       </div>
     </>
@@ -356,22 +360,26 @@ function RightNodePanel(props: RightNodePanelProps) {
             <span className="text-xs font-semibold text-ink-700 uppercase tracking-wide">Appearance</span>
           </div>
           {type === CustomeNodeTypes.RECTANGLE_TOPIC && <NodeProperties {...props} />}
+          {type === CustomeNodeTypes.RESOURCE && <ResourceProperties {...props} onManageResources={() => { setFocusResources(false); setOpenContent(true); }} />}
           {(type === CustomeNodeTypes.LABEL || type === CustomeNodeTypes.LABELED_GROUP) && <LabelProperties {...props} />}
           {type === CustomeNodeTypes.PARAGRAPH && <ParagraphProperties {...props} />}
-          {type === CustomeNodeTypes.RESOURCE && <ResourceProperties {...props} />}
         </div>
       </div>
 
       {/* Edit Content button — only for Topic Node */}
       {type === CustomeNodeTypes.RECTANGLE_TOPIC && (
         <div className="p-4 border-t border-ink-200 bg-ink-50">
+          <p className="mb-2 text-center text-xs text-ink-600">{(data.resources || []).length} learning resources</p>
           <button
-            onClick={() => setOpenContent(true)}
+            onClick={() => { setFocusResources(false); setOpenContent(true); }}
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink-900 px-4 py-3 text-sm font-semibold text-ink-900 transition-all duration-200 hover:bg-ink-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 focus-visible:ring-offset-2"
             type="button"
           >
             <FaRegEdit className="w-4 h-4" />
             Edit Content
+          </button>
+          <button onClick={() => { setFocusResources(true); setOpenContent(true); }} className="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" type="button">
+            Manage Resources
           </button>
         </div>
       )}

@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { HiOutlineHome, HiOutlineUsers } from "react-icons/hi2";
 import { IoInformationCircleOutline, IoLayersOutline } from "react-icons/io5";
 import { MdOutlineMap } from "react-icons/md";
 import { BsPerson } from "react-icons/bs";
 import { USER_ROLES } from "../../constants/app-config";
 import { useAppSelector } from "../../store/hooks";
+import { isNavigationItemActive } from "./navigation";
 
 type LeftMenuProps = {
   onOpen?: (open: boolean) => void;
@@ -13,6 +14,7 @@ type LeftMenuProps = {
 
 function LeftMenu({ onOpen }: LeftMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
   const role = useAppSelector((state) => state.auth.user.profile?.role);
   const handleLinkClick = () => onOpen?.(false);
 
@@ -53,7 +55,8 @@ function LeftMenu({ onOpen }: LeftMenuProps) {
         <Link
           key={item.label}
           to={item.to}
-          className="flex items-center gap-2 text-white hover:underline"
+          aria-current={isNavigationItemActive(item.to, location.pathname) ? "page" : undefined}
+          className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-white transition-colors hover:bg-white/15 ${isNavigationItemActive(item.to, location.pathname) ? "bg-white/15 font-semibold" : ""}`}
           onClick={handleLinkClick}
         >
           <item.icon className="h-[18px] w-[18px]" />

@@ -53,7 +53,7 @@ function fileIcon(contentType: string): string {
 
 interface PlanLimits {
   maxRoadmaps: number;
-  maxStoragePerRoadmap: number; // bytes, 0 = unknown
+  storageGb: number;
 }
 
 type RoadmapNameMap = Record<string, string>;
@@ -99,7 +99,7 @@ function Storage() {
       setRoadmapNames(nameMap);
 
       const limits = limitsRes?.result ?? limitsRes?.data;
-      if (limits) setPlanLimits(limits);
+      if (limits) setPlanLimits({ maxRoadmaps: limits.maxRoadmaps, storageGb: limits.storageGb });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load storage statistics.");
     } finally {
@@ -143,7 +143,7 @@ function Storage() {
     return <EmptyState />;
   }
 
-  const perRoadmapLimit = planLimits?.maxStoragePerRoadmap ?? 0;
+  const perRoadmapLimit = (planLimits?.storageGb ?? 0) * 1024 * 1024 * 1024;
 
   return (
     <div className="space-y-6">

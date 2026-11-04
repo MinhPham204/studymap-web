@@ -17,11 +17,15 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
+import type { NodeData } from "../../../../types/Node";
+import NodeResourcesEditor from "../Properties/NodeResourcesEditor";
+import NodeActivityEditor from "./NodeActivityEditor";
 import StarterKit from "@tiptap/starter-kit";
 import { all, createLowlight } from "lowlight";
 import { useEffect, useRef, useState } from "react";
 import { IoCloseSharp } from "react-icons/io5";
 import { HiSparkles } from "react-icons/hi2";
+import { FaRegFileAlt, FaRegListAlt } from "react-icons/fa";
 import { useUpdateNode } from "../../../hooks/useUpdateNode";
 import {
   ResizableImage,
@@ -146,17 +150,37 @@ function ContentEdit({
   content,
   setOpenContent,
   nodeTitle,
+  nodeData,
+  resourcesOnly = false,
+  focusResources = false,
 }: {
   id: string;
   content: string | undefined;
   setOpenContent: (openContent: boolean) => void;
   nodeTitle?: string;
+  nodeData: NodeData;
+  resourcesOnly?: boolean;
+  focusResources?: boolean;
 }) {
   const updateNode = useUpdateNode();
   const [isGenerating, setIsGenerating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedContentRef = useRef(content || `<p></p>`);
   const roadmapId = useAppSelector((state) => state.roadmap.editor.roadmapId);
+  const [activeSidePanel, setActiveSidePanel] = useState<"RESOURCES" | "ACTIVITIES" | null>(null);
+
+  useEffect(() => {
+    if (focusResources && !resourcesOnly) setActiveSidePanel("RESOURCES");
+  }, [focusResources, resourcesOnly]);
+
+  useEffect(() => {
+    if (!activeSidePanel) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveSidePanel(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeSidePanel]);
 
   const editor = useEditor({
     extensions,
@@ -165,7 +189,7 @@ function ContentEdit({
     editorProps: {
       attributes: {
         class:
-          "min-h-[360px] cursor-text px-4 py-4 font-serif text-[17px] leading-relaxed text-ink-800 focus:outline-none",
+          "min-h-[560px] cursor-text px-6 py-6 font-serif text-[18px] leading-relaxed text-ink-800 focus:outline-none",
       },
     },
     onUpdate({ editor }) {
@@ -314,8 +338,26 @@ function ContentEdit({
     }
   };
 
+  if (resourcesOnly) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white p-8 shadow-lg">
+        <header className="mb-5 flex items-center justify-between border-b border-ink-200 pb-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">Resource node</p>
+            <h2 className="text-xl font-bold text-ink-900">{nodeTitle || "Manage resources"}</h2>
+            <p className="mt-1 text-sm text-ink-600">These resources belong to this node and appear when learners open it.</p>
+          </div>
+          <button type="button" onClick={() => setOpenContent(false)} aria-label="Close resource editor" className="rounded-lg p-2 text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><IoCloseSharp className="h-6 w-6" /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-ink-50 p-4">
+          <NodeResourcesEditor nodeId={id} data={nodeData} />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white p-8 shadow-lg">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white p-8 shadow-lg">
       <div className="flex min-h-0 flex-1 flex-row gap-4">
         <div className="flex w-full min-h-0 flex-1 flex-col gap-3">
           <div className="flex flex-row items-start justify-between gap-4">
@@ -340,11 +382,32 @@ function ContentEdit({
                     and simple toolbar below.
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSidePanel((current) => current === "RESOURCES" ? null : "RESOURCES")}
+                    aria-expanded={activeSidePanel === "RESOURCES"}
+                    aria-controls={`node-resources-panel-${id}`}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "RESOURCES" ? "border-primary-500 bg-primary-50 text-primary-800" : "border-ink-200 bg-white text-ink-800 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
+                  >
+                    <FaRegFileAlt className="h-4 w-4" />
+                    Learning Resources
+                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs text-ink-600">{nodeData.resources?.length ?? 0}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSidePanel((current) => current === "ACTIVITIES" ? null : "ACTIVITIES")}
+                    aria-expanded={activeSidePanel === "ACTIVITIES"}
+                    aria-controls={`node-activities-panel-${id}`}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "ACTIVITIES" ? "border-primary-500 bg-primary-50 text-primary-800" : "border-ink-200 bg-white text-ink-800 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
+                  >
+                    <FaRegListAlt className="h-4 w-4" />
+                    Learning Activities
+                  </button>
                   <button
                     onClick={handleImportFileClick}
                     disabled={isGenerating}
-                    className="rounded-xl border border-ink-900 px-4 py-2 text-sm font-medium text-ink-900 transition-all duration-200 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-ink-900 px-4 py-2 text-sm font-medium text-ink-900 transition-all duration-200 hover:bg-ink-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? "Importing..." : "Import file"}
                   </button>
@@ -449,7 +512,7 @@ function ContentEdit({
           >
             <EditorContent
               editor={editor}
-              className="tiptap-content min-h-[360px] cursor-text"
+              className="tiptap-content min-h-[560px] cursor-text"
             />
           </div>
         </div>
@@ -460,6 +523,46 @@ function ContentEdit({
           onChange={handleFileSelected}
           className="hidden"
         />
+        {activeSidePanel && (
+          <>
+            <button
+              type="button"
+              aria-label="Close node panel"
+              onClick={() => setActiveSidePanel(null)}
+              className="absolute inset-0 z-30 cursor-default bg-ink-900/20 backdrop-blur-[1px]"
+            />
+            <aside
+              id={activeSidePanel === "RESOURCES" ? `node-resources-panel-${id}` : `node-activities-panel-${id}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label={activeSidePanel === "RESOURCES" ? "Learning Resources panel" : "Learning Activities panel"}
+              className="absolute inset-y-0 right-0 z-40 flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl animate-in slide-in-from-right-4 duration-200 motion-reduce:animate-none"
+            >
+              <header className="flex shrink-0 items-center justify-between border-b border-ink-100 bg-gradient-to-r from-primary-50 to-white px-5 py-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-700">Node workspace</p>
+                  <h3 className="mt-1 text-lg font-bold text-ink-900">{activeSidePanel === "RESOURCES" ? "Learning Resources" : "Learning Activities"}</h3>
+                  <p className="mt-0.5 text-sm text-ink-600">{nodeTitle || "Selected node"}</p>
+                </div>
+                <button type="button" onClick={() => setActiveSidePanel(null)} aria-label="Close panel" className="rounded-xl p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                  <IoCloseSharp className="h-5 w-5" />
+                </button>
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+                {activeSidePanel === "RESOURCES" ? (
+                  <div className="rounded-xl border border-ink-200 bg-ink-50 p-4">
+                    <p className="mb-3 text-sm leading-5 text-ink-600">Files and links that support learning this node. Changes save to Draft and appear to learners after Publish.</p>
+                    <NodeResourcesEditor nodeId={id} data={nodeData} />
+                  </div>
+                ) : roadmapId ? (
+                  <NodeActivityEditor roadmapId={roadmapId} nodeId={id} nodeTitle={nodeTitle} />
+                ) : (
+                  <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Save this roadmap before adding learning activities.</p>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
       </div>
     </div>
   );

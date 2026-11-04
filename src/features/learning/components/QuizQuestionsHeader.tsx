@@ -27,6 +27,8 @@ export interface QuizQuestionsHeaderProps {
   onImport: (file: File) => void;
   onTemplateExcel: () => void;
   onTemplateCsv: () => void;
+  showSettings?: boolean;
+  saveLabel?: string;
 }
 
 export default function QuizQuestionsHeader({
@@ -45,6 +47,8 @@ export default function QuizQuestionsHeader({
   onImport,
   onTemplateExcel,
   onTemplateCsv,
+  showSettings = true,
+  saveLabel = "Save questions",
 }: QuizQuestionsHeaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -213,13 +217,13 @@ export default function QuizQuestionsHeader({
           </button>
 
           {/* Settings */}
-          <button
+          {showSettings && <button
             onClick={onSettings}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-transparent px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-blue-400 hover:text-blue-600"
           >
             <FaCog />
             Settings
-          </button>
+          </button>}
 
           {/* Save */}
           <button
@@ -228,7 +232,7 @@ export default function QuizQuestionsHeader({
             className="inline-flex items-center gap-2 rounded-xl border border-blue-500 bg-transparent px-5 py-2.5 text-sm font-semibold text-blue-600 transition-all hover:bg-blue-50 disabled:opacity-60"
           >
             <FaSave />
-            {isSaving ? "Saving..." : "Save questions"}
+            {isSaving ? "Saving..." : saveLabel}
           </button>
         </div>
       </div>

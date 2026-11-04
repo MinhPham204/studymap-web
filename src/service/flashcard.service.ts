@@ -20,8 +20,11 @@ export const FlashcardService = {
   getTeacherSet: (setId: string): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.get(`${TEACHER_PATH}/${setId}`),
 
-  duplicateSet: (setId: string, title: string): Promise<ApiResponse<FlashcardSet>> =>
-    axiosInstance.post(`${TEACHER_PATH}/${setId}/duplicate`, { title }),
+  getPublishedSetForRoadmap: (setId: string, roadmapId: string): Promise<ApiResponse<FlashcardSet>> =>
+    axiosInstance.get(`${TEACHER_PATH}/${setId}/published`, { params: { roadmapId } }),
+
+  duplicateSet: (setId: string, title: string, requestId: string): Promise<ApiResponse<FlashcardSet>> =>
+    axiosInstance.post(`${TEACHER_PATH}/${setId}/duplicate`, { title, requestId }),
 
   createSet: (payload: FlashcardSetPayload): Promise<ApiResponse<FlashcardSet>> =>
     axiosInstance.post(TEACHER_PATH, payload),
@@ -76,8 +79,14 @@ export const FlashcardService = {
   getAvailableSets: (): Promise<ApiResponse<FlashcardSet[]>> =>
     axiosInstance.get(`${STUDENT_PATH}/sets`),
 
+  getPublishedSetsForRoadmap: (roadmapId: string): Promise<ApiResponse<FlashcardSet[]>> =>
+    axiosInstance.get(`${STUDENT_PATH}/roadmaps/${encodeURIComponent(roadmapId)}/sets`),
+
   startSession: (setId: string): Promise<ApiResponse<FlashcardSession>> =>
     axiosInstance.post(`${STUDENT_PATH}/sets/${setId}/sessions`),
+
+  startPublishedSession: (roadmapId: string, setId: string): Promise<ApiResponse<FlashcardSession>> =>
+    axiosInstance.post(`${STUDENT_PATH}/roadmaps/${encodeURIComponent(roadmapId)}/sets/${encodeURIComponent(setId)}/sessions`),
 
   getSession: (sessionId: string): Promise<ApiResponse<FlashcardSession>> =>
     axiosInstance.get(`${STUDENT_PATH}/sessions/${sessionId}`),

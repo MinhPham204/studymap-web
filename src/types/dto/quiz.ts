@@ -17,7 +17,7 @@ export const DifficultyQuiz = {
 } as const;
 
 // Question Type type and const
-export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE';
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER';
 
 export const QuestionType = {
   MULTIPLE_CHOICE: 'MULTIPLE_CHOICE' as QuestionType,

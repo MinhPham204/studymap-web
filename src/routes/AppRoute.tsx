@@ -14,6 +14,8 @@ const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("../pages/PaymentCancel"));
 const CommunityPage = lazy(() => import("../pages/CommunityPage"));
 const ContentLibraryPage = lazy(() => import("../pages/ContentLibraryPage"));
+const ContentAssetPreviewPage = lazy(() => import("../pages/content-library/ContentAssetPreviewPage"));
+const ContentCopyEditorPage = lazy(() => import("../pages/content-library/ContentCopyEditorPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const ClassesPage = lazy(() => import("../pages/classes/ClassesPage"));
 const ClassDetailPage = lazy(() => import("../pages/classes/ClassDetailPage"));
@@ -78,6 +80,8 @@ function AppRoute() {
           />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/content-library" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentLibraryPage /></ProtectedRoute>} />
+          <Route path="/content-library/open/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentAssetPreviewPage /></ProtectedRoute>} />
+          <Route path="/content-library/copy/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentCopyEditorPage /></ProtectedRoute>} />
           <Route path="/classes" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassesPage /></ProtectedRoute>} />
           <Route path="/classes/join" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}><JoinClassPage /></ProtectedRoute>} />
           <Route path="/classes/:classId" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassDetailPage /></ProtectedRoute>} />

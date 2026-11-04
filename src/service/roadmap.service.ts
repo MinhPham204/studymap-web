@@ -6,7 +6,6 @@ import type {
 } from '../types/dto/comment.dto';
 import type {
   AccessStatusRoadmap,
-  AddRoadmapResourceRequest,
   AddTeacherRequest,
   AddStudentRequest,
   CreateFocusSessionRequest,
@@ -28,7 +27,6 @@ import type {
   RoadmapFocusTrackingResponse,
   RoadmapNoteResponse,
   RoadmapReactionResponse,
-  RoadmapResourceResponse,
   RoadmapResponse,
   RoadmapTrackingProgressResponse,
   Role,
@@ -97,6 +95,7 @@ export const RoadmapService = {
   attachActivityToDraft: (id: string, attachment: AttachRoadmapActivityRequest): Promise<ApiResponse<RoadmapDraftResponse>> =>
     axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments`, attachment),
   createAndAttachDraftActivity: (id: string, request: {
+    requestId: string;
     assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
     scope: "ROADMAP" | "NODE";
     nodeId?: string | null;
@@ -104,9 +103,19 @@ export const RoadmapService = {
     quiz?: unknown;
     assignment?: unknown;
     flashcard?: unknown;
+    initialQuestions?: Array<{
+      questionText: string;
+      questionType: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER";
+      codeSnippet?: string;
+      imageUrl?: string;
+      explanation?: string;
+      correctAnswer?: string;
+      points: number;
+      options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number }>;
+    }>;
   }): Promise<ApiResponse<{ assetType: string; assetId: string; title: string; draft: RoadmapDraftResponse }>> =>
     axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/create`, request),
-  replaceDraftActivity: (id: string, logicalActivityId: string, request: { expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string }): Promise<ApiResponse<RoadmapDraftResponse>> =>
+  replaceDraftActivity: (id: string, logicalActivityId: string, request: { expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string; expectedCheckpointId: string; expectedCheckpointSequence: number }): Promise<ApiResponse<RoadmapDraftResponse>> =>
     axiosInstance.patch(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/${encodeURIComponent(logicalActivityId)}`, request),
   replacePublishedActivity: (id: string, logicalActivityId: string, request: { requestId: string; expectedPublishEventId: string; expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string }): Promise<ApiResponse<RoadmapPublishedResponse>> =>
     axiosInstance.patch(`${CONTEXT_PATH}/api/roadmap/${id}/published/attachments/${encodeURIComponent(logicalActivityId)}`, request),
@@ -128,8 +137,14 @@ export const RoadmapService = {
     id: string,
     name: string,
     source: "DRAFT" | "PUBLISHED",
+    requestId: string,
+    checkpoint?: { checkpointId?: string | null; checkpointSequence?: number },
   ): Promise<ApiResponse<{ id: string; name: string }>> =>
-    axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/duplicate`, { name, source }),
+    axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/duplicate`, {
+      name, source, requestId,
+      expectedCheckpointId: checkpoint?.checkpointId ?? null,
+      expectedCheckpointSequence: checkpoint?.checkpointSequence ?? null,
+    }),
   getPublicRoadmapById: (
     id: string,
   ): Promise<ApiResponse<RoadmapResponse>> => {
@@ -167,26 +182,6 @@ export const RoadmapService = {
   ): Promise<ApiResponse<boolean>> => {
     const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}`;
     return axiosInstance.patch(url, nodeTracking);
-  },
-  getResources: (
-    roadmapId: string,
-  ): Promise<ApiResponse<RoadmapResourceResponse[]>> => {
-    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources`;
-    return axiosInstance.get(url);
-  },
-  addResource: (
-    roadmapId: string,
-    payload: AddRoadmapResourceRequest,
-  ): Promise<ApiResponse<RoadmapResourceResponse>> => {
-    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources`;
-    return axiosInstance.post(url, payload);
-  },
-  removeResource: (
-    roadmapId: string,
-    resourceId: string,
-  ): Promise<ApiResponse<string>> => {
-    const url = `${CONTEXT_PATH}/api/roadmap/${roadmapId}/resources/${resourceId}`;
-    return axiosInstance.delete(url);
   },
   getRoadmapPermission(
     roadmapId: string,
