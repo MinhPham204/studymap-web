@@ -29,12 +29,14 @@ export type RoadmapDraftResponse = RoadmapResponse & {
 };
 
 export type RoadmapActivityAttachment = {
+  id?: string;
   logicalActivityId: string;
   scope: "ROADMAP" | "NODE";
   nodeId?: string | null;
   assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
   assetId: string;
   position: number;
+  requiredVideoResourceIds?: string[];
 };
 
 export type AttachRoadmapActivityRequest = Omit<RoadmapActivityAttachment, "logicalActivityId">;

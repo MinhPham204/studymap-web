@@ -7,6 +7,7 @@ import type {
   PaymentHistoryItem,
   PaymentOrder,
   PaymentOrderType,
+  PlanUpgradeQuote,
   PlanResponse,
   RenewalReminder,
   SubscriptionResponse,
@@ -42,6 +43,11 @@ export const PaymentService = {
   getPlanLimits: () =>
     axiosInstance.get<never, ApiResponse<EffectivePlanLimits>>(
       `${PAYMENT_PATH}/api/v1/subscriptions/current/plan-limits`,
+    ),
+
+  getUpgradeQuote: (planCode: string) =>
+    axiosInstance.get<never, ApiResponse<PlanUpgradeQuote>>(
+      `${PAYMENT_PATH}/api/v1/subscriptions/upgrade-quote`, { params: { planCode } },
     ),
 
   createPaymentOrder: (

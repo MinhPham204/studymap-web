@@ -20,6 +20,9 @@ export default function PublishedRoadmapPreviewPage() {
   const [showLearningKit, setShowLearningKit] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ nodeId: string; nonce: number } | null>(null);
   const [autoOpenRequest, setAutoOpenRequest] = useState<{ nodeId: string; nonce: number } | null>(null);
+  const publishedActivityCount = published?.attachments?.length ?? 0;
+  const roadmapActivityCount = published?.attachments?.filter((attachment) => attachment.scope === "ROADMAP").length ?? 0;
+  const nodeResourceCount = published?.nodes?.reduce((total, node) => total + (node.resources?.length ?? 0), 0) ?? 0;
 
   useEffect(() => {
     let active = true;
@@ -93,7 +96,8 @@ export default function PublishedRoadmapPreviewPage() {
                   <p className="text-sm font-semibold text-ink-800">Currently published version</p>
                   {published && <button type="button" onClick={() => setShowLearningKit(true)} className="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-semibold text-primary-800 shadow-sm transition-colors hover:border-primary-300 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><HiOutlineDocumentText className="h-4 w-4" />Learning Kit</button>}
                 </div>
-                <p className="mt-1 text-xs text-ink-500">Changes in Draft won&apos;t appear until published. Use Learning Kit to browse published resources and activities by node.</p>
+                <p className="mt-1 text-xs text-ink-500">Changes in Draft won&apos;t appear until published. Learning Kit organizes activities at roadmap level and by node.</p>
+                <p className="mt-1 text-xs font-medium text-ink-600">{publishedActivityCount} published activities · {roadmapActivityCount} at roadmap level · {nodeResourceCount} node resources</p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <span className="rounded-full border border-ink-200 bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink-600">Learner progress is hidden in preview</span>

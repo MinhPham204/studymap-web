@@ -31,8 +31,8 @@ describe("PublishedRoadmapPreviewPage", () => {
     expect(await screen.findByRole("heading", { name: "Published roadmap" })).toBeTruthy();
     expect(screen.getByTestId("published-graph").textContent).toBe("1 nodes");
     expect(screen.getByText("Published Preview")).toBeTruthy();
-    expect(screen.getByText("This is the currently published version. Changes in Draft won't appear until published.")).toBeTruthy();
-    expect(screen.getByText("1 published activities · 0 node resources")).toBeTruthy();
+    expect(screen.getByText("Changes in Draft won't appear until published. Learning Kit organizes activities at roadmap level and by node.")).toBeTruthy();
+    expect(screen.getByText("1 published activities · 1 at roadmap level · 0 node resources")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to Editor" }).getAttribute("href")).toBe("/roadmap/edt/r1");
     expect(RoadmapService.getCurrentPublishedRoadmap).toHaveBeenCalledWith("r1");
   });

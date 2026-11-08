@@ -43,10 +43,12 @@ const StudentAssignmentsWorkspacePage = lazy(
 const TeacherAssignmentsWorkspacePage = lazy(
   () => import("../pages/assignment/TeacherAssignmentsWorkspacePage"),
 );
+const NewRoadmapAssignmentPage = lazy(() => import("../pages/assignment/NewRoadmapAssignmentPage"));
 const GenerateRoadmapPage = lazy(() => import("../pages/roadmap/GenerateRoadmapPage"));
 const GenerationProgressPage = lazy(() => import("../pages/roadmap/GenerationProgressPage"));
 const GenerationHistoryPage = lazy(() => import("../pages/roadmap/GenerationHistoryPage"));
 const TeacherFlashcardsPage = lazy(() => import("../pages/flashcard/TeacherFlashcardsPage"));
+const NewRoadmapFlashcardSetPage = lazy(() => import("../pages/flashcard/NewRoadmapFlashcardSetPage"));
 const StudentFlashcardsPage = lazy(() => import("../pages/flashcard/StudentFlashcardsPage"));
 const FlashcardStudyPage = lazy(() => import("../pages/flashcard/FlashcardStudyPage"));
 const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossaryPage"));
@@ -96,19 +98,11 @@ function AppRoute() {
           />
           <Route
             path="/billing/success"
-            element={
-              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
-                <PaymentSuccess />
-              </ProtectedRoute>
-            }
+            element={<PaymentSuccess />}
           />
           <Route
             path="/billing/cancel"
-            element={
-              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
-                <PaymentCancel />
-              </ProtectedRoute>
-            }
+            element={<PaymentCancel />}
           />
           <Route
             path="/dashboard"
@@ -205,6 +199,14 @@ function AppRoute() {
           }
         />
         <Route
+            path="/assignments/new"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <NewRoadmapAssignmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
           path="/assignments/teacher"
           element={
             <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
@@ -212,7 +214,8 @@ function AppRoute() {
             </ProtectedRoute>
           }
         />
-        <Route
+          <Route path="/flashcards/teacher/new" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><NewRoadmapFlashcardSetPage /></ProtectedRoute>} />
+          <Route
           path="/flashcards/teacher"
           element={
             <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>

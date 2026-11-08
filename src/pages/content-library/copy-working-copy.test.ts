@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COPY_DRAFT_STORE, CopyWorkingCopyRepository, buildSaveCopyPayload, copyDraftKey, createWorkingCopy, decideUnsavedNavigation, isCopyDirty, isCopyPayloadValid, isWorkingCopyCurrent, localDraftErrorMessage, shouldWarnBeforeUnload } from "./copy-working-copy";
+import { COPY_DRAFT_STORE, CopyWorkingCopyRepository, buildSaveCopyPayload, copyDraftKey, createWorkingCopy, decideUnsavedNavigation, isCopyDirty, isCopyPayloadValid, isWorkingCopyCurrent, localDraftErrorMessage, shouldWarnBeforeUnload, toCopyQuestionPayload } from "./copy-working-copy";
 
 function makeIndexedDb() {
   const values = new Map<string, unknown>();
@@ -65,9 +65,20 @@ beforeEach(() => {
   vi.stubGlobal("indexedDB", fakeDb.indexedDB);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("content library working-copy model", () => {
+  it("adapts all supported question types without losing their answers or options", () => {
+    expect(toCopyQuestionPayload({ questionType: "MULTIPLE_CHOICE", questionText: "Pick", correctAnswer: "A",
+      options: [{ optionText: "A", imageUrl: "image-a", isCorrect: true }, { optionText: "B", isCorrect: false }] })).toMatchObject({
+      questionType: "MULTIPLE_CHOICE", correctAnswer: "A", options: [{ optionText: "A", imageUrl: "image-a", isCorrect: true }, { optionText: "B", isCorrect: false }],
+    });
+    expect(toCopyQuestionPayload({ questionType: "TRUE_FALSE", questionText: "True?", correctAnswer: "True",
+      options: [{ optionText: "True", isCorrect: true }, { optionText: "False", isCorrect: false }] }).questionType).toBe("TRUE_FALSE");
+    expect(toCopyQuestionPayload({ questionType: "SHORT_ANSWER", questionText: "Explain", correctAnswer: "Because" }))
+      .toMatchObject({ questionType: "SHORT_ANSWER", correctAnswer: "Because", options: [] });
+  });
+
   it("isolates drafts by asset type and source id", () => {
     expect(copyDraftKey("QUIZ", "asset-1")).not.toBe(copyDraftKey("FLASHCARD", "asset-1"));
     expect(copyDraftKey("QUIZ", "asset-1")).not.toBe(copyDraftKey("QUIZ", "asset-2"));
@@ -96,7 +107,7 @@ describe("content library working-copy model", () => {
     expect(request).not.toHaveProperty("evidence");
     expect(request).not.toHaveProperty("results");
     payload.questions[0].questionText = "Changed after request";
-    expect(request.questions[0].questionText).toBe("Question");
+    expect((request as { questions: Array<{ questionText: string }> }).questions[0].questionText).toBe("Question");
   });
 
   it("validates the content requirements for each copy editor", () => {
@@ -106,6 +117,8 @@ describe("content library working-copy model", () => {
     expect(isCopyPayloadValid("FLASHCARD", { title: "Cards", description: "", cards: [{ frontContent: "", backContent: "A" }] })).toBe(false);
     expect(isCopyPayloadValid("QUIZ", { title: "Quiz", description: "", questions: [{ questionText: "Question", questionType: "MULTIPLE_CHOICE", correctAnswer: "A", points: 1, options: [{ optionText: "A", isCorrect: true, orderIndex: 1 }, { optionText: "B", isCorrect: false, orderIndex: 2 }] }] })).toBe(true);
     expect(isCopyPayloadValid("QUIZ", { title: "Quiz", description: "", questions: [{ questionText: "Question", questionType: "MULTIPLE_CHOICE", correctAnswer: "A", points: 1, options: [{ optionText: "A", isCorrect: true, orderIndex: 1 }] }] })).toBe(false);
+    expect(isCopyPayloadValid("QUIZ", { title: "Quiz", description: "", questions: [] })).toBe(false);
+    expect(isCopyPayloadValid("QUIZ", { title: "Quiz", description: "", questions: [{ questionText: "Q", questionType: "SHORT_ANSWER", correctAnswer: "A", points: 1, options: [] }] })).toBe(true);
   });
 
   it("rejects stale version and mismatched type drafts during recovery", () => {

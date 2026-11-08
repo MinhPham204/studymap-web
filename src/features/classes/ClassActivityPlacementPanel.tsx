@@ -45,7 +45,7 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
     ]).then(([rows, published, quizzes, assignments, flashcards]) => {
       if (!active) return;
       setPlacements(rows);
-      setNodes((published.result.nodes ?? []).map((node) => ({ id: node.nodeId, label: node.label ?? node.nodeId })));
+      setNodes((published.result?.nodes ?? []).map((node) => ({ id: node.nodeId, label: node.label ?? node.nodeId })));
       const options = [
         ...(quizzes.result?.data ?? []).map((quiz) => ({ id: quiz.id, title: quiz.title, type: "QUIZ" as const })),
         ...(assignments.result?.data ?? []).map((assignment) => ({ id: assignment.id, title: assignment.title, type: "ASSIGNMENT" as const })),

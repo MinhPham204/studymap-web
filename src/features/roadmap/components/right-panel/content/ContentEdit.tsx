@@ -382,32 +382,33 @@ function ContentEdit({
                     and simple toolbar below.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="grid w-full max-w-[24rem] grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveSidePanel((current) => current === "RESOURCES" ? null : "RESOURCES")}
                     aria-expanded={activeSidePanel === "RESOURCES"}
                     aria-controls={`node-resources-panel-${id}`}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "RESOURCES" ? "border-primary-500 bg-primary-50 text-primary-800" : "border-ink-200 bg-white text-ink-800 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
+                    className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "RESOURCES" ? "border-primary-300 bg-primary-50 text-primary-800 shadow-sm" : "border-ink-200 bg-white text-ink-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
                   >
-                    <FaRegFileAlt className="h-4 w-4" />
-                    Learning Resources
-                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs text-ink-600">{nodeData.resources?.length ?? 0}</span>
+                    <FaRegFileAlt className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Learning Resources</span>
+                    <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs text-ink-600">{nodeData.resources?.length ?? 0}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveSidePanel((current) => current === "ACTIVITIES" ? null : "ACTIVITIES")}
                     aria-expanded={activeSidePanel === "ACTIVITIES"}
                     aria-controls={`node-activities-panel-${id}`}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "ACTIVITIES" ? "border-primary-500 bg-primary-50 text-primary-800" : "border-ink-200 bg-white text-ink-800 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
+                    className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${activeSidePanel === "ACTIVITIES" ? "border-primary-300 bg-primary-50 text-primary-800 shadow-sm" : "border-ink-200 bg-white text-ink-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
                   >
-                    <FaRegListAlt className="h-4 w-4" />
-                    Learning Activities
+                    <FaRegListAlt className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Learning Activities</span>
                   </button>
                   <button
+                    type="button"
                     onClick={handleImportFileClick}
                     disabled={isGenerating}
-                    className="rounded-xl border border-ink-900 px-4 py-2 text-sm font-medium text-ink-900 transition-all duration-200 hover:bg-ink-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 rounded-xl border border-ink-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800 shadow-sm transition-colors duration-200 hover:border-ink-400 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? "Importing..." : "Import file"}
                   </button>
@@ -441,7 +442,7 @@ function ContentEdit({
                       }
                     }}
                     disabled={isGenerating}
-                    className="flex items-center gap-2 rounded-xl border border-ink-900 px-4 py-2 text-sm font-medium text-ink-900 transition-all duration-200 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 rounded-xl border border-primary-600 bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:border-primary-700 hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? (
                       <>
@@ -449,9 +450,9 @@ function ContentEdit({
                         Generating...
                       </>
                     ) : (
-                      <div onClick={handleGenerateDraft}>
-                        <HiSparkles className="w-4 h-4" />
-                        Generate Draft
+                      <div onClick={handleGenerateDraft} className="flex items-center justify-center gap-2">
+                        <HiSparkles className="h-4 w-4" />
+                        <span>Generate Draft</span>
                       </div>
                     )}
                   </button>

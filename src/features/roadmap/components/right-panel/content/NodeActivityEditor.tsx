@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ContentLibraryService, type LibraryAsset, type LibraryPage, type LibraryPreview } from "../../../../../service/content-library.service";
 import { RoadmapService } from "../../../../../service/roadmap.service";
 import type { RoadmapActivityAttachment, RoadmapDraftResponse } from "../../../../../types/dto/roadmap.dto";
 import { CreateQuizModal } from "../../quizz/CreateQuizModal";
-import AssignmentForm from "../../../../assignment/components/AssignmentForm";
 import type { QuizFormData } from "../../../../../types/dto/quiz";
-import type { AssignmentFormData } from "../../../../../types/dto/assignment";
 import { getErrorMessage } from "../../../../learning/utils/error-handler";
 import LibraryOptInDialog from "../../../../../components/LibraryOptInDialog";
 
@@ -34,17 +32,14 @@ export default function NodeActivityEditor({ roadmapId, nodeId, nodeTitle }: { r
   const [pendingLibraryPrompt, setPendingLibraryPrompt] = useState<{ type: ActivityType; id: string; title: string } | null>(null);
   const [libraryPromptBusy, setLibraryPromptBusy] = useState(false);
   const [libraryPromptError, setLibraryPromptError] = useState("");
-  const [flashcardTitle, setFlashcardTitle] = useState("");
-  const [flashcardDescription, setFlashcardDescription] = useState("");
-  const createRequestId = useRef<{ fingerprint: string; id: string } | null>(null);
 
   const load = useCallback(async () => {
     const [draftResponse, libraryResponse] = await Promise.all([
       RoadmapService.getRoadmapDraft(roadmapId),
       ContentLibraryService.list(assetType, query, pageIndex, 50),
     ]);
-    setDraft(draftResponse.result);
-    setPage(libraryResponse.result);
+    setDraft(draftResponse.result ?? null);
+    setPage(libraryResponse.result ?? null);
     const rows = libraryResponse.result?.data ?? [];
     setAssets(rows);
     setAssetId((current) => rows.some((asset) => asset.id === current) ? current : rows[0]?.id ?? "");
@@ -72,20 +67,20 @@ export default function NodeActivityEditor({ roadmapId, nodeId, nodeTitle }: { r
   }, [draft?.attachments, nodeId]);
   const nodeIsCheckpointed = Boolean(draft?.nodes?.some((node) => node.nodeId === nodeId));
   const attach = async (type: ActivityType, id: string) => {
-    if (busy || !draft) return;
+    if (busy || !draft || type !== "QUIZ") return;
     setBusy(true); setError("");
     try {
       const next = await RoadmapService.attachActivityToDraft(roadmapId, {
         scope: "NODE", nodeId, assetType: type, assetId: id,
         position: attached.filter((item) => item.assetType === type).length,
       });
-      setDraft(next.result);
+      setDraft(next.result ?? null);
     } catch (cause) { setError(getErrorMessage(cause)); }
     finally { setBusy(false); }
   };
 
-  const create = async (type: ActivityType, payload: { quiz?: QuizFormData; assignment?: AssignmentFormData; flashcard?: { title: string; description: string } }) => {
-    if (busy || !draft) return;
+  const create = async (type: ActivityType, payload: { quiz?: QuizFormData }) => {
+    if (busy || !draft || type !== "QUIZ") return;
     if (type === "QUIZ" && payload.quiz) {
       setCreateType(null);
       navigate("/quizzes/new/questions", {
@@ -101,29 +96,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId, nodeTitle }: { r
       });
       return;
     }
-    setBusy(true); setError("");
-    try {
-      const fingerprint = JSON.stringify({ nodeId, type, payload });
-      if (createRequestId.current?.fingerprint !== fingerprint) createRequestId.current = { fingerprint, id: crypto.randomUUID() };
-      const response = await RoadmapService.createAndAttachDraftActivity(roadmapId, {
-        requestId: createRequestId.current.id,
-        assetType: type, scope: "NODE", nodeId,
-        quiz: payload.quiz,
-        assignment: payload.assignment ? {
-          title: payload.assignment.title,
-          description: payload.assignment.description,
-          type: payload.assignment.type === "file" ? "FILE_UPLOAD" : "TEXT_SUBMISSION",
-        } : undefined,
-        flashcard: payload.flashcard ? { ...payload.flashcard, roadmapId, nodeId, visible: false } : undefined,
-      });
-      if (!response.result) return;
-      setDraft(response.result.draft);
-      setCreateType(null);
-      createRequestId.current = null;
-      setPendingLibraryPrompt({ type, id: response.result.assetId, title: response.result.title });
-      await load();
-    } catch (cause) { setError(getErrorMessage(cause)); }
-    finally { setBusy(false); }
+    return;
   };
 
   const resolveLibraryPrompt = async (saveToLibrary: boolean) => {
@@ -175,16 +148,16 @@ export default function NodeActivityEditor({ roadmapId, nodeId, nodeTitle }: { r
       </li>)}
       {attachedInTab.length === 0 && <li className="rounded-xl border border-dashed border-ink-200 bg-white/70 px-3 py-3 text-sm text-ink-500">No {assetType.toLowerCase()} activities attached to this node yet.</li>}
     </ul>
+    {assetType === "QUIZ" ? <>
     <div className="mt-4 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
       <label className="sr-only" htmlFor={`activity-search-${nodeId}`}>Search library</label><input id={`activity-search-${nodeId}`} value={query} onChange={(event) => { setQuery(event.target.value); setPageIndex(0); }} placeholder="Search saved activities" className="min-w-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" />
       <label className="sr-only" htmlFor={`activity-asset-${nodeId}`}>Saved activity</label><select id={`activity-asset-${nodeId}`} value={assetId} onChange={(event) => setAssetId(event.target.value)} className="min-w-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><option value="">No saved activities found</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.title}</option>)}</select>
-      <button type="button" onClick={() => void attach(assetType, assetId)} disabled={busy || !assetId || !nodeIsCheckpointed} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : "Attach"}</button>
+      <button type="button" onClick={() => void attach(assetType, assetId)} disabled={busy || !assetId || !nodeIsCheckpointed || assetType !== "QUIZ"} title={assetType === "QUIZ" ? undefined : "Assignment and Flashcard activities are attached to the roadmap."} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : "Attach Quiz"}</button>
     </div>
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-ink-500">Page {(page?.page ?? 0) + 1} of {Math.max(page?.totalPages ?? 0, 1)}</p><div className="flex gap-2"><button type="button" onClick={() => setPageIndex((value) => Math.max(value - 1, 0))} disabled={pageIndex === 0 || busy} className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:bg-ink-50 disabled:opacity-50">Previous</button><button type="button" onClick={() => setPageIndex((value) => Math.min(value + 1, (page?.totalPages ?? 1) - 1))} disabled={busy || pageIndex + 1 >= (page?.totalPages ?? 0)} className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:bg-ink-50 disabled:opacity-50">Next</button></div></div>
-    <div className="mt-3 flex flex-wrap gap-2 border-t border-ink-100 pt-3"><button type="button" disabled={!nodeIsCheckpointed || busy} onClick={() => setCreateType(assetType)} className="rounded-lg border border-primary-200 bg-white px-3 py-2 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50">Create {assetType === "QUIZ" ? "Quiz" : assetType === "ASSIGNMENT" ? "Assignment" : "Flashcard set"}</button></div>
+    <div className="mt-3 flex flex-wrap gap-2 border-t border-ink-100 pt-3"><button type="button" disabled={!nodeIsCheckpointed || busy} onClick={() => setCreateType("QUIZ")} className="rounded-lg border border-primary-200 bg-white px-3 py-2 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50">Create Quiz for this node</button></div>
+    </> : <p role="status" className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/70 px-4 py-3 text-xs leading-5 text-ink-600">These are existing node placements kept for legacy content. New assignments and flashcards are created from Roadmap Kit.</p>}
     <CreateQuizModal isOpen={createType === "QUIZ"} onClose={() => setCreateType(null)} onCreate={(data) => create("QUIZ", { quiz: data })} isCreating={busy} contextLabel="node" />
-    {createType === "ASSIGNMENT" && <div role="dialog" aria-label="Create assignment for node" className="mt-3 rounded-xl border border-ink-200 bg-white p-4"><h4 className="mb-3 font-semibold text-ink-900">Create Assignment for this node</h4><AssignmentForm onSubmit={(data: AssignmentFormData) => create("ASSIGNMENT", { assignment: data })} onCancel={() => setCreateType(null)} /></div>}
-    {createType === "FLASHCARD" && <div role="dialog" aria-label="Create flashcard set for node" className="mt-3 space-y-3 rounded-xl border border-ink-200 bg-white p-4"><h4 className="font-semibold text-ink-900">Create Flashcard set for this node</h4><input aria-label="Flashcard set title" value={flashcardTitle} onChange={(event) => setFlashcardTitle(event.target.value)} placeholder="Set title" className="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"/><textarea aria-label="Flashcard set description" value={flashcardDescription} onChange={(event) => setFlashcardDescription(event.target.value)} placeholder="Description (optional)" className="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm"/><div className="flex justify-end gap-2"><button type="button" onClick={() => setCreateType(null)} className="rounded-lg border px-3 py-2 text-sm hover:bg-ink-50">Cancel</button><button type="button" disabled={busy || !flashcardTitle.trim()} onClick={() => void create("FLASHCARD", { flashcard: { title: flashcardTitle.trim(), description: flashcardDescription.trim() } })} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800 disabled:opacity-50">Create and attach</button></div></div>}
     {pendingLibraryPrompt && <LibraryOptInDialog title={pendingLibraryPrompt.title}
       destination={`node ${nodeTitle || nodeId} in this Draft`}
       saving={libraryPromptBusy} error={libraryPromptError} onChoose={(save) => void resolveLibraryPrompt(save)} />}

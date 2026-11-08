@@ -186,15 +186,17 @@ function ViewRoadmapPage() {
   const loadRoadmapForView = useCallback(async () => {
     if (allocationId && classId) {
       const { published } = await classroomService.publishedAllocation(classId, allocationId);
+      const publishedRoadmapId = published.roadmapId || id;
+      if (!publishedRoadmapId) throw new Error("The class allocation has no Published roadmap.");
       return { result: {
-        id: published.roadmapId,
+        id: publishedRoadmapId,
         name: published.name,
         description: published.description,
         nodes: published.nodes,
         edges: published.edges,
         scope: "GROUP",
         category: published.category,
-        ownerId: published.publishedBy,
+        ownerId: published.publishedBy ?? "",
         permission: "VIEW",
         totalStar: 0,
         starred: false,
@@ -209,14 +211,16 @@ function ViewRoadmapPage() {
     const publishedResponse = await RoadmapService.getCurrentPublishedRoadmap(id || "");
     const published = publishedResponse.result;
     const roadmapResponse = await RoadmapService.getRoadmapById(id || "");
+    const roadmap = roadmapResponse.result;
+    if (!published || !roadmap) throw new Error("The Published roadmap could not be loaded.");
     const legacyTrackingByNode = new Map(
-      (roadmapResponse.result.nodes || []).map((node) => [node.nodeId, node.trackingStatus]),
+      (roadmap.nodes || []).map((node) => [node.nodeId, node.trackingStatus]),
     );
 
     return {
       ...roadmapResponse,
       result: {
-        ...roadmapResponse.result,
+        ...roadmap,
         name: published.name,
         description: published.description,
         nodes: (published.nodes || []).map((node) => ({
@@ -467,6 +471,7 @@ function ViewRoadmapPage() {
       if (!duplicateRequestId.current) duplicateRequestId.current = crypto.randomUUID();
       if (duplicateSource === "DRAFT" && !duplicateCheckpoint.current) {
         const savedDraft = (await RoadmapService.getRoadmapDraft(id)).result;
+        if (!savedDraft) throw new Error("The current Draft checkpoint could not be loaded.");
         duplicateCheckpoint.current = {
           checkpointId: savedDraft.checkpointId ?? null,
           checkpointSequence: savedDraft.checkpointSequence ?? 0,
@@ -1367,13 +1372,15 @@ function ViewRoadmapPage() {
           </div>
         </div>
       )}
-      {showLearningKit && id && !allocationId && (
+      {showLearningKit && id && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-2 sm:p-5" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setShowLearningKit(false);
         }}>
           <LearningKitPanel
             roadmapId={id}
             roadmapName={roadmap?.name}
+            classId={classId}
+            allocationId={allocationId}
             isTeacher={userRole === "TEACHER"}
             onClose={() => setShowLearningKit(false)}
             onNavigateToNode={(nodeId) => {
@@ -1455,15 +1462,11 @@ function ViewRoadmapPage() {
                 Comments
               </button>
               <button
-                onClick={() => allocationId
-                  ? navigate(userRole === "TEACHER"
-                    ? `/assignments/teacher?roadmapId=${id}`
-                    : `/assignments/student?roadmapId=${id}&allocationId=${encodeURIComponent(allocationId)}`)
-                  : setShowLearningKit(true)}
+                onClick={() => setShowLearningKit(true)}
                 className="group flex cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors shadow-sm"
               >
-                {allocationId ? <FaListCheck className="w-3.5 h-3.5 text-primary-500 transition-colors" /> : <HiOutlineDocumentText className="w-3.5 h-3.5 text-primary-500 transition-colors" />}
-                {allocationId ? "Assignments" : "Learning Kit"}
+                <HiOutlineDocumentText className="w-3.5 h-3.5 text-primary-500 transition-colors" />
+                Learning Kit
               </button>
               <button
                 onClick={handleOpenNotes}

@@ -113,7 +113,8 @@ export const RoadmapService = {
       points: number;
       options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number }>;
     }>;
-  }): Promise<ApiResponse<{ assetType: string; assetId: string; title: string; draft: RoadmapDraftResponse }>> =>
+    initialCards?: Array<{ frontContent: string; backContent: string; hint?: string }>;
+  }): Promise<ApiResponse<{ assetType: string; assetId: string; title: string; createdAt?: string | null; draft: RoadmapDraftResponse }>> =>
     axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/create`, request),
   replaceDraftActivity: (id: string, logicalActivityId: string, request: { expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string; expectedCheckpointId: string; expectedCheckpointSequence: number }): Promise<ApiResponse<RoadmapDraftResponse>> =>
     axiosInstance.patch(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/${encodeURIComponent(logicalActivityId)}`, request),

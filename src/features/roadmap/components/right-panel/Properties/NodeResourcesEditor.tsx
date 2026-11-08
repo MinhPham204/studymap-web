@@ -6,7 +6,7 @@ import { useUpdateNode } from "../../../hooks/useUpdateNode";
 import { useAppSelector } from "../../../../../store/hooks";
 import AddResourceModal, { type ResourceResult } from "./components/AddResource";
 import { uploadRoadmapAsset } from "../../../utils/roadmap-upload";
-import { getResourceHref } from "../../nodes/ResourceNode";
+import { getResourceHref } from "../../nodes/resource-link";
 
 export default function NodeResourcesEditor({
   nodeId,

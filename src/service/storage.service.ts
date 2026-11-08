@@ -34,6 +34,7 @@ export interface FileInfoResponse {
   name: string;
   originalName: string;
   contentType: string;
+  videoDurationMillis?: number | null;
   size: number;
   md5Checksum: string;
   downloadUrl: string;

@@ -12,25 +12,9 @@ const EMPTY_FORM_VALUES: AssignmentFormData = {
   visibility: "visible",
 };
 
-const formatDateTimeLocalValue = (value?: string) => {
-  if (!value) return "";
-  const parsedDate = new Date(value);
-  if (Number.isNaN(parsedDate.getTime())) return value.slice(0, 16);
-  const year = parsedDate.getFullYear();
-  const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-  const day = String(parsedDate.getDate()).padStart(2, "0");
-  const hours = String(parsedDate.getHours()).padStart(2, "0");
-  const minutes = String(parsedDate.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-};
-
 const mapInitialFormValues = (initialData?: AssignmentFormData): AssignmentFormData => {
   if (!initialData) return EMPTY_FORM_VALUES;
-  return {
-    ...initialData,
-    startDate: formatDateTimeLocalValue(initialData.startDate),
-    endDate: formatDateTimeLocalValue(initialData.endDate),
-  };
+  return { ...initialData };
 };
 
 interface LabelFieldProps {
@@ -105,8 +89,6 @@ export default function AssignmentForm({
   }, [initialData, reset]);
 
   const typeValue = watch("type");
-  const startDateValue = watch("startDate");
-  const endDateValue = watch("endDate");
   const descValue = watch("description");
 
   useEffect(() => {
@@ -115,15 +97,7 @@ export default function AssignmentForm({
 
   void typeValue;
 
-  const isDateRangeValid = () => {
-    if (!startDateValue || !endDateValue) return true;
-    return new Date(startDateValue) <= new Date(endDateValue);
-  };
-
-  const onFormSubmit = (data: AssignmentFormData) => {
-    if (!isDateRangeValid()) return;
-    onSubmit(data);
-  };
+  const onFormSubmit = (data: AssignmentFormData) => onSubmit(data);
 
   return (
     <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-5">
@@ -264,45 +238,11 @@ export default function AssignmentForm({
         )}
       />
 
-      {/* Date Range */}
-      <div className="space-y-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-400">
-          Duration<span className="ml-1 text-rose-500">*</span>
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <LabelField label="Starts" error={errors.startDate?.message}>
-            <input
-              type="datetime-local"
-              {...register("startDate", { required: "Start date is required" })}
-              className={`${inputBase} ${errors.startDate ? inputError : ""}`}
-            />
-          </LabelField>
-          <LabelField
-            label="Ends"
-            error={
-              errors.endDate?.message ||
-              (startDateValue && endDateValue && !isDateRangeValid() ? "Must be after start" : undefined)
-            }
-          >
-            <input
-              type="datetime-local"
-              {...register("endDate", {
-                required: "End date is required",
-                validate: () => isDateRangeValid() || "End date must be after start date",
-              })}
-              className={`${inputBase} ${
-                errors.endDate || (startDateValue && endDateValue && !isDateRangeValid()) ? inputError : ""
-              }`}
-            />
-          </LabelField>
-        </div>
-      </div>
-
       {/* Actions */}
       <div className="flex gap-2.5 pt-1">
         <button
           type="submit"
-          disabled={!isValid || !isDateRangeValid()}
+          disabled={!isValid}
           className="group/btn inline-flex flex-1 items-center justify-between rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
         >
           {isEditing ? "Save changes" : "Create assignment"}

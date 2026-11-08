@@ -2,139 +2,110 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ContentLibraryPage from "./ContentLibraryPage";
-import { AssignmentService } from "../service/assignment.service";
-import { FlashcardService } from "../service/flashcard.service";
-import { QuizService } from "../service/quiz.service";
+import { ContentLibraryService } from "../service/content-library.service";
 import { RoadmapService } from "../service/roadmap.service";
 import { classroomService } from "../features/classes/class.service";
 
-vi.mock("../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn(), duplicateAssignment: vi.fn() } }));
-vi.mock("../service/flashcard.service", () => ({ FlashcardService: { getTeacherSets: vi.fn(), duplicateSet: vi.fn() } }));
-vi.mock("../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn(), duplicateQuiz: vi.fn() } }));
+vi.mock("../service/content-library.service", () => ({ ContentLibraryService: { list: vi.fn(), preview: vi.fn(), setListed: vi.fn() } }));
 vi.mock("../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getRoadmapDraft: vi.fn(), attachActivityToDraft: vi.fn(), createAndAttachDraftActivity: vi.fn(), getAssetUsage: vi.fn(), replaceDraftActivity: vi.fn(), getCurrentPublishedRoadmap: vi.fn(), replacePublishedActivity: vi.fn() } }));
-vi.mock("../features/classes/class.service", () => ({ classroomService: { get: vi.fn(), overrideSharedActivity: vi.fn(), replacePlacement: vi.fn(), requestRedo: vi.fn() } }));
+vi.mock("../features/classes/class.service", () => ({ classroomService: { list: vi.fn(), get: vi.fn(), addPlacement: vi.fn(), overrideSharedActivity: vi.fn(), replacePlacement: vi.fn(), requestRedo: vi.fn() } }));
+
+const assets = {
+  ASSIGNMENT: [{ id: "a1", title: "Assignment one", description: "Instructions", assetType: "ASSIGNMENT", listed: true }],
+  QUIZ: [{ id: "q1", title: "Quiz one", description: "Questions", assetType: "QUIZ", listed: true }],
+  FLASHCARD: [{ id: "f1", title: "Flashcard one", description: "Terms", assetType: "FLASHCARD", listed: true }],
+};
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [{ id: "r1", name: "Roadmap", nodes: [], edges: [], scope: "GROUP", category: null, ownerId: "t1", totalStar: 0 }] } } as never);
-  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({ code: 1000, result: { id: "r1", roadmapId: "r1", name: "Roadmap draft", nodes: [{ nodeId: "n1", label: "Node one" }], edges: [], scope: "GROUP", category: null, ownerId: "t1", totalStar: 0, checkpointSequence: 1 } } as never);
+  vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [
+    { id: "r1", name: "Roadmap one", nodes: [], edges: [], scope: "GROUP", category: null, ownerId: "teacher", totalStar: 0 },
+    { id: "r2", name: "Roadmap two", nodes: [], edges: [], scope: "GROUP", category: null, ownerId: "teacher", totalStar: 0 },
+  ] } } as never);
+  vi.mocked(RoadmapService.getRoadmapDraft).mockImplementation(async (roadmapId: string) => ({ code: 1000, result: { id: roadmapId, roadmapId, name: `Draft ${roadmapId}`, nodes: [{ nodeId: "n1", label: "Node one" }], edges: [], scope: "GROUP", category: null, ownerId: "teacher", totalStar: 0, checkpointSequence: 1 } } as never));
   vi.mocked(RoadmapService.attachActivityToDraft).mockResolvedValue({ code: 1000 } as never);
-  vi.mocked(RoadmapService.createAndAttachDraftActivity).mockResolvedValue({ code: 1000, result: { assetType: "QUIZ", assetId: "q-new", title: "New quiz" } } as never);
   vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [] } as never);
-  vi.mocked(RoadmapService.replaceDraftActivity).mockResolvedValue({ code: 1000 } as never);
-  vi.mocked(QuizService.getQuizzes).mockResolvedValue({ code: 1000, result: { data: [{ id: "q1", title: "Quiz one", teacherId: "t1", visible: false, questionCount: 1 }] } } as never);
-  vi.mocked(AssignmentService.getTeacherWorkspace).mockResolvedValue({ code: 1000, result: { data: [] } } as never);
-  vi.mocked(FlashcardService.getTeacherSets).mockResolvedValue({ code: 1000, result: [] } as never);
-  vi.mocked(classroomService.overrideSharedActivity).mockResolvedValue({ id: "override-1", logicalActivityId: "activity-1", events: [{ requestId: "change-1" }] } as never);
-  vi.mocked(classroomService.get).mockResolvedValue({ classId: "c1", students: [{ userId: "s1", displayName: "Student" }] } as never);
+  vi.mocked(ContentLibraryService.list).mockImplementation(async (kind) => ({ code: 1000, result: { data: assets[kind], page: 0, size: 50, totalElements: assets[kind].length, totalPages: 1 } } as never));
+  vi.mocked(classroomService.list).mockResolvedValue([] as never);
 });
 afterEach(cleanup);
 
-describe("ContentLibraryPage", () => {
-  it("attaches a selected library quiz to the chosen Draft node", async () => {
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.change(screen.getByLabelText("Attach to"), { target: { value: "NODE" } });
-    await screen.findByRole("option", { name: "Node one" });
-    fireEvent.change(screen.getByLabelText("Node"), { target: { value: "n1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Attach to Draft" }));
+async function selectLibraryKind(label: string, title: string) {
+  render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
+  if (label !== "Assignments") fireEvent.click(screen.getByRole("button", { name: new RegExp(label) }));
+  await screen.findByText(title);
+}
+
+async function openAttach(title: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+  await screen.findByRole("dialog", { name: `Attach ${title}` });
+  await screen.findByRole("option", { name: "Roadmap one" });
+}
+
+describe("ContentLibraryPage attachment scope", () => {
+  it("attaches Assignment at roadmap scope without asking for a node", async () => {
+    await selectLibraryKind("Assignments", "Assignment one");
+    await openAttach("Assignment one");
+    expect(screen.queryByLabelText("Draft node")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
     await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledWith("r1", {
-      assetType: "QUIZ", assetId: "q1", scope: "NODE", nodeId: "n1", position: 0,
+      assetType: "ASSIGNMENT", assetId: "a1", scope: "ROADMAP", nodeId: null, position: 0,
     }));
-    expect((await screen.findByRole("status")).textContent).toContain("Publish the roadmap");
   });
 
-  it("creates a Quiz and attaches it to the selected Draft node through one request", async () => {
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.change(screen.getByLabelText("Attach to"), { target: { value: "NODE" } });
+  it("attaches Flashcards at roadmap scope without asking for a node", async () => {
+    await selectLibraryKind("Flashcards", "Flashcard one");
+    await openAttach("Flashcard one");
+    expect(screen.queryByLabelText("Draft node")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
+    await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledWith("r1", expect.objectContaining({
+      assetType: "FLASHCARD", assetId: "f1", scope: "ROADMAP", nodeId: null,
+    })));
+  });
+
+  it("allows a Quiz to be attached at roadmap level or a selected node", async () => {
+    await selectLibraryKind("Quizzes", "Quiz one");
+    await openAttach("Quiz one");
+    fireEvent.change(screen.getByLabelText("Attach at"), { target: { value: "ROADMAP" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
+    await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledWith("r1", expect.objectContaining({ assetType: "QUIZ", assetId: "q1", scope: "ROADMAP", nodeId: null })));
+
+    await openAttach("Quiz one");
+    fireEvent.change(screen.getByLabelText("Attach at"), { target: { value: "NODE" } });
     await screen.findByRole("option", { name: "Node one" });
-    fireEvent.change(screen.getByLabelText("Node"), { target: { value: "n1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create here" }));
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "New quiz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create and attach to Draft" }));
-    await waitFor(() => expect(RoadmapService.createAndAttachDraftActivity).toHaveBeenCalledWith("r1", {
-      assetType: "QUIZ", scope: "NODE", nodeId: "n1", position: 0,
-      quiz: { title: "New quiz", description: "", durationMinutes: 20, maxAttempts: 1, visible: false },
-    }));
-    expect((await screen.findByRole("status")).textContent).toContain("attached to the Draft");
+    fireEvent.change(screen.getByLabelText("Draft node"), { target: { value: "n1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
+    await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenLastCalledWith("r1", expect.objectContaining({ assetType: "QUIZ", assetId: "q1", scope: "NODE", nodeId: "n1" })));
   });
 
-  it("creates an independent copy through the Quiz library action", async () => {
-    vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
-    await waitFor(() => expect(QuizService.duplicateQuiz).toHaveBeenCalledWith("q1", "Quiz one (Copy)", expect.any(String)));
-    expect((await screen.findByRole("status")).textContent).toContain("separate copy");
+  it("reuses one asset on more than one roadmap with independent attachments", async () => {
+    await selectLibraryKind("Assignments", "Assignment one");
+    await openAttach("Assignment one");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
+    await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledTimes(1));
+    await openAttach("Assignment one");
+    fireEvent.change(screen.getByLabelText("Roadmap"), { target: { value: "r2" } });
+    await waitFor(() => expect(RoadmapService.getRoadmapDraft).toHaveBeenLastCalledWith("r2"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm attachment" }));
+    await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledTimes(2));
+    expect(RoadmapService.attachActivityToDraft).toHaveBeenNthCalledWith(2, "r2", expect.objectContaining({ assetType: "ASSIGNMENT", assetId: "a1", scope: "ROADMAP" }));
   });
 
-  it("replaces only the selected Draft attachment after duplicating its source asset", async () => {
-    vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
-    vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [{ state: "DRAFT", roadmapId: "r1", roadmapName: "Roadmap", usageId: "activity-1", logicalActivityId: "activity-1", scope: "NODE", nodeId: "n1", checkpointId: "checkpoint-4", checkpointSequence: 4 }] } as never);
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Select location" }));
+  it("replaces one Draft roadmap attachment without changing its scope", async () => {
+    vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [{
+      state: "DRAFT", roadmapId: "r1", roadmapName: "Roadmap one", logicalActivityId: "logical-a1",
+      scope: "ROADMAP", checkpointId: "checkpoint-1", checkpointSequence: 3,
+    }] } as never);
+    vi.mocked(RoadmapService.replaceDraftActivity).mockResolvedValue({ code: 1000 } as never);
+    render(<MemoryRouter initialEntries={[{ pathname: "/content-library", state: {
+      replaceSource: { id: "a1", title: "Assignment one", kind: "ASSIGNMENT" }, replacementAssetId: "a2",
+    } }]}><ContentLibraryPage /></MemoryRouter>);
+
+    await screen.findByRole("heading", { name: "Where “Assignment one” is used" });
+    fireEvent.click(screen.getByRole("button", { name: "Replace attachment" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm replacement" }));
-    await waitFor(() => expect(RoadmapService.replaceDraftActivity).toHaveBeenCalledWith("r1", "activity-1", {
-      expectedAssetId: "q1", assetType: "QUIZ", newAssetId: "q2", expectedCheckpointId: "checkpoint-4", expectedCheckpointSequence: 4,
-    }));
-  });
-
-  it("overrides a shared activity for only the selected allocation", async () => {
-    vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
-    vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [
-      { state: "ALLOCATION_SHARED", roadmapId: "r1", roadmapName: "Roadmap", usageId: "activity-1", logicalActivityId: "activity-1", scope: "NODE", nodeId: "n1", allocationId: "a1", classId: "c1", publishEventId: "publish-4" },
-    ] } as never);
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Replace for this class" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm replacement" }));
-    await waitFor(() => expect(classroomService.overrideSharedActivity).toHaveBeenCalledWith("c1", "a1", "activity-1", {
-      requestId: expect.any(String), expectedAssetId: "q1", newAssetId: "q2", assetType: "QUIZ", expectedPublishEventId: "publish-4",
-    }));
-  });
-
-  it("keeps user-entered Vietnamese titles and distinguishes a failed usage lookup", async () => {
-    vi.mocked(QuizService.getQuizzes).mockResolvedValue({ code: 1000, result: { data: [{ id: "q1", title: "Bài kiểm tra", teacherId: "t1", visible: false, questionCount: 1 }] } } as never);
-    vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
-    vi.mocked(RoadmapService.getAssetUsage).mockRejectedValue(new Error("network error"));
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Bài kiểm tra");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("couldn't load where this asset is used");
-    expect(screen.getByText("Bài kiểm tra (Copy)")).toBeTruthy();
-    expect(screen.queryByText("No active usage was found for this asset.")).toBeNull();
-  });
-
-  it("keeps attach disabled until a valid roadmap destination is selected", async () => {
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.change(screen.getByLabelText("Attach to"), { target: { value: "NODE" } });
-    expect(screen.getByRole("button", { name: "Attach to Draft" }).hasAttribute("disabled")).toBe(true);
-    expect(RoadmapService.attachActivityToDraft).not.toHaveBeenCalled();
-  });
-
-  it("does not select any class for redo by default when replacing a Published quiz", async () => {
-    vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
-    vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [
-      { state: "PUBLISHED", roadmapId: "r1", roadmapName: "Roadmap", usageId: "activity-1", logicalActivityId: "activity-1", scope: "NODE", nodeId: "n1", publishEventId: "publish-1" },
-      { state: "ALLOCATION_SHARED", roadmapId: "r1", roadmapName: "Roadmap", usageId: "activity-1", logicalActivityId: "activity-1", scope: "NODE", nodeId: "n1", allocationId: "a1", classId: "c1", publishEventId: "publish-1" },
-    ] } as never);
-    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { publishEventId: "publish-1" } } as never);
-    vi.mocked(RoadmapService.replacePublishedActivity).mockResolvedValue({ code: 1000, result: { publishEventId: "publish-2" } } as never);
-    render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
-    await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Select location" }));
-    const redoCheckbox = await screen.findByLabelText("Class c1") as HTMLInputElement;
-    expect(redoCheckbox.checked).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm replacement" }));
-    await waitFor(() => expect(RoadmapService.replacePublishedActivity).toHaveBeenCalledWith("r1", "activity-1", {
-      expectedAssetId: "q1", assetType: "QUIZ", newAssetId: "q2", requestId: expect.any(String), expectedPublishEventId: "publish-1",
-    }));
-    expect(classroomService.requestRedo).not.toHaveBeenCalled();
+    await waitFor(() => expect(RoadmapService.replaceDraftActivity).toHaveBeenCalledWith("r1", "logical-a1", expect.objectContaining({
+      expectedAssetId: "a1", assetType: "ASSIGNMENT", newAssetId: "a2", expectedCheckpointId: "checkpoint-1", expectedCheckpointSequence: 3,
+    })));
   });
 });

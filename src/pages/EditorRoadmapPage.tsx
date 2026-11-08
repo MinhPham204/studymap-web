@@ -5,7 +5,7 @@ import {
   type Node,
 } from "@xyflow/react";
 import { Allotment } from "allotment";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import EditorHeader from "../components/Header/EditorHeader";
@@ -13,6 +13,7 @@ import MainHeader from "../components/Header/MainHeader";
 import EditorToolbar from "../features/roadmap/components/editor-toolbar/EditorToolbar";
 import DraftStaleReviewDialog from "../features/roadmap/components/DraftStaleReviewDialog";
 import RightPanel from "../features/roadmap/components/right-panel/RightPanel";
+import RoadmapKitPanel from "../features/roadmap/components/resources/RoadmapKitPanel";
 import RoadmapCanvas from "../features/roadmap/RoadmapEditor";
 import { HocusProvider } from "../features/roadmap/context/HocusProvider";
 import { useHocuspocusContext } from "../features/roadmap/context/HocuspocusContext";
@@ -32,8 +33,24 @@ import type { RoadmapDraftResponse, RoadmapPublishedResponse } from "../types/dt
 
 function EditorRoadmapContent() {
   const { id } = useParams();
+  const [roadmapKitOpen, setRoadmapKitOpen] = useState(false);
+  const roadmapKitPanelRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { undoManager, nodesMap, edgesMap } = useHocuspocusContext();
+
+  useEffect(() => {
+    if (!roadmapKitOpen) return;
+    const closeWhenClickingOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (roadmapKitPanelRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest("[data-roadmap-kit-trigger]")) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      setRoadmapKitOpen(false);
+    };
+    document.addEventListener("pointerdown", closeWhenClickingOutside);
+    return () => document.removeEventListener("pointerdown", closeWhenClickingOutside);
+  }, [roadmapKitOpen]);
 
   const [nodes, setNodes] = useNodesState<Node>([]);
   const [edges, setEdges] = useEdgesState<Edge>([]);
@@ -214,7 +231,7 @@ function EditorRoadmapContent() {
                   </button>
                 </div>
               )}
-              <EditorHeader roadmap={roadmap} setRoadmap={setRoadmap} />
+              <EditorHeader roadmap={roadmap} setRoadmap={(next) => setRoadmap({ ...roadmap, ...next })} onOpenRoadmapKit={() => setRoadmapKitOpen((isOpen) => !isOpen)} />
               <div className="min-h-0 flex-1 overflow-hidden">
                 <Allotment defaultSizes={[200, 70]}>
                   <Allotment.Pane className="h-full w-full relative">
@@ -225,12 +242,12 @@ function EditorRoadmapContent() {
                   </Allotment.Pane>
 
                   <Allotment.Pane
-                    visible={!!selectedId}
+                    visible={!!selectedId || roadmapKitOpen}
                     minSize={280}
                     maxSize={400}
                     className="bg-white border-l border-ink-200 shadow-lg"
                   >
-                    <RightPanel />
+                    {roadmapKitOpen ? <div ref={roadmapKitPanelRef} className="h-full"><RoadmapKitPanel roadmapId={id || ""} roadmapName={roadmap?.name} onClose={() => setRoadmapKitOpen(false)} /></div> : <RightPanel />}
                   </Allotment.Pane>
                 </Allotment>
               </div>

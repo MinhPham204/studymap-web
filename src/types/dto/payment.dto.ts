@@ -1,6 +1,6 @@
-export type PlanType = "FREE" | "PRO" | "ENTERPRISE";
+export type PlanType = "FREE" | "PRO" | "PREMIUM" | "ENTERPRISE";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
-export type PaymentOrderType = "PRO_PERIOD" | "CREDIT_TOP_UP";
+export type PaymentOrderType = "PRO_PERIOD" | "PLAN_UPGRADE" | "CREDIT_TOP_UP";
 export type PaymentOrderStatus =
   | "PENDING"
   | "PAID"
@@ -45,6 +45,14 @@ export interface EffectivePlanLimits {
   creditsPerPeriod: number;
   storageGb: number;
   maxRoadmaps: number;
+  periodId?: string | null;
+  creditUsed?: number;
+  uploadBytesPerPeriod?: number;
+  uploadUsedBytes?: number;
+  roadmapsCreated?: number;
+  periodSnapshot?: boolean;
+  periodStart?: string | null;
+  periodEnd?: string | null;
 }
 
 export interface RenewalReminder {
@@ -66,6 +74,25 @@ export interface PaymentOrder {
   checkoutUrl: string | null;
   linkExpiresAt: string | null;
   createdAt: string;
+  listPriceVnd?: number;
+  discountVnd?: number;
+  carryInVnd?: number;
+  sourcePeriodId?: string | null;
+}
+
+export interface PlanUpgradeQuote {
+  currentPlanCode: string;
+  targetPlanCode: string;
+  targetPlanName: string;
+  sourcePeriodId: string;
+  listPriceVnd: number;
+  creditUnusedValueVnd: number;
+  uploadUnusedValueVnd: number;
+  roadmapUnusedValueVnd: number;
+  discountVnd: number;
+  payableVnd: number;
+  newPeriodStart: string;
+  newPeriodEnd: string;
 }
 
 export interface PaymentHistoryItem {
