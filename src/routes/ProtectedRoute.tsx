@@ -6,9 +6,11 @@ const AUTH_REDIRECT_STORAGE_KEY = "memap:auth:redirect";
 
 function ProtectedRoute({
   requiredRoles,
+  forbiddenRoles,
   children,
 }: {
   requiredRoles?: string[];
+  forbiddenRoles?: string[];
   children?: React.ReactNode;
 }) {
   const location = useLocation();
@@ -57,7 +59,7 @@ function ProtectedRoute({
 
   const roles = keycloak.tokenParsed?.realm_access?.roles || [];
 
-  if (requiredRoles && !requiredRoles.some((role) => roles.includes(role))) {
+  if (forbiddenRoles?.some((role) => roles.includes(role)) || (requiredRoles && !requiredRoles.some((role) => roles.includes(role)))) {
     return <Navigate to="/forbidden" replace />;
   }
 
