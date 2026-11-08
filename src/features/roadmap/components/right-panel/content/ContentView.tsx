@@ -1,3 +1,4 @@
+import NodeSavedActions from "../../../../learning/my-learning/NodeSavedActions";
 import DOMPurify from "dompurify";
 import { useEffect, useRef, useState } from "react";
 import { FaCheckCircle, FaCommentDots, FaHistory, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
@@ -299,6 +300,7 @@ function ContentView({
 
   return (
     <div
+      data-node-panel
       className="pointer-events-auto relative flex h-full max-w-[92vw] flex-col overflow-hidden border-l border-ink-200 bg-white p-6 shadow-2xl md:p-8"
       style={{ width: panelWidth }}
     >
@@ -335,7 +337,8 @@ function ContentView({
                     {historyReadOnly && <button type="button" onClick={handleOpenQuizList} className="ml-2 rounded-lg border border-blue-200 bg-white px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">View existing quiz attempts</button>}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="ml-node-toolbar flex flex-wrap items-center gap-2">
+
                     <StatusDropdown
                       initial={trackingStatus}
                       onChange={handleUpdateStatusNode}
@@ -380,6 +383,7 @@ function ContentView({
                       </svg>
                       Chat AI
                     </button>
+                    {!readOnly && !contentReadOnly && !historyReadOnly && roadmapId && <NodeSavedActions key={`${roadmapId}:${id}:${allocationId ?? ""}`} roadmapId={roadmapId} nodeId={id} allocationId={allocationId ?? undefined} />}
                   </div>
                 )}
               </div>
@@ -417,6 +421,8 @@ function ContentView({
               </button>
             </div>
           </div>
+
+
 
           {content && (
             <div

@@ -1,0 +1,10 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import axios from "./axios-instance";
+import { MyLearningService } from "./my-learning.service";
+vi.mock("./axios-instance",()=>({default:{get:vi.fn(),put:vi.fn(),delete:vi.fn()}}));
+beforeEach(()=>{vi.clearAllMocks();});
+it("uses root and omits empty search and filter",()=>{MyLearningService.getItems({q:"  "});expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/my-learning/items",{params:{page:1,size:20}});});
+it("passes filter, literal query and paging",()=>{MyLearningService.getItems({filter:"NOTES",q:" .* ",page:2,size:50});expect(axios.get).toHaveBeenCalledWith(expect.any(String),{params:{filter:"NOTES",q:".*",page:2,size:50}});});
+it("node context retains allocation and omits blank",()=>{MyLearningService.getNodeState("r","n","a");expect(axios.get).toHaveBeenLastCalledWith("/roadmap/learning/api/v1/my-learning/node-state",{params:{roadmapId:"r",nodeId:"n",allocationId:"a"}});MyLearningService.getNodeState("r","n","");expect(axios.get).toHaveBeenLastCalledWith(expect.any(String),{params:{roadmapId:"r",nodeId:"n"}});});
+it("saves explicit false and empty note and encodes delete ids",()=>{const payload={roadmapId:"r",nodeId:"n",bookmarked:false,note:""};MyLearningService.saveState(payload);MyLearningService.deleteItem("a/b");expect(axios.put).toHaveBeenCalledWith("/roadmap/learning/api/v1/my-learning/items",payload);expect(axios.delete).toHaveBeenCalledWith("/roadmap/learning/api/v1/my-learning/items/a%2Fb");});
+it("legacy notes use paginated readonly route",()=>{MyLearningService.getLegacyNotes(2,20);expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/my-learning/legacy-notes",{params:{page:2,size:20}});});
