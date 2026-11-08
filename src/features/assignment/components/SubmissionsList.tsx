@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-toastify";
 import { LoadingState } from "../../../components/Spinner/Spinner";
+import { sanitizeSubmissionHtml } from "../utils/sanitizeSubmissionHtml";
 import AssignmentService from "../../../service/assignment.service";
 import { storageService } from "../../../service/storage.service";
 import type {
@@ -476,7 +477,7 @@ export default function SubmissionsList({
                       <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-400">Submission content</p>
                       <div
                         className="prose prose-sm max-w-none rounded-2xl border border-black/[0.05] bg-[#F8F8F7] p-4 text-ink-700"
-                        dangerouslySetInnerHTML={{ __html: selectedSubmission.content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeSubmissionHtml(selectedSubmission.content) }}
                       />
                     </div>
                   ) : null}

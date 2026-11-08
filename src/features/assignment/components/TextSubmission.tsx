@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import MenuBar from "../../roadmap/components/right-panel/content/MenuBar";
 import { useSubmission } from "../hooks/useSubmission";
+import { sanitizeSubmissionHtml } from "../utils/sanitizeSubmissionHtml";
 
 interface TextSubmissionProps {
   assignmentId: string;
@@ -182,7 +183,7 @@ export default function TextSubmission({
 
             <div
               className="prose prose-sm mt-4 max-w-none rounded-2xl border border-emerald-100 bg-white p-4 text-ink-700"
-              dangerouslySetInnerHTML={{ __html: mySubmission.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeSubmissionHtml(mySubmission.content) }}
             />
           </div>
         )}
