@@ -15,6 +15,7 @@ export type RoadmapResponse = {
   imageUrl?: string;
   totalStar: number;
   starred?: boolean;
+  hasPublished?: boolean;
 };
 
 export type RoadmapDraftResponse = RoadmapResponse & {
@@ -167,6 +168,8 @@ export type RoadmapCategory = {
   id: string;
   name: string;
   description: string;
+  groupId?: string | null;
+  groupName?: string;
 };
 
 export type FileResponse = {

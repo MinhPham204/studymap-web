@@ -21,7 +21,16 @@ const samples: LibraryPreview[] = [
 describe("ContentAssetPreviewPage", () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it.each(samples)("opens $assetType in read-only mode and copies the viewed asset", async (asset) => {
+  it("redirects Quiz preview links to the shared editor", async () => {
+    render(<MemoryRouter initialEntries={["/content-library/open/QUIZ/quiz-1"]}><Routes>
+      <Route path="/content-library/open/:kind/:assetId" element={<ContentAssetPreviewPage/>}/>
+      <Route path="/quizzes/:quizId/questions" element={<QuizRouteProbe/>}/>
+    </Routes></MemoryRouter>);
+    expect((await screen.findByTestId("quiz-route")).textContent).toBe("quiz-1|?returnTo=%2Fcontent-library");
+    expect(ContentLibraryService.preview).not.toHaveBeenCalled();
+  });
+
+  it.each(samples.filter((asset) => asset.assetType !== "QUIZ"))("opens $assetType in read-only mode and copies the viewed asset", async (asset) => {
     vi.mocked(ContentLibraryService.preview).mockResolvedValue({ code: 1000, result: asset } as never);
     render(<MemoryRouter initialEntries={[`/content-library/open/${asset.assetType}/${asset.id}`]}><Routes>
       <Route path="/content-library/open/:kind/:assetId" element={<ContentAssetPreviewPage/>}/>
@@ -32,7 +41,6 @@ describe("ContentAssetPreviewPage", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
     expect(screen.getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Back", "Copy to edit"]);
-    if (asset.assetType === "QUIZ") expect(screen.getByText("Question prompt")).toBeTruthy();
     if (asset.assetType === "ASSIGNMENT") expect(screen.getAllByText("Assignment instructions")).toHaveLength(2);
     if (asset.assetType === "FLASHCARD") expect(screen.getByText("Front side")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Copy to edit" }));
@@ -40,3 +48,9 @@ describe("ContentAssetPreviewPage", () => {
     expect(ContentLibraryService.preview).toHaveBeenCalledWith(asset.assetType, asset.id);
   });
 });
+
+function QuizRouteProbe() {
+  const { quizId } = useParams();
+  const location = useLocation();
+  return <output data-testid="quiz-route">{`${quizId}|${location.search}`}</output>;
+}

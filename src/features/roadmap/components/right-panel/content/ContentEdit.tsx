@@ -542,8 +542,8 @@ function ContentEdit({
               <header className="flex shrink-0 items-center justify-between border-b border-ink-100 bg-gradient-to-r from-primary-50 to-white px-5 py-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-700">Node workspace</p>
-                  <h3 className="mt-1 text-lg font-bold text-ink-900">{activeSidePanel === "RESOURCES" ? "Learning Resources" : "Learning Activities"}</h3>
-                  <p className="mt-0.5 text-sm text-ink-600">{nodeTitle || "Selected node"}</p>
+                  <h3 className="mt-1 text-lg font-bold text-ink-900">{activeSidePanel === "RESOURCES" ? "Learning Resources" : nodeTitle || "Selected node"}</h3>
+                  <p className="mt-0.5 line-clamp-2 text-sm text-ink-600">{(typeof nodeData.content === "string" ? nodeData.content.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 180) : "") || "Manage resources and learning activities for this node."}</p>
                 </div>
                 <button type="button" onClick={() => setActiveSidePanel(null)} aria-label="Close panel" className="rounded-xl p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                   <IoCloseSharp className="h-5 w-5" />

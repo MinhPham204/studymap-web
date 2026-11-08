@@ -1,12 +1,12 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import type { AxiosError } from "axios";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { FaCirclePlus } from "react-icons/fa6";
 import { IoCloseSharp, IoSparkles } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import FloatingSelect from "../../../../components/FloatingSelect/FloatingSelect";
+import RoadmapCategoryPicker from "./RoadmapCategoryPicker";
 import StandardInput from "../../../../components/StandardInput/StandardInput";
 import { RoadmapService } from "../../../../service/roadmap.service";
 import type {
@@ -236,20 +236,14 @@ function CreateRoadmapForm({
           )}
         </div>
 
-        <FloatingSelect
-          id="roadmapCategoryId"
-          label="Category"
-          theme="light"
-          control={control}
-          loading={isLoadingCategories}
-          disabled={isLoadingCategories || roadmapCategories.length === 0}
-          required
-          placeholder="Choose a category"
-          options={roadmapCategories.map((category) => ({
-            label: category.name,
-            value: category.id,
-          }))}
-        />
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-semibold text-ink-700" htmlFor="roadmap-category-trigger">Category <span className="text-red-500">*</span></label>
+          <Controller control={control} name="roadmapCategoryId" render={({ field, fieldState }) => (
+            <RoadmapCategoryPicker categories={roadmapCategories} value={field.value} onChange={field.onChange}
+              disabled={isLoadingCategories || roadmapCategories.length === 0} invalid={Boolean(fieldState.error)} />
+          )} />
+          {formState.errors.roadmapCategoryId && <p className="text-xs font-medium text-red-500">{formState.errors.roadmapCategoryId.message}</p>}
+        </div>
 
         {categoriesError && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">

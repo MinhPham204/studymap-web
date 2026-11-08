@@ -26,6 +26,11 @@ export default function ContentAssetPreviewPage() {
       setLoading(false);
       return () => { active = false; };
     }
+    if (kind === "QUIZ") {
+      const source = "/content-library";
+      navigate(`/quizzes/${encodeURIComponent(assetId)}/questions?returnTo=${encodeURIComponent(source)}`, { replace: true });
+      return () => { active = false; };
+    }
     setLoading(true);
     setError("");
     const load = async () => {
@@ -39,7 +44,7 @@ export default function ContentAssetPreviewPage() {
     };
     void load();
     return () => { active = false; };
-  }, [kind, assetId]);
+  }, [kind, assetId, navigate]);
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-8 text-[var(--foreground)] sm:px-6 lg:px-8">
@@ -48,7 +53,7 @@ export default function ContentAssetPreviewPage() {
           : <>
             <ContentAssetBody asset={asset}/>
             <p className="mt-6 flex items-center gap-2 border-t border-[var(--border)] py-4 text-xs font-medium text-[var(--foreground-muted)]"><LockKeyhole aria-hidden="true" size={14}/>Viewing does not change the source content.</p>
-            <div className="mt-4 flex flex-wrap justify-end gap-3"><button type="button" onClick={() => navigate("/content-library")} className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Back</button><button type="button" onClick={() => navigate(`/content-library/copy/${kind}/${encodeURIComponent(assetId)}`)} className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-800 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"><Copy aria-hidden="true" size={16}/>Copy to edit</button></div>
+            <div className="mt-4 flex flex-wrap justify-end gap-3"><button type="button" onClick={() => navigate("/content-library")} className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Back</button><button type="button" onClick={() => navigate(kind === "QUIZ" ? `/content-library/copy-quiz/${encodeURIComponent(assetId)}` : `/content-library/copy/${kind}/${encodeURIComponent(assetId)}`)} className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"><Copy aria-hidden="true" size={16}/>Copy to edit</button></div>
           </>}
     </main>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { RoadmapService } from "../../service/roadmap.service";
 import { ContentLibraryService } from "../../service/content-library.service";
 import { classroomService, classError, type ClassActivityPlacement } from "./class.service";
@@ -13,6 +13,7 @@ type Props = { classId: string; className?: string; allocationId: string; roadma
 
 export default function ClassActivityPlacementPanel({ classId, className, allocationId, roadmapId }: Props) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [placements, setPlacements] = useState<ClassActivityPlacement[]>([]);
   const [assets, setAssets] = useState<Array<{ id: string; title: string; type: "QUIZ" | "ASSIGNMENT" | "FLASHCARD" }>>([]);
   const [assetSearch, setAssetSearch] = useState("");
@@ -148,7 +149,7 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
       setCatalogMessage(saveToLibrary
         ? "Saved to your library. This class placement and existing evidence are unchanged."
         : "Kept only in this class. You can add it to the library from this placement later.");
-      if (pending.assetType === "QUIZ") navigate(`/quizzes/${pending.assetId}/questions`);
+      if (pending.assetType === "QUIZ") navigate(`/quizzes/${encodeURIComponent(pending.assetId)}/questions?returnTo=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`);
       if (pending.assetType === "FLASHCARD") navigate(`/flashcards/teacher?setId=${encodeURIComponent(pending.assetId)}`);
     } catch (e) { setLibraryPromptError(classError(e)); }
     finally { setLibraryPromptBusy(false); }

@@ -814,7 +814,7 @@ function ContentView({
                             )}
                             {isTeacher && !historyReadOnly ? (
                               <button
-                                onClick={() => navigate(`/quizzes/${quiz.id}/questions`)}
+                                onClick={() => navigate(`/quizzes/${encodeURIComponent(quiz.id)}/questions?returnTo=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`)}
                                 className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
                               >
                                 View quiz

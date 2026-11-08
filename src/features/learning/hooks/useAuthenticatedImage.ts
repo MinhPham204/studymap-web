@@ -5,7 +5,7 @@ type AuthenticatedImageState =
   | { sourceUrl: string | undefined; status: "idle" | "loading" | "error" }
   | { sourceUrl: string; status: "loaded"; objectUrl: string };
 
-export function useAuthenticatedImage(sourceUrl?: string) {
+export function useAuthenticatedImage(sourceUrl?: string, attemptId?: string) {
   const [state, setState] = useState<AuthenticatedImageState>({
     sourceUrl: undefined,
     status: "idle",
@@ -22,7 +22,7 @@ export function useAuthenticatedImage(sourceUrl?: string) {
     setState({ sourceUrl, status: "loading" });
 
     storageService
-      .getBlobFromUrl(sourceUrl)
+      .getBlobFromUrl(sourceUrl, attemptId)
       .then((blob) => {
         if (cancelled) return;
 
@@ -40,7 +40,7 @@ export function useAuthenticatedImage(sourceUrl?: string) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [sourceUrl]);
+  }, [sourceUrl, attemptId]);
 
   if (state.sourceUrl !== sourceUrl) {
     return sourceUrl

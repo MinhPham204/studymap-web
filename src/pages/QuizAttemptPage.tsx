@@ -172,6 +172,7 @@ const QuizContent: React.FC = () => {
           {currentQuestion && (
             <QuestionDisplay
               question={currentQuestion}
+              attemptId={attempt.attemptId}
               questionNumber={currentQuestionIndex + 1}
               totalQuestions={totalQuestions}
               selectedOptionId={selectedOptionId}

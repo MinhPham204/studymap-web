@@ -1,4 +1,4 @@
-import { IoFolder, IoTime } from "react-icons/io5";
+import { IoCloudDoneOutline, IoFolder, IoTime } from "react-icons/io5";
 import type { RoadmapResponse } from "../../../../types/dto/roadmap.dto";
 import type { UserEmailResponse } from "../../../../types/dto/user.dto";
 import { useNavigate } from "react-router-dom";
@@ -37,9 +37,19 @@ function RoadmapItem({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Open roadmap: ${roadmap.name}`}
       className={`group relative bg-white p-6 rounded-2xl cursor-pointer shadow-md ${borderHover} 
-      transition-all duration-300 hover:shadow-xl hover:shadow-black/20 hover:-translate-y-1`}
+      transition-all duration-300 hover:shadow-xl hover:shadow-black/20 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2`}
       onClick={handleClickRoadmap(roadmap)}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleClickRoadmap(roadmap)();
+        }
+      }}
     >
       {/* Color overlay */}
       <div
@@ -57,7 +67,21 @@ function RoadmapItem({
             {roadmap.category?.name ?? "Uncategorized"}
           </span>
 
-          <div className="flex flex-row gap-4">
+          <div className="flex flex-row items-center gap-3">
+            {variant === "owned" && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm transition-[color,background-color,border-color,box-shadow] duration-200 group-hover:shadow-md ${
+                  roadmap.hasPublished
+                    ? "border-success-500/30 bg-success-500/10 text-success-600"
+                    : "border-warning-500/35 bg-warning-500/10 text-warning-600"
+                }`}
+                aria-label={`Roadmap status: ${roadmap.hasPublished ? "Published" : "Draft"}`}
+              >
+                {roadmap.hasPublished ? <IoCloudDoneOutline aria-hidden="true" className="h-3.5 w-3.5" /> : <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
+                {roadmap.hasPublished ? "Published" : "Draft"}
+              </span>
+            )}
+
             <StarDisplay size="sm" showCount totalStar={roadmap.totalStar ?? 0} isStarred={roadmap.starred ?? false} />
 
             {variant === "shared" && (
