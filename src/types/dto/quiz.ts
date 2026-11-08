@@ -263,3 +263,43 @@ export interface QuizAnswerPayload {
   // Text
   textAnswer?: string;
 }
+
+/** Statistics of one quiz inside one scope (a class allocation, or self-study). No pass/fail: the pass threshold is not agreed. */
+export interface QuizAnalytics {
+  quizId: string;
+  quizTitle: string;
+  scope: { allocationId: string | null; classId: string | null };
+  rule: { studentScore: string; questionStats: string };
+  studentCount: number;
+  submittedAttemptCount: number;
+  averageScore: number | null;
+  students: QuizAnalyticsStudent[];
+  questions: QuizAnalyticsQuestion[];
+  availableScopes: QuizAnalyticsScope[];
+}
+
+export interface QuizAnalyticsStudent {
+  studentId: string;
+  studentName: string | null;
+  score: number | null;
+  attemptNumber: number | null;
+  submittedAt: string | null;
+}
+
+export interface QuizAnalyticsQuestion {
+  questionId: string;
+  variant: number;
+  questionText: string | null;
+  questionType: string | null;
+  /** Submitted attempts that contained the question (the denominator). */
+  attempts: number;
+  wrong: number;
+  /** 0..1, null when attempts is 0. */
+  wrongRate: number | null;
+}
+
+export interface QuizAnalyticsScope {
+  allocationId: string | null;
+  classId: string | null;
+  submittedAttempts: number;
+}

@@ -19,6 +19,7 @@ import {
 } from "react-icons/io5";
 import { LoadingState } from "../../components/Spinner/Spinner";
 import FlashcardService from "../../service/flashcard.service";
+import { handleLearningAssetImmutable } from "../../features/learning/utils/error-handler";
 import { RoadmapService } from "../../service/roadmap.service";
 import type { Flashcard, FlashcardAnalytics, FlashcardSet } from "../../types/dto/flashcard";
 import type { RoadmapResponse } from "../../types/dto/roadmap.dto";
@@ -201,7 +202,8 @@ export default function TeacherFlashcardsPage() {
       }
       setCardForm(emptyCard);
       setEditingCard(null);
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Unable to save the card. Unpublish the set before editing it.");
     } finally {
       setIsSaving(false);
@@ -216,7 +218,8 @@ export default function TeacherFlashcardsPage() {
         setSelectedSet(response.result);
         setSets((items) => items.map((item) => item.id === response.result?.id ? response.result : item));
       }
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Unable to delete a card from a published set.");
     }
   };
@@ -231,7 +234,8 @@ export default function TeacherFlashcardsPage() {
     try {
       const response = await FlashcardService.reorderCards(selectedSet.id, reordered.map((card) => card.id));
       if (response.result) setSelectedSet(response.result);
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Unable to reorder cards while the set is published.");
     }
   };
@@ -245,14 +249,20 @@ export default function TeacherFlashcardsPage() {
         setSets((items) => items.map((item) => item.id === response.result?.id ? response.result : item));
       }
       toast.success(selectedSet.visible ? "Flashcard set unpublished." : "Flashcard set published to students.");
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Add at least one card before publishing this set.");
     }
   };
 
   const deleteSet = async () => {
     if (!selectedSet || !window.confirm(`Delete “${selectedSet.title}”?`)) return;
-    await FlashcardService.deleteSet(selectedSet.id);
+    try {
+      await FlashcardService.deleteSet(selectedSet.id);
+    } catch (error) {
+      if (!handleLearningAssetImmutable(error)) toast.error("Unable to delete the flashcard set.");
+      return;
+    }
     setSelectedSet(null);
     await loadSets();
   };
@@ -281,7 +291,8 @@ export default function TeacherFlashcardsPage() {
       setEditingSetDetails(false);
       setSetForm({ title: "", description: "" });
       toast.success("Flashcard set updated.");
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Unable to update the flashcard set.");
     } finally {
       setIsSaving(false);
@@ -332,7 +343,8 @@ export default function TeacherFlashcardsPage() {
       setImportFile(null);
       setImportRows([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch {
+    } catch (error) {
+      if (handleLearningAssetImmutable(error)) return;
       toast.error("Unable to import this file. Check the template and publication status.");
     } finally {
       setIsSaving(false);

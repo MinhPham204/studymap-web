@@ -108,7 +108,7 @@ export default function TeacherQuizListModal({
   const handleToggleVisibility = async (quiz: Quiz) => {
     try {
       await QuizService.toggleVisibility(quiz.id, !quiz.visible);
-      toast.success(quiz.visible ? "Quiz hidden." : "Quiz published.");
+      toast.success(quiz.visible ? "Quiz hidden from learners." : "Quiz is now visible to learners.");
       onRefresh();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -331,7 +331,7 @@ export default function TeacherQuizListModal({
                                   }`}
                                 >
                                   {quiz.visible ? <FaEyeSlash className="w-3 h-3" /> : <FaEye className="w-3 h-3" />}
-                                  {quiz.visible ? "Hide" : "Publish"}
+                                  {quiz.visible ? "Hide" : "Show"}
                                 </button>
                               )}
                             </div>
@@ -457,7 +457,7 @@ export default function TeacherQuizListModal({
                           }`}
                         >
                           {quiz.visible ? <FaEyeSlash className="w-3 h-3" /> : <FaEye className="w-3 h-3" />}
-                          {quiz.visible ? "Hide" : "Publish"}
+                          {quiz.visible ? "Hide" : "Show"}
                         </button>
                       )}
                     </div>
