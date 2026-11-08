@@ -1,3 +1,4 @@
+import PublicRoadmaps from "./PublicRoadmaps";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   FaBookOpen,
@@ -717,6 +718,7 @@ function Dashboard() {
           </div>
         )}
         {/* My Roadmaps Section */}
+        <PublicRoadmaps />
       </div>
     </div>
   );
