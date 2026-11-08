@@ -205,7 +205,6 @@ export default function ContentLibraryPage() {
       return;
     }
     if (targetKind === "ASSIGNMENT") {
-      if (!selectedRoadmapId) return;
       navigate("/assignments/new", { state: { pendingRoadmapAssignment: {
         context: "LIBRARY", roadmapId: selectedRoadmapId,
         roadmapName: roadmaps.find((item) => item.id === selectedRoadmapId)?.name,
@@ -213,7 +212,6 @@ export default function ContentLibraryPage() {
       } } });
       return;
     }
-    if (!selectedRoadmapId) return;
     navigate("/flashcards/teacher/new", { state: { pendingRoadmapFlashcard: {
       context: "LIBRARY", roadmapId: selectedRoadmapId,
       roadmapName: roadmaps.find((item) => item.id === selectedRoadmapId)?.name,
@@ -330,6 +328,11 @@ export default function ContentLibraryPage() {
   };
 
   const openAsset = (asset: Asset) => {
+    if (asset.kind === "QUIZ") {
+      const source = `${location.pathname}${location.search}${location.hash}`;
+      navigate(`/quizzes/${encodeURIComponent(asset.id)}/questions?returnTo=${encodeURIComponent(source)}`);
+      return;
+    }
     navigate(`/content-library/open/${asset.kind}/${encodeURIComponent(asset.id)}`);
   };
 

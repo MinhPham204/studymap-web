@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useBlocker } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import { IoCloseSharp } from "react-icons/io5";
 import { LoadingState } from "../components/Spinner/Spinner";
@@ -14,6 +14,8 @@ import { QuizService } from "../service/quiz.service";
 import { RoadmapService } from "../service/roadmap.service";
 import { ContentLibraryService } from "../service/content-library.service";
 import LibraryOptInDialog from "../components/LibraryOptInDialog";
+import { CreateQuizModal } from "../features/roadmap/components/quizz/CreateQuizModal";
+import CreationDialog from "../features/learning/knowledge-check/CreationDialog";
 import {
   handleApiErrorWithResult,
   retryWithBackoff,
@@ -21,6 +23,7 @@ import {
 import QuestionSidebar from "../features/learning/components/QuestionSidebar";
 import QuestionEditor from "../features/learning/components/QuestionEditor";
 import { validateQuizQuestions } from "../features/learning/utils/quiz-question-validation";
+import { normalizeQuizEditSession, toQuizSettingsDraft } from "../features/learning/utils/quiz-edit-session";
 import QuizQuestionsHeader from "../features/learning/components/QuizQuestionsHeader";
 import {
   exportQuizToExcel,
@@ -63,24 +66,38 @@ function buildQuestionUIList(
   }));
 }
 
-function toDateTimeInputValue(value?: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const timezoneOffsetMs = date.getTimezoneOffset() * 60 * 1000;
-  return new Date(date.getTime() - timezoneOffsetMs)
-    .toISOString()
-    .slice(0, 16);
+function normalizeQuestionOptions(question: Question): Question {
+  return {
+    ...question,
+    options: Array.isArray(question.options) ? question.options : [],
+  };
+}
+
+function getSafeReturnTo(search: string): string | null {
+  const value = new URLSearchParams(search).get("returnTo");
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null;
+  try {
+    const target = new URL(value, window.location.origin);
+    if (target.origin !== window.location.origin) return null;
+    if (!/^\/(content-library|roadmap\/|classes(?:\/|$))/.test(target.pathname)) return null;
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch { return null; }
+}
+
+function createRequestId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `quiz-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export default function QuizQuestionsPage() {
   const { quizId } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const returnTo = getSafeReturnTo(location.search);
   type PendingQuizCreation = { context: "NODE" | "ROADMAP" | "LIBRARY"; requestId: string; quiz: QuizFormData; roadmapId?: string; nodeId?: string };
   const pendingCreation = (location.state as { pendingQuizCreation?: PendingQuizCreation } | null)?.pendingQuizCreation;
   const [savedQuizPrompt, setSavedQuizPrompt] = useState<{ id: string; title: string } | null>(null);
-  const ignoreNextPopState = useRef(false);
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -92,7 +109,6 @@ export default function QuizQuestionsPage() {
     null,
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [settingsDraft, setSettingsDraft] = useState({
     title: "",
     description: "",
@@ -104,6 +120,12 @@ export default function QuizQuestionsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [savingAsNew, setSavingAsNew] = useState(false);
+  const [isCreatingCopy, setIsCreatingCopy] = useState(false);
+  const copyRequest = useRef<{ fingerprint: string; requestId: string } | null>(null);
+  const bypassDirtyBlockOnce = useRef(false);
 
   const selectedQuestion = questions.find((q) => q.id === selectedQuestionId);
 
@@ -134,7 +156,14 @@ export default function QuizQuestionsPage() {
           visible: false, questionCount: 0, durationMinutes: pendingCreation.quiz.durationMinutes,
           maxAttempts: pendingCreation.quiz.maxAttempts,
         });
+        setSettingsDraft(toQuizSettingsDraft({
+          id: "new", title: pendingCreation.quiz.title, description: pendingCreation.quiz.description,
+          teacherId: "", roadmapId: pendingCreation.roadmapId, nodeId: pendingCreation.nodeId,
+          visible: false, questionCount: 0, durationMinutes: pendingCreation.quiz.durationMinutes,
+          maxAttempts: pendingCreation.quiz.maxAttempts,
+        }));
         setQuestions([]); setOldQuestions({}); setQuestionUIList([]); setSelectedQuestionId(null);
+        setBaselineSnapshot(normalizeQuizEditSession({ title: "", description: "", durationMinutes: "", maxAttempts: "", startDate: "", endDate: "" }, []));
         setIsLoading(false);
         return;
       }
@@ -157,8 +186,11 @@ export default function QuizQuestionsPage() {
         const resQuestionData = await retryWithBackoff(() =>
           QuizService.getQuestions(quizId),
         );
-        const fetchedQuestions = resQuestionData.result || [];
+        const fetchedQuestions = (resQuestionData.result || []).map(normalizeQuestionOptions);
         setQuestions(fetchedQuestions);
+        const initialSettings = toQuizSettingsDraft(resQuizData.result);
+        setSettingsDraft(initialSettings);
+        setBaselineSnapshot(normalizeQuizEditSession(initialSettings, fetchedQuestions));
 
         // Store original questions for change detection
         const oldQuestionsMap: Record<string, Question> = {};
@@ -186,20 +218,22 @@ export default function QuizQuestionsPage() {
     fetchData();
   }, [quizId, pendingCreation]);
 
+  const currentSnapshot = normalizeQuizEditSession(settingsDraft, questions);
+  const isDirty = quizId === "new" || (baselineSnapshot !== null && currentSnapshot !== baselineSnapshot);
+  const blocker = useBlocker(() => {
+    if (bypassDirtyBlockOnce.current) {
+      bypassDirtyBlockOnce.current = false;
+      return false;
+    }
+    return isDirty && !isSaving;
+  });
+
   useEffect(() => {
-    if (quizId !== "new") return;
+    if (!isDirty) return;
     const warnBeforeClose = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-    const confirmBrowserBack = () => {
-      if (ignoreNextPopState.current) { ignoreNextPopState.current = false; return; }
-      if (!window.confirm("Your Quiz and questions have not been saved. Leave without saving?")) {
-        ignoreNextPopState.current = true;
-        window.history.forward();
-      }
-    };
     window.addEventListener("beforeunload", warnBeforeClose);
-    window.addEventListener("popstate", confirmBrowserBack);
-    return () => { window.removeEventListener("beforeunload", warnBeforeClose); window.removeEventListener("popstate", confirmBrowserBack); };
-  }, [quizId]);
+    return () => window.removeEventListener("beforeunload", warnBeforeClose);
+  }, [isDirty]);
 
   useEffect(() => {
     const state = location.state as { pendingLibraryPrompt?: { id: string; title: string } } | null;
@@ -219,18 +253,6 @@ export default function QuizQuestionsPage() {
       setError(cause instanceof Error ? cause.message : "Could not add this Quiz to your library.");
     }
   };
-
-  useEffect(() => {
-    if (!quiz) return;
-    setSettingsDraft({
-      title: quiz.title || "",
-      description: quiz.description || "",
-      durationMinutes: quiz.durationMinutes?.toString() || "",
-      maxAttempts: quiz.maxAttempts?.toString() || "",
-      startDate: toDateTimeInputValue(quiz.startDate),
-      endDate: toDateTimeInputValue(quiz.endDate),
-    });
-  }, [quiz]);
 
   const handleAddQuestion = async () => {
     if (!quizId) return;
@@ -273,40 +295,25 @@ export default function QuizQuestionsPage() {
 
   const handleDeleteQuestion = async (questionId: string) => {
     if (!quizId) return;
-
-    try {
-      // If it's a temp question, just remove it from local state
-      if (questionId.startsWith("temp-")) {
-        setQuestions((prev) => prev.filter((q) => q.id !== questionId));
-        setQuestionUIList((prev) => prev.filter((q) => q.id !== questionId));
-        if (selectedQuestionId === questionId) {
-          setSelectedQuestionId(null);
-        }
-        return;
-      }
-
-      // Delete from API
-      await QuizService.deleteQuestion(quizId, questionId);
-
-      // Update local state using functional updaters to avoid stale closure
-      setOldQuestions((prev) => {
-        const next = { ...prev };
-        delete next[questionId];
-        return next;
-      });
-      setQuestions((prev) => prev.filter((q) => q.id !== questionId));
-      setQuestionUIList((prev) => prev.filter((q) => q.id !== questionId));
-
-      if (selectedQuestionId === questionId) {
-        const nextQuestion = questions.find((q) => q.id !== questionId);
-        setSelectedQuestionId(nextQuestion ? nextQuestion.id : null);
-      }
-
-      toast.success("Question deleted successfully!");
-    } catch (error) {
-      console.error("Failed to delete question:", error);
-      handleApiErrorWithResult(error);
+    const updatedQuestions = questions
+      .filter((question) => question.id !== questionId)
+      .map((question, index) => ({ ...question, orderIndex: index + 1 }));
+    setQuestions(updatedQuestions);
+    setQuestionUIList(buildQuestionUIList(updatedQuestions, oldQuestions));
+    if (selectedQuestionId === questionId) {
+      setSelectedQuestionId(updatedQuestions[0]?.id ?? null);
     }
+  };
+
+  const handleReorderQuestion = (questionId: string, direction: -1 | 1) => {
+    const index = questions.findIndex((question) => question.id === questionId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= questions.length) return;
+    const updatedQuestions = [...questions];
+    [updatedQuestions[index], updatedQuestions[target]] = [updatedQuestions[target], updatedQuestions[index]];
+    const orderedQuestions = updatedQuestions.map((question, itemIndex) => ({ ...question, orderIndex: itemIndex + 1 }));
+    setQuestions(orderedQuestions);
+    setQuestionUIList(buildQuestionUIList(orderedQuestions, oldQuestions));
   };
 
   const handleDuplicateQuestion = async (questionId: string) => {
@@ -323,6 +330,7 @@ export default function QuizQuestionsPage() {
         ? `${questionToDuplicate.questionText} (Copy)`
         : "",
       orderIndex: questions.length + 1,
+      options: questionToDuplicate.options.map((option, index) => ({ ...option, id: `temp-o${Date.now()}-${index}` })),
     };
 
     // Add to local state
@@ -351,7 +359,7 @@ export default function QuizQuestionsPage() {
         id: `temp-${now + i}`,
         quizId: quizId ?? "",
         orderIndex: questions.length + i + 1,
-        options: q.options.map((o) => ({
+        options: (q.options ?? []).map((o) => ({
           ...o,
           id: o.id || `temp-o${now + i}-${o.orderIndex}`,
         })),
@@ -387,6 +395,10 @@ export default function QuizQuestionsPage() {
 
   const handleSave = async () => {
     if (!quizId) return;
+    if (quizId !== "new" && baselineSnapshot !== null && currentSnapshot === baselineSnapshot) {
+      toast.info("There are no changes to save.");
+      return;
+    }
 
     setIsSaving(true);
     setError(null);
@@ -428,70 +440,71 @@ export default function QuizQuestionsPage() {
         }
         return;
       }
-      // Only save new and modified questions
-      const newQuestions: Question[] = [];
-      const modifiedQuestions: Question[] = [];
-
-      for (const question of questions) {
-        const status = getQuestionStatus(question, oldQuestions);
-        if (status === "new") {
-          newQuestions.push(question);
-        } else if (status === "modified") {
-          modifiedQuestions.push(question);
-        }
-      }
-      const currentQuestions = [...questions];
-
-      // Create new questions
-      for (const question of newQuestions) {
-        const resCreateData = await QuizService.createQuestion(
-          quizId,
-          transformQuestionForApi(question),
-        );
-        if (resCreateData && resCreateData.result) {
-          const index = currentQuestions.findIndex((q) => q.id === question.id);
-          if (index !== -1) {
-            currentQuestions[index] = resCreateData.result;
-          }
-        }
+      const usageResponse = await RoadmapService.getAssetUsage("QUIZ", quizId);
+      if (!usageResponse.result) throw new Error("Could not verify whether this Quiz is in use. Try again.");
+      if (usageResponse.result.length > 0) {
+        setSavingAsNew(true);
+        return;
       }
 
-      // Update modified questions and sync state with API response option IDs.
-      for (const question of modifiedQuestions) {
-        const questionData = transformQuestionForApi(question);
-        const resUpdateData = await QuizService.updateQuestion(quizId, question.id, questionData);
-        if (resUpdateData?.result) {
-          const index = currentQuestions.findIndex((q) => q.id === question.id);
-          if (index !== -1) {
-            currentQuestions[index] = resUpdateData.result;
-          }
-        }
-      }
-
-      // Refresh oldQuestions to mark all as unchanged
-      const newOldQuestions: Record<string, Question> = {};
-      currentQuestions.forEach((q) => {
-        newOldQuestions[q.id] = q;
+      const result = await QuizService.saveContent(quizId, {
+        title: settingsDraft.title.trim(),
+        description: settingsDraft.description.trim() || undefined,
+        durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
+        maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
+        startDate: settingsDraft.startDate || undefined,
+        endDate: settingsDraft.endDate || undefined,
+        questions: questions.map((question, orderIndex) => ({
+          id: question.id.startsWith("temp-") ? undefined : question.id,
+          questionText: question.questionText,
+          questionType: question.questionType,
+          orderIndex: orderIndex + 1,
+          codeSnippet: question.codeSnippet,
+          imageUrl: question.imageUrl,
+          explanation: question.explanation,
+          correctAnswer: question.correctAnswer,
+          points: question.points,
+          options: (question.options ?? []).map((option, optionIndex) => ({
+            id: question.id.startsWith("temp-") || option.id.startsWith("temp-") ? undefined : option.id,
+            optionText: option.optionText,
+            imageUrl: option.imageUrl,
+            isCorrect: option.isCorrect,
+            orderIndex: optionIndex,
+          })),
+        })),
       });
-      setOldQuestions(newOldQuestions);
-
-      // Reset status for all questions after save
-      setQuestions(currentQuestions);
-      setQuestionUIList(buildQuestionUIList(currentQuestions, newOldQuestions));
-
-      toast.success("All questions saved successfully!");
+      if (!result.result?.quiz || !Array.isArray(result.result.questions)) throw new Error("The saved Quiz content was not returned.");
+      const savedQuestions = result.result.questions.map(normalizeQuestionOptions);
+      const savedSettings = toQuizSettingsDraft(result.result.quiz);
+      const savedBaseline = normalizeQuizEditSession(savedSettings, savedQuestions);
+      const savedQuestionMap = Object.fromEntries(savedQuestions.map((question) => [question.id, question]));
+      setQuiz(result.result.quiz);
+      setQuestions(savedQuestions);
+      setSettingsDraft(savedSettings);
+      setOldQuestions(savedQuestionMap);
+      setQuestionUIList(buildQuestionUIList(savedQuestions, savedQuestionMap));
+      setBaselineSnapshot(savedBaseline);
+      toast.success("Quiz saved successfully.");
     } catch (err) {
       console.error("Failed to save questions:", err);
       handleApiErrorWithResult(err);
-      setError(err instanceof Error ? err.message : "Could not save the Quiz questions. Your edits are still here; try again.");
+      if (quizId !== "new") {
+        try {
+          const usageResponse = await RoadmapService.getAssetUsage("QUIZ", quizId);
+          if (usageResponse.result?.length) {
+            setSavingAsNew(true);
+            return;
+          }
+        } catch { /* Preserve the original save error if usage cannot be rechecked. */ }
+      }
+      setError(err instanceof Error ? err.message : "Could not save the Quiz. Your edits are still here; try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleExit = () => {
+  const leaveEditor = () => {
     if (quizId === "new") {
-      if (!window.confirm("Your Quiz and questions have not been saved. Leave without saving?")) return;
       navigate(pendingCreation?.context === "LIBRARY" ? "/content-library"
         : `/roadmap/edt/${pendingCreation?.roadmapId ?? ""}`);
       return;
@@ -500,11 +513,61 @@ export default function QuizQuestionsPage() {
       navigate("/content-library", { state: { libraryAssetCreated: true, kind: "QUIZ" } });
       return;
     }
+    if (returnTo) {
+      navigate(returnTo);
+      return;
+    }
     if (quiz?.roadmapId) {
       navigate(`/roadmap/${quiz.roadmapId}`);
     } else {
       navigate("/dashboard");
     }
+  };
+
+  const handleCreateCopy = async (data: QuizFormData) => {
+    setIsCreatingCopy(true);
+    try {
+      const request = {
+        title: data.title,
+        description: data.description,
+        durationMinutes: data.durationMinutes,
+        maxAttempts: data.maxAttempts,
+        questions: questions.map(transformQuestionForApi),
+      };
+      const fingerprint = JSON.stringify(request);
+      if (!copyRequest.current || copyRequest.current.fingerprint !== fingerprint) {
+        copyRequest.current = { fingerprint, requestId: createRequestId() };
+      }
+      const result = await ContentLibraryService.createQuizWithQuestions({
+        ...request,
+        requestId: copyRequest.current.requestId,
+      });
+      if (!result.result?.id) throw new Error("The new Quiz was not returned. Your current edits are still here.");
+      const newQuizId = result.result.id;
+      setSavingAsNew(false);
+      copyRequest.current = null;
+      bypassDirtyBlockOnce.current = true;
+      navigate(`/quizzes/${encodeURIComponent(newQuizId)}/questions?returnTo=${encodeURIComponent("/content-library")}`, {
+        replace: true,
+        state: { libraryAssetCreated: true },
+      });
+    } finally {
+      setIsCreatingCopy(false);
+    }
+  };
+
+  const handleExit = () => {
+    if (isDirty) {
+      setDiscardOpen(true);
+      return;
+    }
+    leaveEditor();
+  };
+
+  const confirmDiscard = () => {
+    setDiscardOpen(false);
+    if (blocker.state === "blocked") blocker.proceed();
+    else leaveEditor();
   };
 
   // Calculate total points
@@ -528,32 +591,18 @@ export default function QuizQuestionsPage() {
       return;
     }
 
-    setIsSavingSettings(true);
-    try {
-      const response = await QuizService.updateQuiz(quizId, {
-        title: settingsDraft.title.trim() || quiz.title,
-        description: settingsDraft.description.trim() || undefined,
-        durationMinutes: settingsDraft.durationMinutes
-          ? Number(settingsDraft.durationMinutes)
-          : undefined,
-        maxAttempts: settingsDraft.maxAttempts
-          ? Number(settingsDraft.maxAttempts)
-          : undefined,
-        startDate: settingsDraft.startDate || undefined,
-        endDate: settingsDraft.endDate || undefined,
-      });
-
-      if (response.result) {
-        setQuiz(response.result);
-      }
-      toast.success("Quiz details updated.");
-      setIsSettingsOpen(false);
-    } catch (err) {
-      console.error("Failed to update quiz settings:", err);
-      handleApiErrorWithResult(err);
-    } finally {
-      setIsSavingSettings(false);
-    }
+    const nextTitle = settingsDraft.title.trim() || quiz.title;
+    setSettingsDraft((previous) => ({ ...previous, title: nextTitle }));
+    setQuiz((previous) => previous ? {
+      ...previous,
+      title: nextTitle,
+      description: settingsDraft.description.trim() || undefined,
+      durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
+      maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
+      startDate: settingsDraft.startDate ? new Date(settingsDraft.startDate).toISOString() : undefined,
+      endDate: settingsDraft.endDate ? new Date(settingsDraft.endDate).toISOString() : undefined,
+    } : previous);
+    setIsSettingsOpen(false);
   };
 
   const handleTogglePublish = async () => {
@@ -588,7 +637,7 @@ export default function QuizQuestionsPage() {
 
   if (error && !quiz) {
     return (
-      <div className="min-h-screen bg-[#f1f5f9] flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
@@ -614,7 +663,7 @@ export default function QuizQuestionsPage() {
     </article>)}
   </main>;
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-sky-50 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -634,13 +683,13 @@ export default function QuizQuestionsPage() {
 
       {/* Header */}
       <QuizQuestionsHeader
-        quizTitle={quiz?.title || ""}
-        quizDescription={quiz?.description || ""}
+        quizTitle={settingsDraft.title || quiz?.title || ""}
+        quizDescription={settingsDraft.description || ""}
         questionCount={questions.length}
         totalPoints={totalPoints}
         isSaving={isSaving}
         isPublished={Boolean(quiz?.visible)}
-        unsavedCount={unsavedCount}
+        unsavedCount={isDirty ? Math.max(unsavedCount, 1) : 0}
         onSave={handleSave}
         onSettings={() => setIsSettingsOpen(true)}
         onExit={handleExit}
@@ -654,7 +703,7 @@ export default function QuizQuestionsPage() {
       />
 
       {/* Main Content */}
-      <div className="mx-auto flex flex-1 min-h-0 w-full max-w-[1600px]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col sm:flex-row">
         {/* Question Sidebar */}
         <QuestionSidebar
           questions={questions}
@@ -664,13 +713,15 @@ export default function QuizQuestionsPage() {
           onAddQuestion={handleAddQuestion}
           onDeleteQuestion={handleDeleteQuestion}
           onDuplicateQuestion={handleDuplicateQuestion}
+          onReorderQuestion={handleReorderQuestion}
         />
 
         {/* Editor */}
-        <div className="min-w-0 flex-1 overflow-y-auto bg-gradient-to-br from-blue-50/50 to-white p-6">
+        <div className="min-w-0 flex-1 overflow-y-auto bg-[var(--background)] p-4 sm:p-6">
           {selectedQuestion ? (
             <QuestionEditor
               question={selectedQuestion}
+              enablePagePaste
               onUpdate={(updated) => {
                 const updatedQuestions = questions.map((q) =>
                   q.id === selectedQuestion.id ? updated : q,
@@ -689,23 +740,23 @@ export default function QuizQuestionsPage() {
 
       {isSettingsOpen && quiz && (
         <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/40 backdrop-blur-sm">
-          <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl">
+          <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] shadow-2xl">
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-blue-100 bg-blue-50 px-6 py-5">
+            <div className="flex items-start justify-between border-b border-[var(--border)] bg-[var(--surface-muted)] px-6 py-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
                   Quiz settings
                 </p>
-                <h2 className="mt-1 text-xl font-semibold text-slate-900">
+                <h2 className="mt-1 text-xl font-semibold text-[var(--foreground)]">
                   Finalize publishing details
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-[var(--foreground-muted)]">
                   Update general information, availability schedule, and student visibility.
                 </p>
               </div>
               <button
                 onClick={() => setIsSettingsOpen(false)}
-                className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-blue-100 hover:text-blue-600"
+                className="rounded-xl p-2 text-[var(--foreground-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
                 <IoCloseSharp className="h-5 w-5" />
               </button>
@@ -713,13 +764,13 @@ export default function QuizQuestionsPage() {
 
             <div className="space-y-4 px-6 py-6">
               {/* Publishing status */}
-              <section className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-800">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
                       Publishing status
                     </h3>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <p className="mt-0.5 text-sm text-[var(--foreground-muted)]">
                       This quiz is currently{" "}
                       <span className={quiz.visible ? "font-medium text-emerald-600" : "font-medium text-amber-600"}>
                         {quiz.visible ? "visible" : "hidden"}
@@ -741,8 +792,8 @@ export default function QuizQuestionsPage() {
               </section>
 
               {/* General information */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-5">
-                <h3 className="mb-4 text-sm font-semibold text-slate-800">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+                <h3 className="mb-4 text-sm font-semibold text-[var(--foreground)]">
                   General information
                 </h3>
                 <div className="space-y-4">
@@ -776,8 +827,8 @@ export default function QuizQuestionsPage() {
               </section>
 
               {/* Attempt settings */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-5">
-                <h3 className="mb-4 text-sm font-semibold text-slate-800">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+                <h3 className="mb-4 text-sm font-semibold text-[var(--foreground)]">
                   Attempt settings
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -814,9 +865,9 @@ export default function QuizQuestionsPage() {
             </div>
 
             {/* Footer */}
-            <div className="mt-auto flex items-center justify-between gap-3 border-t border-blue-100 bg-blue-50/50 px-6 py-4">
-              <p className="text-sm text-slate-500">
-                Save before returning to the editor.
+            <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-muted)] px-6 py-4">
+                <p className="text-sm text-[var(--foreground-muted)]">
+                Apply these details to this edit session.
               </p>
               <div className="flex gap-3">
                 <button
@@ -827,21 +878,45 @@ export default function QuizQuestionsPage() {
                 </button>
                 <button
                   onClick={handleSaveSettings}
-                  disabled={isSavingSettings}
                   className="rounded-xl border border-blue-500 bg-transparent px-4 py-2.5 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 disabled:opacity-60"
                 >
-                  {isSavingSettings ? "Saving..." : "Save settings"}
+                  Apply changes
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
+      {(discardOpen || blocker.state === "blocked") && (
+        <CreationDialog title="Discard unsaved Quiz changes" onClose={() => { setDiscardOpen(false); if (blocker.state === "blocked") blocker.reset(); }} className="border border-[var(--border)] p-6">
+          <section aria-labelledby="discard-quiz-title">
+            <h2 id="discard-quiz-title" className="text-lg font-semibold text-[var(--foreground)]">Discard unsaved changes?</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">Your Quiz edits will be lost if you leave now.</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => { setDiscardOpen(false); if (blocker.state === "blocked") blocker.reset(); }} className="rounded-xl border border-[var(--border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Keep editing</button>
+              <button type="button" onClick={confirmDiscard} className="rounded-xl bg-[var(--destructive)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Discard changes</button>
+            </div>
+          </section>
+        </CreationDialog>
+      )}
       {savedQuizPrompt && <LibraryOptInDialog
         title={savedQuizPrompt.title}
         destination={`node ${pendingCreation?.nodeId ?? quiz?.nodeId ?? ""} in this Draft`}
         onChoose={(save) => void resolveSavedQuizPrompt(save)}
       />}
+      <CreateQuizModal
+        isOpen={savingAsNew}
+        onClose={() => { setSavingAsNew(false); }}
+        onCreate={handleCreateCopy}
+        isCreating={isCreatingCopy}
+        contextLabel="Content Library"
+        initialData={{
+          title: settingsDraft.title.trim() ? `${settingsDraft.title.trim()} (Copy)` : "",
+          description: settingsDraft.description,
+          durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
+          maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
+        }}
+      />
     </div>
   );
 }

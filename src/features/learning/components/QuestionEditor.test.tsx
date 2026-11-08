@@ -36,4 +36,18 @@ describe("QuestionEditor", () => {
       correctAnswer: "Kotlin", options: expect.arrayContaining([expect.objectContaining({ optionText: "Kotlin", isCorrect: true })]),
     }));
   });
+
+  it("reorders answer options locally and gives newly added options temporary IDs", () => {
+    const onUpdate = vi.fn();
+    render(<QuestionEditor question={question} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Move option 2 up" }));
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ options: [
+      expect.objectContaining({ optionText: "Ruby", orderIndex: 0 }),
+      expect.objectContaining({ optionText: "Java", orderIndex: 1 }),
+    ] }));
+
+    onUpdate.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Add option" }));
+    expect(onUpdate.mock.lastCall?.[0].options.at(-1).id).toMatch(/^temp-o/);
+  });
 });

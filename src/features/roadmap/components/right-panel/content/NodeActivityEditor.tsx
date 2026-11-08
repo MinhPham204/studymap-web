@@ -1,165 +1,204 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardCheck, ExternalLink, Library, Plus, RefreshCw, Search } from "lucide-react";
 import { ContentLibraryService, type LibraryAsset, type LibraryPage, type LibraryPreview } from "../../../../../service/content-library.service";
 import { RoadmapService } from "../../../../../service/roadmap.service";
 import type { RoadmapActivityAttachment, RoadmapDraftResponse } from "../../../../../types/dto/roadmap.dto";
 import { CreateQuizModal } from "../../quizz/CreateQuizModal";
 import type { QuizFormData } from "../../../../../types/dto/quiz";
 import { getErrorMessage } from "../../../../learning/utils/error-handler";
-import LibraryOptInDialog from "../../../../../components/LibraryOptInDialog";
 
 type ActivityType = LibraryAsset["assetType"];
-const activityTabs: Array<{ type: ActivityType; label: string }> = [
-  { type: "QUIZ", label: "Quiz" },
-  { type: "ASSIGNMENT", label: "Assignment" },
-  { type: "FLASHCARD", label: "Flashcard" },
-];
+const activityTypes: ActivityType[] = ["QUIZ", "ASSIGNMENT", "FLASHCARD"];
+const activityMeta: Record<ActivityType, { label: string; Icon: typeof CircleHelp; iconClass: string; badgeClass: string }> = {
+  QUIZ: { label: "Quiz", Icon: CircleHelp, iconClass: "text-violet-700 bg-violet-50", badgeClass: "border-violet-200 bg-violet-50 text-violet-800" },
+  ASSIGNMENT: { label: "Assignment", Icon: ClipboardCheck, iconClass: "text-emerald-700 bg-emerald-50", badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  FLASHCARD: { label: "Flashcard", Icon: BookOpen, iconClass: "text-sky-700 bg-sky-50", badgeClass: "border-sky-200 bg-sky-50 text-sky-800" },
+};
+const PAGE_SIZE = 8;
+const emptyPages = (): Record<ActivityType, LibraryPage | null> => ({ QUIZ: null, ASSIGNMENT: null, FLASHCARD: null });
 
-export default function NodeActivityEditor({ roadmapId, nodeId, nodeTitle }: { roadmapId: string; nodeId: string; nodeTitle?: string }) {
+export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: string; nodeId: string; nodeTitle?: string }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RoadmapDraftResponse | null>(null);
-  const [assets, setAssets] = useState<LibraryAsset[]>([]);
+  const [libraryPages, setLibraryPages] = useState<Record<ActivityType, LibraryPage | null>>(emptyPages);
   const [assetMetadata, setAssetMetadata] = useState<Record<string, LibraryPreview | null>>({});
-  const [assetType, setAssetType] = useState<ActivityType>("QUIZ");
-  const [assetId, setAssetId] = useState("");
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState<LibraryPage | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [catalogMessage, setCatalogMessage] = useState("");
-  const [error, setError] = useState("");
+  const [selectedAssetKey, setSelectedAssetKey] = useState("");
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [createType, setCreateType] = useState<ActivityType | null>(null);
-  const [pendingLibraryPrompt, setPendingLibraryPrompt] = useState<{ type: ActivityType; id: string; title: string } | null>(null);
-  const [libraryPromptBusy, setLibraryPromptBusy] = useState(false);
-  const [libraryPromptError, setLibraryPromptError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [catalogMessage, setCatalogMessage] = useState("");
 
   const load = useCallback(async () => {
-    const [draftResponse, libraryResponse] = await Promise.all([
-      RoadmapService.getRoadmapDraft(roadmapId),
-      ContentLibraryService.list(assetType, query, pageIndex, 50),
-    ]);
-    setDraft(draftResponse.result ?? null);
-    setPage(libraryResponse.result ?? null);
-    const rows = libraryResponse.result?.data ?? [];
-    setAssets(rows);
-    setAssetId((current) => rows.some((asset) => asset.id === current) ? current : rows[0]?.id ?? "");
-  }, [assetType, pageIndex, query, roadmapId]);
+    setLoading(true);
+    try {
+      const [draftResponse, ...libraryResponses] = await Promise.all([
+        RoadmapService.getRoadmapDraft(roadmapId),
+        ...activityTypes.map((type) => ContentLibraryService.list(type, query, pageIndex, PAGE_SIZE)),
+      ]);
+      setDraft(draftResponse.result ?? null);
+      const nextPages = Object.fromEntries(activityTypes.map((type, index) => [type, libraryResponses[index].result ?? null])) as Record<ActivityType, LibraryPage | null>;
+      setLibraryPages(nextPages);
+      const rows = activityTypes.flatMap((type) => nextPages[type]?.data ?? []);
+      setSelectedAssetKey((current) => rows.some((asset) => `${asset.assetType}:${asset.id}` === current) ? current : rows[0] ? `${rows[0].assetType}:${rows[0].id}` : "");
+      setError("");
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, [pageIndex, query, roadmapId]);
 
-  useEffect(() => { void load().catch((cause: unknown) => setError(getErrorMessage(cause))); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  const attached = (draft?.attachments ?? []).filter((item) => item.scope === "NODE" && item.nodeId === nodeId);
-  const attachedInTab = attached.filter((item) => item.assetType === assetType);
+  const attached = useMemo(() => (draft?.attachments ?? []).filter((item) => item.scope === "NODE" && item.nodeId === nodeId), [draft?.attachments, nodeId]);
+  const libraryAssets = useMemo(() => activityTypes.flatMap((type) => libraryPages[type]?.data ?? []), [libraryPages]);
+  const selectedAsset = libraryAssets.find((asset) => `${asset.assetType}:${asset.id}` === selectedAssetKey);
+  const libraryPageCount = Math.max(1, ...activityTypes.map((type) => libraryPages[type]?.totalPages ?? 0));
+  const nodeIsCheckpointed = Boolean(draft?.nodes?.some((node) => node.nodeId === nodeId));
+  const attachmentKey = (attachment: RoadmapActivityAttachment) => `${attachment.assetType}:${attachment.assetId}`;
+  const activityTitle = (attachment: RoadmapActivityAttachment) => {
+    const found = libraryAssets.find((asset) => asset.assetType === attachment.assetType && asset.id === attachment.assetId);
+    return assetMetadata[attachmentKey(attachment)]?.title ?? found?.title ?? `${activityMeta[attachment.assetType].label} · ${attachment.assetId}`;
+  };
+
   useEffect(() => {
     let active = true;
-    const unique = [...new Map(attached.map((item) => [`${item.assetType}:${item.assetId}`, item])).values()];
+    const unique = [...new Map(attached.map((item) => [attachmentKey(item), item])).values()];
     void Promise.allSettled(unique.map((item) => ContentLibraryService.preview(item.assetType, item.assetId)))
       .then((results) => {
         if (!active) return;
         setAssetMetadata((current) => {
           const next = { ...current };
           results.forEach((result, index) => {
-            next[`${unique[index].assetType}:${unique[index].assetId}`] = result.status === "fulfilled" ? result.value.result ?? null : null;
+            next[attachmentKey(unique[index])] = result.status === "fulfilled" ? result.value.result ?? null : null;
           });
           return next;
         });
       });
     return () => { active = false; };
   }, [draft?.attachments, nodeId]);
-  const nodeIsCheckpointed = Boolean(draft?.nodes?.some((node) => node.nodeId === nodeId));
-  const attach = async (type: ActivityType, id: string) => {
-    if (busy || !draft || type !== "QUIZ") return;
-    setBusy(true); setError("");
+
+  const attach = async (asset: LibraryAsset) => {
+    if (busy || !draft || !nodeIsCheckpointed) return;
+    setBusy(true); setError(""); setCatalogMessage("");
     try {
+      const nodeScoped = asset.assetType === "QUIZ";
       const next = await RoadmapService.attachActivityToDraft(roadmapId, {
-        scope: "NODE", nodeId, assetType: type, assetId: id,
-        position: attached.filter((item) => item.assetType === type).length,
+        scope: nodeScoped ? "NODE" : "ROADMAP", nodeId: nodeScoped ? nodeId : null, assetType: asset.assetType, assetId: asset.id,
+        position: (draft.attachments ?? []).filter((item) => item.scope === (nodeScoped ? "NODE" : "ROADMAP") && item.assetType === asset.assetType).length,
       });
       setDraft(next.result ?? null);
+      setLibraryOpen(false);
+      setSelectedAssetKey("");
+      if (!nodeScoped) setCatalogMessage(`${activityMeta[asset.assetType].label} attached to the roadmap Draft. New assignments and flashcards use roadmap-level placement.`);
     } catch (cause) { setError(getErrorMessage(cause)); }
     finally { setBusy(false); }
   };
 
-  const create = async (type: ActivityType, payload: { quiz?: QuizFormData }) => {
-    if (busy || !draft || type !== "QUIZ") return;
-    if (type === "QUIZ" && payload.quiz) {
-      setCreateType(null);
-      navigate("/quizzes/new/questions", {
-        state: {
-          pendingQuizCreation: {
-            context: "NODE",
-            roadmapId,
-            nodeId,
-            quiz: { ...payload.quiz, roadmapId, nodeId, visible: false, startDate: undefined, endDate: undefined },
-            requestId: crypto.randomUUID(),
-          },
+  const create = async (payload: { quiz: QuizFormData }): Promise<void> => {
+    if (busy || !draft || !nodeIsCheckpointed) return;
+    setCreateType(null);
+    navigate("/quizzes/new/questions", {
+      state: {
+        pendingQuizCreation: {
+          context: "NODE", roadmapId, nodeId,
+          quiz: { ...payload.quiz, roadmapId, nodeId, visible: false, startDate: undefined, endDate: undefined },
+          requestId: crypto.randomUUID(),
         },
-      });
-      return;
-    }
-    return;
-  };
-
-  const resolveLibraryPrompt = async (saveToLibrary: boolean) => {
-    const pending = pendingLibraryPrompt;
-    if (!pending) return;
-    setLibraryPromptBusy(true); setLibraryPromptError("");
-    try {
-      if (saveToLibrary) await ContentLibraryService.setListed(pending.type, pending.id, true);
-      setPendingLibraryPrompt(null);
-      if (saveToLibrary) setCatalogMessage("Saved to your library. The Draft attachment and existing evidence are unchanged.");
-      if (pending.type === "QUIZ") navigate(`/quizzes/${pending.id}/questions`);
-      if (pending.type === "FLASHCARD") navigate(`/flashcards/teacher?setId=${encodeURIComponent(pending.id)}`);
-    } catch (cause) { setLibraryPromptError(getErrorMessage(cause)); }
-    finally { setLibraryPromptBusy(false); }
-  };
-
-  const attachmentKey = (attachment: RoadmapActivityAttachment) => `${attachment.assetType}:${attachment.assetId}`;
-  const removeLabel = (attachment: RoadmapActivityAttachment) => {
-    const found = assets.find((asset) => asset.id === attachment.assetId && asset.assetType === attachment.assetType);
-    return assetMetadata[attachmentKey(attachment)]?.title ?? found?.title ?? `${attachment.assetType} · ${attachment.assetId}`;
+      },
+    });
   };
 
   const saveToLibrary = async (attachment: RoadmapActivityAttachment) => {
     setBusy(true); setError(""); setCatalogMessage("");
     try {
       const response = await ContentLibraryService.setListed(attachment.assetType, attachment.assetId, true);
-      setAssetMetadata((current) => ({ ...current, [attachmentKey(attachment)]: { ...current[attachmentKey(attachment)], id: attachment.assetId, assetType: attachment.assetType, title: response.result?.title ?? removeLabel(attachment), listed: response.result?.listed ?? true } }));
-      setCatalogMessage("This activity is now available in your library. Its node attachment and existing evidence are unchanged.");
+      setAssetMetadata((current) => ({ ...current, [attachmentKey(attachment)]: { ...current[attachmentKey(attachment)], id: attachment.assetId, assetType: attachment.assetType, title: response.result?.title ?? activityTitle(attachment), listed: response.result?.listed ?? true } }));
+      setCatalogMessage("Activity saved to your library. Its Draft attachment and existing evidence are unchanged.");
     } catch (cause) { setError(getErrorMessage(cause)); }
     finally { setBusy(false); }
   };
 
-  return <section aria-label="Node activities" className="rounded-2xl border border-primary-100 bg-gradient-to-br from-primary-50/70 to-white p-4 shadow-sm">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-700">Learning activities</p><h3 className="mt-1 text-base font-bold text-ink-900">For {nodeTitle || "this node"}</h3><p className="mt-1 text-xs leading-5 text-ink-600">Activities are saved to Draft. Learners see them after Publish.</p></div>
-      <div className="flex items-center gap-2"><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-600 ring-1 ring-ink-200">{attached.length} attached</span><button type="button" onClick={() => void load().catch((cause: unknown) => setError(getErrorMessage(cause)))} disabled={busy} className="rounded-lg px-2 py-1 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100 disabled:opacity-50">Refresh Draft</button></div>
+  const countByType = (type: ActivityType) => attached.filter((item) => item.assetType === type).length;
+  const activityDetail = (attachment: RoadmapActivityAttachment) => {
+    const metadata = assetMetadata[attachmentKey(attachment)];
+    if (!metadata) return "Details unavailable";
+    if (attachment.assetType === "QUIZ") return `${metadata.questions?.length ?? 0} questions${metadata.durationMinutes ? ` · ${metadata.durationMinutes} min` : ""}`;
+    if (attachment.assetType === "ASSIGNMENT") return metadata.assignmentType === "FILE_UPLOAD" ? "File submission" : "Text submission";
+    return `${metadata.cards?.length ?? 0} cards`;
+  };
+
+  return <section aria-label="Node activities" className="space-y-5 text-ink-900">
+    <header className="space-y-3">
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-500">Learning activities</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-ink-100 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"/>Draft</span>
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${draft?.hasPublished ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-ink-200 bg-ink-50 text-ink-600"}`}><span className={`h-1.5 w-1.5 rounded-full ${draft?.hasPublished ? "bg-emerald-500" : "bg-ink-400"}`}/>{draft?.hasPublished ? "Published version exists" : "Not published"}</span>
+        </div>
+        <button type="button" onClick={() => void load()} disabled={busy || loading} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</button>
+      </div>
+    </header>
+
+    {!nodeIsCheckpointed && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">Waiting for this node to be saved to Draft. Save the node, then refresh to manage its activities.</p>}
+    {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
+    {catalogMessage && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">{catalogMessage}</p>}
+
+    <div aria-label="Quiz count" className="flex w-fit min-w-36 items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${activityMeta.QUIZ.iconClass}`}><CircleHelp size={16}/></span>
+      <span><span className="block text-xs font-medium text-ink-500">Quiz</span><span className="block text-base font-bold leading-5 text-ink-900">{countByType("QUIZ")}</span></span>
     </div>
-    {!nodeIsCheckpointed && <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">Waiting for this node to be saved to Draft. Keep editing or refresh after the checkpoint is confirmed.</p>}
-    {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-    {catalogMessage && <p role="status" className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800">{catalogMessage}</p>}
-    <div role="tablist" aria-label="Learning activity type" className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-ink-100 p-1">
-      {activityTabs.map((tab) => <button key={tab.type} type="button" role="tab" aria-selected={assetType === tab.type} onClick={() => { setAssetType(tab.type); setPageIndex(0); setQuery(""); setError(""); }} className={`rounded-lg px-2 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${assetType === tab.type ? "bg-white text-primary-800 shadow-sm" : "text-ink-600 hover:bg-white/70 hover:text-ink-900"}`}>{tab.label}<span className="ml-2 rounded-full bg-ink-50 px-2 py-0.5 text-xs">{attached.filter((item) => item.assetType === tab.type).length}</span></button>)}
+
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h4 className="text-sm font-bold text-ink-900">Attached Activities <span className="ml-1 text-xs font-medium text-ink-500">{attached.length}</span></h4>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-expanded={libraryOpen} aria-controls={`node-library-${nodeId}`} onClick={() => setLibraryOpen((open) => !open)} disabled={!nodeIsCheckpointed} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700 transition hover:border-ink-300 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"><Library size={15}/>{libraryOpen ? "Close Library" : "Add Activity"}</button>
+        <button type="button" onClick={() => { setLibraryOpen(false); setCreateType("QUIZ"); }} disabled={!nodeIsCheckpointed} className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><Plus size={15}/>Create Quiz</button>
+      </div>
     </div>
-    <ul role="tabpanel" className="mt-3 space-y-2" aria-label={`${assetType} activities`}>
-      {attachedInTab.map((item) => <li key={item.logicalActivityId} className="grid grid-cols-[minmax(0,1fr)_4rem_8.5rem] items-center gap-2 rounded-xl border border-ink-100 bg-white px-3 py-2 text-sm transition hover:border-primary-200 hover:shadow-sm">
-        <span className="min-w-0 truncate font-medium text-ink-800">{removeLabel(item)}</span>
-        <button type="button" onClick={() => navigate(`/content-library/open/${item.assetType}/${encodeURIComponent(item.assetId)}`)} className="inline-flex h-8 w-full items-center justify-center rounded-lg px-1 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Open</button>
-        {assetMetadata[attachmentKey(item)] && assetMetadata[attachmentKey(item)]?.listed !== false ? <span className="inline-flex h-8 w-full items-center justify-center whitespace-nowrap rounded-lg border border-green-100 bg-green-50 px-2 text-xs font-semibold text-green-800">In library</span> : assetMetadata[attachmentKey(item)]?.listed === false ? <button type="button" onClick={() => void saveToLibrary(item)} disabled={busy} className="inline-flex h-8 w-full items-center justify-center whitespace-nowrap rounded-lg border border-ink-200 px-2 text-xs font-semibold text-primary-800 transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50">Add to library</button> : <span role="status" className="inline-flex h-8 w-full items-center justify-center whitespace-nowrap rounded-lg border border-transparent px-2 text-[11px] text-ink-500">{assetMetadata[attachmentKey(item)] === null ? "Unavailable" : "Checking…"}</span>}
-      </li>)}
-      {attachedInTab.length === 0 && <li className="rounded-xl border border-dashed border-ink-200 bg-white/70 px-3 py-3 text-sm text-ink-500">No {assetType.toLowerCase()} activities attached to this node yet.</li>}
-    </ul>
-    {assetType === "QUIZ" ? <>
-    <div className="mt-4 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
-      <label className="sr-only" htmlFor={`activity-search-${nodeId}`}>Search library</label><input id={`activity-search-${nodeId}`} value={query} onChange={(event) => { setQuery(event.target.value); setPageIndex(0); }} placeholder="Search saved activities" className="min-w-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" />
-      <label className="sr-only" htmlFor={`activity-asset-${nodeId}`}>Saved activity</label><select id={`activity-asset-${nodeId}`} value={assetId} onChange={(event) => setAssetId(event.target.value)} className="min-w-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><option value="">No saved activities found</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.title}</option>)}</select>
-      <button type="button" onClick={() => void attach(assetType, assetId)} disabled={busy || !assetId || !nodeIsCheckpointed || assetType !== "QUIZ"} title={assetType === "QUIZ" ? undefined : "Assignment and Flashcard activities are attached to the roadmap."} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : "Attach Quiz"}</button>
-    </div>
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-ink-500">Page {(page?.page ?? 0) + 1} of {Math.max(page?.totalPages ?? 0, 1)}</p><div className="flex gap-2"><button type="button" onClick={() => setPageIndex((value) => Math.max(value - 1, 0))} disabled={pageIndex === 0 || busy} className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:bg-ink-50 disabled:opacity-50">Previous</button><button type="button" onClick={() => setPageIndex((value) => Math.min(value + 1, (page?.totalPages ?? 1) - 1))} disabled={busy || pageIndex + 1 >= (page?.totalPages ?? 0)} className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:bg-ink-50 disabled:opacity-50">Next</button></div></div>
-    <div className="mt-3 flex flex-wrap gap-2 border-t border-ink-100 pt-3"><button type="button" disabled={!nodeIsCheckpointed || busy} onClick={() => setCreateType("QUIZ")} className="rounded-lg border border-primary-200 bg-white px-3 py-2 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50">Create Quiz for this node</button></div>
-    </> : <p role="status" className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/70 px-4 py-3 text-xs leading-5 text-ink-600">These are existing node placements kept for legacy content. New assignments and flashcards are created from Roadmap Kit.</p>}
-    <CreateQuizModal isOpen={createType === "QUIZ"} onClose={() => setCreateType(null)} onCreate={(data) => create("QUIZ", { quiz: data })} isCreating={busy} contextLabel="node" />
-    {pendingLibraryPrompt && <LibraryOptInDialog title={pendingLibraryPrompt.title}
-      destination={`node ${nodeTitle || nodeId} in this Draft`}
-      saving={libraryPromptBusy} error={libraryPromptError} onChoose={(save) => void resolveLibraryPrompt(save)} />}
+
+    {libraryOpen && <section id={`node-library-${nodeId}`} aria-label="Browse activity library" className="rounded-xl border border-ink-200 bg-ink-50/70 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h5 className="text-sm font-semibold text-ink-900">Browse Library</h5><p className="text-xs text-ink-500">Search across quizzes, assignments and flashcards.</p></div><label className="relative min-w-[12rem] flex-1 sm:max-w-xs"><span className="sr-only">Search activity library</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"/><input value={query} onChange={(event) => { setQuery(event.target.value); setPageIndex(0); }} placeholder="Search activities" className="w-full rounded-lg border border-ink-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"/></label></div>
+      <div className="mt-3 space-y-1.5" aria-live="polite">
+        {loading ? <p role="status" className="rounded-lg bg-white px-3 py-4 text-center text-sm text-ink-500">Loading library…</p>
+          : libraryAssets.length === 0 ? <p className="rounded-lg bg-white px-3 py-4 text-center text-sm text-ink-500">No saved activities match your search.</p>
+            : libraryAssets.map((asset) => {
+              const key = `${asset.assetType}:${asset.id}`;
+              const targetScope = asset.assetType === "QUIZ" ? "NODE" : "ROADMAP";
+              const isAttached = (draft?.attachments ?? []).some((item) => item.scope === targetScope && item.assetType === asset.assetType && item.assetId === asset.id && (targetScope === "ROADMAP" || item.nodeId === nodeId));
+              const selected = key === selectedAssetKey;
+              const { Icon, label, badgeClass, iconClass } = activityMeta[asset.assetType];
+              return <button key={key} type="button" aria-pressed={selected} disabled={isAttached} onClick={() => setSelectedAssetKey(key)} className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-default disabled:opacity-60 ${selected ? "border-primary-300 bg-white shadow-sm" : "border-transparent bg-white/70 hover:border-ink-200 hover:bg-white"}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconClass}`}><Icon size={16}/></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink-900">{asset.title}</span><span className="mt-0.5 block truncate text-xs text-ink-500">{asset.description || "No description"}</span></span><span className={`hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${badgeClass}`}>{label}</span>{isAttached ? <span className="shrink-0 text-xs font-medium text-emerald-700">Attached</span> : selected ? <Check size={16} className="shrink-0 text-primary-700"/> : null}
+              </button>;
+            })}
+      </div>
+      {libraryPageCount > 1 && <div className="mt-3 flex items-center justify-between border-t border-ink-200 pt-2 text-xs text-ink-500"><span>Page {pageIndex + 1} of {libraryPageCount}</span><div className="flex gap-1"><button type="button" aria-label="Previous library page" onClick={() => setPageIndex((current) => Math.max(0, current - 1))} disabled={pageIndex === 0 || loading} className="rounded-md border border-ink-200 bg-white p-1.5 hover:bg-ink-100 disabled:opacity-40"><ChevronLeft size={15}/></button><button type="button" aria-label="Next library page" onClick={() => setPageIndex((current) => Math.min(libraryPageCount - 1, current + 1))} disabled={pageIndex + 1 >= libraryPageCount || loading} className="rounded-md border border-ink-200 bg-white p-1.5 hover:bg-ink-100 disabled:opacity-40"><ChevronRight size={15}/></button></div></div>}
+      <div className="mt-3 flex justify-end"><button type="button" onClick={() => selectedAsset && void attach(selectedAsset)} disabled={!selectedAsset || busy || !nodeIsCheckpointed} className="rounded-lg bg-primary-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Attaching…" : "Attach selected"}</button></div>
+    </section>}
+
+    {attached.length === 0 ? <div className="rounded-xl border border-dashed border-ink-300 bg-white px-4 py-8 text-center">
+      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-ink-100 text-ink-600"><Library size={20}/></span><h5 className="mt-3 text-sm font-bold text-ink-900">No activities attached yet</h5><p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-ink-600">Browse your library to add an existing activity, or create a Quiz for this node.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2"><button type="button" onClick={() => setLibraryOpen(true)} disabled={!nodeIsCheckpointed} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700 transition hover:bg-ink-50 disabled:opacity-50"><Library size={14}/>Browse Library</button><button type="button" onClick={() => setCreateType("QUIZ")} disabled={!nodeIsCheckpointed} className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-800 disabled:opacity-50"><Plus size={14}/>Create Quiz</button></div>
+    </div> : <ul aria-label="Attached Activities" className="space-y-2">
+      {attached.map((item) => {
+        const type = item.assetType;
+        const { Icon, label, badgeClass, iconClass } = activityMeta[type];
+        const metadata = assetMetadata[attachmentKey(item)];
+        const listed = metadata?.listed !== false;
+        return <li key={item.logicalActivityId} className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-white p-3 transition-colors hover:border-ink-300 hover:bg-ink-50/40">
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}><Icon size={17}/></span><div className="min-w-0 flex-1 basis-36"><div className="flex flex-wrap items-center gap-2"><p className="min-w-0 truncate text-sm font-semibold text-ink-900">{activityTitle(item)}</p><span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass}`}>{label}</span></div><p className="mt-0.5 text-xs text-ink-500">{activityDetail(item)}</p></div>
+          {metadata === null ? <span className="text-[11px] text-ink-500">Unavailable</span> : !metadata ? <span className="text-[11px] text-ink-500">Loading details…</span> : listed ? <span className="rounded-full bg-ink-100 px-2 py-1 text-[10px] font-medium text-ink-600">In Library</span> : <button type="button" onClick={() => void saveToLibrary(item)} disabled={busy} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-100 hover:text-ink-900 disabled:opacity-50">Add to Library</button>}
+          <button type="button" onClick={() => navigate(`/content-library/open/${type}/${encodeURIComponent(item.assetId)}`)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><ExternalLink size={13}/>Open</button>
+        </li>;
+      })}
+    </ul>}
+
+    <CreateQuizModal isOpen={createType === "QUIZ"} onClose={() => setCreateType(null)} onCreate={(data) => create({ quiz: data })} isCreating={busy} contextLabel="node" />
   </section>;
 }

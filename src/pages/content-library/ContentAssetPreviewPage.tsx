@@ -26,6 +26,11 @@ export default function ContentAssetPreviewPage() {
       setLoading(false);
       return () => { active = false; };
     }
+    if (kind === "QUIZ") {
+      const source = "/content-library";
+      navigate(`/quizzes/${encodeURIComponent(assetId)}/questions?returnTo=${encodeURIComponent(source)}`, { replace: true });
+      return () => { active = false; };
+    }
     setLoading(true);
     setError("");
     const load = async () => {
@@ -39,7 +44,7 @@ export default function ContentAssetPreviewPage() {
     };
     void load();
     return () => { active = false; };
-  }, [kind, assetId]);
+  }, [kind, assetId, navigate]);
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-8 text-[var(--foreground)] sm:px-6 lg:px-8">

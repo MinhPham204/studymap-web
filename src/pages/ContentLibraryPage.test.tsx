@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ContentLibraryPage from "./ContentLibraryPage";
 import { ContentLibraryService } from "../service/content-library.service";
@@ -30,6 +30,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function QuizRouteProbe() {
+  const location = useLocation();
+  const { quizId } = useParams();
+  return <output data-testid="quiz-route">{`${quizId}|${location.search}`}</output>;
+}
+
 async function selectLibraryKind(label: string, title: string) {
   render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
   if (label !== "Assignments") fireEvent.click(screen.getByRole("button", { name: new RegExp(label) }));
@@ -43,6 +49,17 @@ async function openAttach(title: string) {
 }
 
 describe("ContentLibraryPage attachment scope", () => {
+  it("opens a Quiz in the shared editor and keeps the Library return route", async () => {
+    render(<MemoryRouter initialEntries={["/content-library"]}><Routes>
+      <Route path="/content-library" element={<ContentLibraryPage />} />
+      <Route path="/quizzes/:quizId/questions" element={<QuizRouteProbe />} />
+    </Routes></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /Quizzes/ }));
+    await screen.findByText("Quiz one");
+    fireEvent.click(screen.getByRole("button", { name: "Open Quiz one" }));
+    await waitFor(() => expect(screen.getByTestId("quiz-route").textContent).toBe("q1|?returnTo=%2Fcontent-library"));
+  });
+
   it("attaches Assignment at roadmap scope without asking for a node", async () => {
     await selectLibraryKind("Assignments", "Assignment one");
     await openAttach("Assignment one");

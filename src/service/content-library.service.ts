@@ -9,12 +9,12 @@ export type LibraryPreview = {
   assignmentType?: string | null; fileUrl?: string | null; durationMinutes?: number | null; maxAttempts?: number | null;
   questions?: Array<{ id: string; questionText: string; questionType: string; codeSnippet?: string | null; imageUrl?: string | null;
     explanation?: string | null; correctAnswer?: string | null; points?: number | null;
-    options: Array<{ id: string; optionText: string; isCorrect?: boolean | null; orderIndex?: number | null }> }>;
+    options: Array<{ id: string; optionText: string; imageUrl?: string | null; isCorrect?: boolean | null; orderIndex?: number | null }> }>;
   cards?: Array<{ id: string; frontContent: string; backContent: string; hint?: string | null; orderIndex?: number | null }>;
 };
 
 export const ContentLibraryService = {
-  create: (request: { type: LibraryAsset["assetType"]; title: string; description?: string; assignmentType?: "FILE_UPLOAD" | "TEXT_SUBMISSION"; durationMinutes?: number; maxAttempts?: number }): Promise<ApiResponse<LibraryAsset>> =>
+  create: (request: { type: LibraryAsset["assetType"]; title: string; description?: string; assignmentType?: "FILE_UPLOAD" | "TEXT_SUBMISSION"; fileUrl?: string; durationMinutes?: number; maxAttempts?: number; initialCards?: Array<{ frontContent: string; backContent: string; hint?: string }> }): Promise<ApiResponse<LibraryAsset>> =>
     axiosInstance.post("/roadmap/api/v1/content-library/assets", request),
   createQuizWithQuestions: (request: {
     requestId: string;
@@ -30,7 +30,7 @@ export const ContentLibraryService = {
       explanation?: string;
       correctAnswer?: string;
       points: number;
-      options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number }>;
+      options: Array<{ optionText: string; imageUrl?: string; isCorrect: boolean; orderIndex: number }>;
     }>;
   }): Promise<ApiResponse<LibraryAsset>> => axiosInstance.post("/roadmap/api/v1/content-library/assets/quiz-with-questions", request),
   list: (assetType: LibraryAsset["assetType"], query = "", page = 0, size = 50): Promise<ApiResponse<LibraryPage>> =>
@@ -56,7 +56,7 @@ export const ContentLibraryService = {
       explanation?: string;
       correctAnswer: string;
       points: number;
-      options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number }>;
+      options: Array<{ optionText: string; imageUrl?: string; isCorrect: boolean; orderIndex: number }>;
     }>;
     cards?: Array<{ frontContent: string; backContent: string; hint?: string }>;
   }): Promise<ApiResponse<LibraryAsset>> => axiosInstance.post("/roadmap/api/v1/content-library/assets/copy", request),

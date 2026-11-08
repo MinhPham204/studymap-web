@@ -11,6 +11,7 @@ interface CreateQuizModalProps {
   onCreate: (data: QuizFormData) => Promise<void>;
   isCreating: boolean;
   contextLabel?: string;
+  initialData?: Partial<QuizFormData>;
   aiSource?: { roadmapId: string; nodeId: string; nodeContent?: string };
   onPublished?: (publication: AiPublication) => void;
 }
@@ -42,13 +43,23 @@ function CreateQuizModalContent({
   onCreate,
   isCreating,
   contextLabel = "roadmap",
+  initialData,
   aiSource,
   onPublished,
 }: CreateQuizModalProps) {
   const showSchedule = contextLabel === "class";
-  const [form, setForm] = useState<CreateQuizFormState>(INITIAL_FORM_STATE);
+  const [form, setForm] = useState<CreateQuizFormState>(() => ({
+    ...INITIAL_FORM_STATE,
+    title: initialData?.title ?? "",
+    description: initialData?.description ?? "",
+    durationMinutes: String(initialData?.durationMinutes ?? INITIAL_FORM_STATE.durationMinutes),
+    maxAttempts: String(initialData?.maxAttempts ?? INITIAL_FORM_STATE.maxAttempts),
+    startDate: initialData?.startDate ?? "",
+    endDate: initialData?.endDate ?? "",
+  }));
   const [titleError, setTitleError] = useState("");
   const [scheduleError, setScheduleError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [mode, setMode] = useState<"manual" | "ai">("manual");
   const [aiActive, setAiActive] = useState(false);
 
@@ -76,17 +87,23 @@ function CreateQuizModalContent({
       setScheduleError("End must be after start.");
       return;
     }
-    await onCreate({
-      title: form.title.trim(),
-      description: form.description.trim() || undefined,
-      durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
-      maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
-      ...(showSchedule ? {
-        startDate: form.startDate || undefined,
-        endDate: form.endDate || undefined,
-      } : {}),
-      visible: false,
-    });
+    setSubmitError("");
+    try {
+      await onCreate({
+        title: form.title.trim(),
+        description: form.description.trim() || undefined,
+        durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
+        maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
+        ...(showSchedule ? {
+          startDate: form.startDate || undefined,
+          endDate: form.endDate || undefined,
+        } : {}),
+        visible: false,
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Could not create this Quiz. Try again.");
+      return;
+    }
     setForm(INITIAL_FORM_STATE);
     setTitleError("");
     setScheduleError("");
@@ -115,6 +132,7 @@ function CreateQuizModalContent({
         {mode === "ai" && aiSource ? <div className="px-5 pb-5"><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId={aiSource.roadmapId} initialNodeId={aiSource.nodeId} nodeContent={aiSource.nodeContent} onActivityChange={setAiActive} onDone={handleClose} onPublished={onPublished} /></div> : <>
         {/* Body */}
         <div className="flex-1 space-y-4 px-5 py-4">
+          {submitError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{submitError}</p>}
           {/* Title */}
           <div>
             <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">

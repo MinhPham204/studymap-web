@@ -3,6 +3,8 @@ import type {
   GetQuizAttemptResponse,
   Question,
   QuestionFormData,
+  QuizContentSaveRequest,
+  QuizContentSaveResponse,
   Quiz,
   QuizAnswerPayload,
   QuizAttemptStatus,
@@ -64,6 +66,9 @@ export const QuizService = {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${id}`;
     return axiosInstance.put(url, quiz);
   },
+
+  saveContent: (id: string, request: QuizContentSaveRequest): Promise<ApiResponse<QuizContentSaveResponse>> =>
+    axiosInstance.put(`${CONTEXT_PATH}/api/v1/quizzes/${encodeURIComponent(id)}/questions/content`, request),
 
   deleteQuiz: (id: string): Promise<null> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${id}`;
@@ -171,6 +176,7 @@ export const QuizService = {
   getResultById: async (resultId: string): Promise<QuizResult> => {
     const url = `${CONTEXT_PATH}/api/v1/attempts/${resultId}`;
     const res: ApiResponse<QuizResult> = await axiosInstance.get(url);
+    if (!res.result) throw new Error("Quiz result was not returned.");
     return res.result;
   },
 
