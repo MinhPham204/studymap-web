@@ -383,7 +383,7 @@ function ContentView({
                       </svg>
                       Chat AI
                     </button>
-                    {!readOnly && !contentReadOnly && !historyReadOnly && roadmapId && <NodeSavedActions key={`${roadmapId}:${id}:${allocationId ?? ""}`} roadmapId={roadmapId} nodeId={id} allocationId={allocationId ?? undefined} />}
+                    {!isTeacher && !readOnly && !contentReadOnly && !historyReadOnly && roadmapId && <NodeSavedActions key={`${roadmapId}:${id}:${allocationId ?? ""}`} roadmapId={roadmapId} nodeId={id} allocationId={allocationId ?? undefined} />}
                   </div>
                 )}
               </div>

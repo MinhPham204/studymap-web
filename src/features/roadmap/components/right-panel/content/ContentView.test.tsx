@@ -34,11 +34,17 @@ it("student sees published quiz in normal Quizzes without teacher-only tools",as
 vi.mock("../../../../learning/my-learning/NodeSavedActions",()=>({default:(props:{roadmapId:string;nodeId:string;allocationId?:string})=><section aria-label="My saved items stub">{props.roadmapId}:{props.nodeId}:{props.allocationId}</section>}));
 
 it("shows saved actions in learning mode with allocation context",()=>{
+ state.auth.user.profile.role="STUDENT";
  render(<MemoryRouter initialEntries={["/?allocationId=a"]}><ContentView id="n" content="Lesson" setOpenContent={()=>{}}/></MemoryRouter>);
  expect(screen.getByRole("region",{name:"My saved items stub"}).textContent).toBe("r:n:a");
  expect(screen.getByRole("region",{name:"My saved items stub"}).parentElement?.textContent).toContain("Comments");
 });
+it("hides saved actions for teachers",()=>{
+ render(<MemoryRouter initialEntries={["/?allocationId=a"]}><ContentView id="n" content="Lesson" setOpenContent={()=>{}}/></MemoryRouter>);
+ expect(screen.queryByRole("region",{name:"My saved items stub"})).toBeNull();
+});
 it("hides saved actions in every readonly mode",()=>{
+ state.auth.user.profile.role="STUDENT";
  for(const mode of [{readOnly:true},{contentReadOnly:true},{historyReadOnly:true}]){
   const view=render(<MemoryRouter><ContentView id="n" content="Lesson" setOpenContent={()=>{}} {...mode}/></MemoryRouter>);
   expect(screen.queryByRole("region",{name:"My saved items stub"})).toBeNull();view.unmount();
