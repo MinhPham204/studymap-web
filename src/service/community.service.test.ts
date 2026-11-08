@@ -1,0 +1,11 @@
+import { expect, it, vi, beforeEach } from "vitest";
+import axios from "./axios-instance";
+import { CommunityService } from "./community.service";
+vi.mock("./axios-instance", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
+beforeEach(() => { vi.clearAllMocks(); });
+it("feed defaults and omits empty filters", () => { CommunityService.feed({ topicId: "", type: undefined }); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts", { params: { page: 1, size: 20, sort: "recent" } }); });
+it("feed passes filters and replies sort", () => { CommunityService.feed({ topicId: "t", type: "POST", sort: "replies", page: 2, size: 5 }); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts", { params: { topicId: "t", type: "POST", sort: "replies", page: 2, size: 5 } }); });
+it("feed preserves API envelope and page data", async () => { const response = { code: 1000, result: { currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0, data: [] } }; vi.mocked(axios.get).mockResolvedValue(response); expect(await CommunityService.feed()).toEqual(response); });
+it("uses community root and omits empty type", () => { CommunityService.posts("topic", 2, 20); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/topics/topic/posts", { params: { page: 2, size: 20 } }); });
+it("passes type filter", () => { CommunityService.posts("topic", 1, 50, "QUESTION"); expect(axios.get).toHaveBeenCalledWith(expect.any(String), { params: { page: 1, size: 50, type: "QUESTION" } }); });
+it("uses encoded ids for reads and writes", () => { CommunityService.post("a/b"); CommunityService.createReply("a/b", "Reply"); CommunityService.editReply("reply", "Changed"); CommunityService.deletePost("post"); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/a%2Fb"); expect(axios.post).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/a%2Fb/replies", { body: "Reply" }); expect(axios.put).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/replies/reply", { body: "Changed" }); expect(axios.delete).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/post"); });
