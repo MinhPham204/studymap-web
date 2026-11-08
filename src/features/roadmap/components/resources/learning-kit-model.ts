@@ -13,6 +13,7 @@ export type LearningKitEntry =
 
 export type LearningKitGroup = {
   nodeId: string | null;
+  scope: "ROADMAP" | "NODE" | "LEGACY";
   label: string;
   entries: LearningKitEntry[];
 };
@@ -30,20 +31,23 @@ export function buildLearningKitInventory(
   published: PublishedInventorySource,
 ): LearningKitInventory {
   const nodeIds = new Set((published.nodes ?? []).map((node) => node.nodeId));
+  const roadmap: LearningKitGroup = { nodeId: null, scope: "ROADMAP", label: "Roadmap activities", entries: [] };
   const groups = (published.nodes ?? []).map((node) => ({
     nodeId: node.nodeId,
+    scope: "NODE" as const,
     label: node.label?.trim() || "Untitled node",
     entries: [] as LearningKitEntry[],
   }));
   const groupByNode = new Map(groups.map((group) => [group.nodeId, group]));
-  const legacy: LearningKitGroup = { nodeId: null, label: "Unplaced legacy activities", entries: [] };
+  const legacy: LearningKitGroup = { nodeId: null, scope: "LEGACY", label: "Legacy activities", entries: [] };
   const seenPerGroup = new Map<string, Set<string>>();
 
   const addActivity = (attachment: RoadmapActivityAttachment) => {
     const isPlaced = attachment.scope === "NODE" && Boolean(attachment.nodeId && nodeIds.has(attachment.nodeId));
-    const group = isPlaced ? groupByNode.get(attachment.nodeId!) : legacy;
+    const isRoadmapActivity = attachment.scope === "ROADMAP" && !attachment.nodeId;
+    const group = isPlaced ? groupByNode.get(attachment.nodeId!) : isRoadmapActivity ? roadmap : legacy;
     if (!group) return;
-    const groupKey = group.nodeId ?? "legacy";
+    const groupKey = group.scope === "NODE" ? group.nodeId! : group.scope.toLowerCase();
     const seen = seenPerGroup.get(groupKey) ?? new Set<string>();
     const identity = `${attachment.assetType}:${attachment.assetId}`;
     if (seen.has(identity)) return;
@@ -72,7 +76,7 @@ export function buildLearningKitInventory(
     });
   }
 
-  const visibleGroups = groups.filter((group) => group.entries.length > 0);
+  const visibleGroups = [roadmap, ...groups].filter((group) => group.entries.length > 0);
   if (legacy.entries.length > 0) visibleGroups.push(legacy);
 
   const totals: LearningKitInventory["totals"] = {

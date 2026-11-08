@@ -10,9 +10,9 @@ function responseOrder(response: { data?: PaymentOrder; result?: PaymentOrder })
   return response.data ?? response.result ?? null;
 }
 
-export function usePaymentOrderLookup(orderCode: string | null) {
+export function usePaymentOrderLookup(orderCode: string | null, enabled = true) {
   const [order, setOrder] = useState<PaymentOrder | null>(null);
-  const [loading, setLoading] = useState(Boolean(orderCode));
+  const [loading, setLoading] = useState(Boolean(orderCode && enabled));
   const [timedOut, setTimedOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +24,7 @@ export function usePaymentOrderLookup(orderCode: string | null) {
     setTimedOut(false);
     setError(null);
 
-    if (!orderCode) {
+    if (!orderCode || !enabled) {
       setLoading(false);
       return () => { active = false; };
     }
@@ -63,7 +63,7 @@ export function usePaymentOrderLookup(orderCode: string | null) {
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [orderCode]);
+  }, [enabled, orderCode]);
 
   return { order, loading, timedOut, error };
 }

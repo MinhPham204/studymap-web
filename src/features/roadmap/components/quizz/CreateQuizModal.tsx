@@ -45,6 +45,7 @@ function CreateQuizModalContent({
   aiSource,
   onPublished,
 }: CreateQuizModalProps) {
+  const showSchedule = contextLabel === "class";
   const [form, setForm] = useState<CreateQuizFormState>(INITIAL_FORM_STATE);
   const [titleError, setTitleError] = useState("");
   const [scheduleError, setScheduleError] = useState("");
@@ -71,7 +72,7 @@ function CreateQuizModalContent({
       setTitleError("Title is required.");
       return;
     }
-    if (form.startDate && form.endDate && form.startDate > form.endDate) {
+    if (showSchedule && form.startDate && form.endDate && form.startDate > form.endDate) {
       setScheduleError("End must be after start.");
       return;
     }
@@ -80,8 +81,10 @@ function CreateQuizModalContent({
       description: form.description.trim() || undefined,
       durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
       maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
-      startDate: form.startDate || undefined,
-      endDate: form.endDate || undefined,
+      ...(showSchedule ? {
+        startDate: form.startDate || undefined,
+        endDate: form.endDate || undefined,
+      } : {}),
       visible: false,
     });
     setForm(INITIAL_FORM_STATE);
@@ -172,8 +175,8 @@ function CreateQuizModalContent({
             </div>
           </div>
 
-          {/* Schedule */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Availability dates are only relevant to class-scoped creation. */}
+          {showSchedule && <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">Start</label>
               <input
@@ -192,8 +195,8 @@ function CreateQuizModalContent({
                 className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
-          </div>
-          {scheduleError && <p className="text-xs text-red-600">{scheduleError}</p>}
+          </div>}
+          {showSchedule && scheduleError && <p className="text-xs text-red-600">{scheduleError}</p>}
         </div>
 
         {/* Footer */}

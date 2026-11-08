@@ -16,13 +16,14 @@ import FlashcardService from "../../../../../service/flashcard.service";
 import { classroomService } from "../../../../classes/class.service";
 import type { AssignmentListItem } from "../../../../../types/dto/assignment";
 import type { FlashcardSet } from "../../../../../types/dto/flashcard";
-import { getErrorMessage } from "../../../../learning/utils/error-handler";
 import { CreateQuizModal } from "../../quizz/CreateQuizModal";
 import { MaterialsWorkspace } from "../../../../../pages/LearningMaterialsPage";
 import { loadNodeQuizzes } from "../../../../learning/utils/load-node-quizzes";
 import StatusDropdown from "./StatusDropdown";
 import AIChatPanel from "./AIChatPanel";
 import NodeCommentSection from "../../../../../components/Comments/NodeCommentSection";
+import NodeContentStudy from "./NodeContentStudy";
+import ResourceStudyLink from "../../resources/ResourceStudyLink";
 import useComments from "../../../hooks/useComments";
 import { createPortal } from "react-dom";
 
@@ -149,7 +150,6 @@ function ContentView({
   const [aiLibrary, setAiLibrary] = useState(false);
   const [aiLibraryActive, setAiLibraryActive] = useState(false);
   const [isCreateQuizOpen, setIsCreateQuizOpen] = useState(false);
-  const [isCreatingQuiz, setIsCreatingQuiz] = useState(false);
   const [historyActiveAttempts, setHistoryActiveAttempts] = useState<Record<string, GetQuizAttemptResponse>>({});
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(false);
   const [quizListError, setQuizListError] = useState("");
@@ -172,6 +172,9 @@ function ContentView({
   const [isResizing, setIsResizing] = useState(false);
   const activityPreviewOnly = publishedPreview || isTeacher;
   const canOpenLearningPanels = publishedPreview || (!readOnly && !historyReadOnly);
+  const studyTarget = (resource: Resource) => !isTeacher && !readOnly && !historyReadOnly
+    && !publishedPreview && roadmapId && resource.resourceId
+    ? { roadmapId, nodeId: id, resourceId: resource.resourceId, allocationId } : undefined;
 
   useEffect(() => {
     if ((!publishedPreview && (readOnly || historyReadOnly)) || !roadmapId) return;
@@ -411,23 +414,18 @@ function ContentView({
 
   const handleCreateQuiz = async (data: QuizFormData) => {
     if (!roadmapId) return;
-    setIsCreatingQuiz(true);
-    try {
-      const res = await RoadmapService.createAndAttachDraftActivity(roadmapId, {
-        requestId: crypto.randomUUID(),
-        assetType: "QUIZ",
-        scope: "NODE",
-        nodeId: id,
-        quiz: data,
-      });
-      setIsCreateQuizOpen(false);
-      toast.success("Quiz created and attached to the Draft. Students will see it after the roadmap is published.");
-      if (res.result?.assetId) navigate(`/quizzes/${res.result.assetId}/questions`);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsCreatingQuiz(false);
-    }
+    setIsCreateQuizOpen(false);
+    navigate("/quizzes/new/questions", {
+      state: {
+        pendingQuizCreation: {
+          context: "NODE",
+          roadmapId,
+          nodeId: id,
+          quiz: { ...data, roadmapId, nodeId: id, visible: false, startDate: undefined, endDate: undefined },
+          requestId: crypto.randomUUID(),
+        },
+      },
+    });
   };
 
   const handleToggleHistory = async (quizId: string) => {
@@ -465,7 +463,7 @@ function ContentView({
           {resources.length ? [...resources].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((resource, index) => {
             const href = getResourceHref(resource);
             return <article key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="rounded-xl border border-ink-200 bg-ink-50 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
-              {href ? <a href={href} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">{resource.title}</a> : <span className="font-semibold text-ink-700">{resource.title}</span>}
+              {href ? <ResourceStudyLink resource={resource} target={studyTarget(resource)} label={resource.title} className="font-semibold text-primary-700 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /> : <span className="font-semibold text-ink-700">{resource.title}</span>}
               <p className="mt-1 text-xs text-ink-600">{resource.kind || "Resource"}{resource.purpose ? ` · ${resource.purpose}` : ""}{resource.required ? " · Required" : " · Reference"}</p>
               {!href && <p className="mt-1 text-xs text-amber-700">Preview is unavailable for this resource.</p>}
               {resource.fileId && !isResourcePreviewable(resource) && href && <p className="mt-1 text-xs text-ink-600">This file opens as a download because inline preview is unavailable.</p>}
@@ -608,12 +606,11 @@ function ContentView({
             </button>
           </nav>}
 
-          {content && (
-            <div
-              className="tiptap-content mt-1 min-h-0 flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-ink-50 p-4"
-              dangerouslySetInnerHTML={{ __html: sanitizeNodeContent(content) }}
-            />
-          )}
+          {content && (!isTeacher && !readOnly && !historyReadOnly && !publishedPreview && roadmapId
+            ? <NodeContentStudy roadmapId={roadmapId} nodeId={id} allocationId={allocationId}
+                sanitizedHtml={sanitizeNodeContent(content)} />
+            : <div className="tiptap-content mt-1 min-h-0 flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-ink-50 p-4"
+                dangerouslySetInnerHTML={{ __html: sanitizeNodeContent(content) }} />)}
         </div>
       </div>
 
@@ -636,9 +633,9 @@ function ContentView({
               const href = getResourceHref(resource);
               return <article key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="group rounded-2xl border border-ink-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50/40 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 transition-colors group-hover:bg-sky-100"><FaBookOpen /></span><span className="rounded-full bg-ink-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-500">{resource.kind || "Resource"}</span></div>
-                <h4 className="mt-4 font-semibold text-ink-900">{href ? <a href={href} target="_blank" rel="noreferrer" className="rounded-sm hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">{resource.title}</a> : resource.title}</h4>
+                <h4 className="mt-4 font-semibold text-ink-900">{href ? <ResourceStudyLink resource={resource} target={studyTarget(resource)} label={resource.title} className="rounded-sm hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /> : resource.title}</h4>
                 <p className="mt-1 text-sm text-ink-600">{resource.purpose || "Supporting material for this node."}</p>
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-ink-100 pt-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${resource.required ? "bg-amber-50 text-amber-800" : "bg-ink-50 text-ink-600"}`}>{resource.required ? "Required" : "Reference"}</span>{href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">{resource.fileId && !isResourcePreviewable(resource) ? "Download" : "Open"}<IoChevronForward className="h-4 w-4" /></a> : <span className="text-xs text-amber-700">Link unavailable</span>}</div>
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-ink-100 pt-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${resource.required ? "bg-amber-50 text-amber-800" : "bg-ink-50 text-ink-600"}`}>{resource.required ? "Required" : "Reference"}</span>{href ? <ResourceStudyLink resource={resource} target={studyTarget(resource)} label={resource.fileId && !isResourcePreviewable(resource) ? "Download" : "Open"} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /> : <span className="text-xs text-amber-700">Link unavailable</span>}</div>
                 {resource.fileId && !isResourcePreviewable(resource) && href && <p className="mt-2 text-xs text-ink-500">This file downloads because inline preview is unavailable.</p>}
               </article>;
             })}
@@ -931,7 +928,7 @@ function ContentView({
           isOpen={isCreateQuizOpen}
           onClose={() => setIsCreateQuizOpen(false)}
           onCreate={handleCreateQuiz}
-          isCreating={isCreatingQuiz}
+          isCreating={false}
           contextLabel="node"
             onPublished={handleAiPublished}
             aiSource={roadmapId ? { roadmapId, nodeId: id, nodeContent: content ?? "" } : undefined}

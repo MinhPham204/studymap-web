@@ -20,7 +20,11 @@ export default function QuestionEditor({
     !!question.codeSnippet,
   );
 
-  const handleTypeChange = (type: "MULTIPLE_CHOICE" | "TRUE_FALSE") => {
+  const handleTypeChange = (type: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER") => {
+    if (type === "SHORT_ANSWER") {
+      onUpdate({ ...question, questionType: type, options: [], correctAnswer: "" });
+      return;
+    }
     if (type === "TRUE_FALSE") {
       const options: QuestionOption[] = [
         {
@@ -85,7 +89,7 @@ export default function QuestionEditor({
   const handleOptionTextChange = (index: number, optionText: string) => {
     const options = [...question.options];
     options[index] = { ...options[index], optionText };
-    onUpdate({ ...question, options });
+    onUpdate({ ...question, options, ...(options[index].isCorrect ? { correctAnswer: optionText } : {}) });
   };
 
   const handleOptionImageChange = (index: number, imageUrl: string) => {
@@ -159,13 +163,14 @@ export default function QuestionEditor({
                   value={question.questionType}
                   onChange={(e) =>
                     handleTypeChange(
-                      e.target.value as "MULTIPLE_CHOICE" | "TRUE_FALSE",
+                      e.target.value as "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER",
                     )
                   }
                   className="rounded-2xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
                 >
                   <option value="MULTIPLE_CHOICE">Multiple choice</option>
                   <option value="TRUE_FALSE">True / False</option>
+                  <option value="SHORT_ANSWER">Short answer</option>
                 </select>
               </label>
               <label className="flex w-[120px] flex-col gap-1 text-sm font-medium text-stone-700">
@@ -269,6 +274,10 @@ export default function QuestionEditor({
               </p>
             </div>
             <div className="space-y-4 px-5 py-5">
+              {question.questionType === "SHORT_ANSWER" ? <label className="block text-sm font-medium text-stone-700">Suggested answer
+                <textarea value={question.correctAnswer} onChange={(event) => onUpdate({ ...question, correctAnswer: event.target.value })}
+                  rows={3} className="mt-2 w-full rounded-2xl border border-stone-300 px-4 py-3 text-sm text-stone-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100" />
+              </label> : <>
               {question.options.map((option, index) => (
                 <div
                   key={option.id}
@@ -340,6 +349,7 @@ export default function QuestionEditor({
                   Add option
                 </button>
               )}
+              </>}
             </div>
           </section>
 
@@ -382,7 +392,7 @@ function OptionImageUpload({
     setIsUploading(true);
     try {
       const res = await storageService.upload(file);
-      onImageChange(res.result.downloadUrl);
+      if (res.result?.downloadUrl) onImageChange(res.result.downloadUrl);
     } catch {
       console.error("Failed to upload option image");
     } finally {
@@ -480,7 +490,7 @@ function QuestionImageUpload({
     setIsUploading(true);
     try {
       const res = await storageService.upload(file);
-      onImageChange(res.result.downloadUrl);
+      if (res.result?.downloadUrl) onImageChange(res.result.downloadUrl);
     } catch {
       console.error("Failed to upload question image");
     } finally {

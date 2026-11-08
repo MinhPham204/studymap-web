@@ -40,10 +40,36 @@ export type CopyWorkingPayload = {
     explanation?: string;
     correctAnswer: string;
     points: number;
-    options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number }>;
+    options: Array<{ optionText: string; imageUrl?: string; isCorrect: boolean; orderIndex: number }>;
   }>;
   cards?: Array<{ frontContent: string; backContent: string; hint?: string }>;
 };
+
+export function toCopyQuestionPayload(question: {
+  questionText?: string | null;
+  questionType?: string | null;
+  codeSnippet?: string | null;
+  imageUrl?: string | null;
+  explanation?: string | null;
+  correctAnswer?: string | null;
+  points?: number | null;
+  options?: ReadonlyArray<{ optionText?: string | null; imageUrl?: string | null; isCorrect?: boolean | null }>;
+}): NonNullable<CopyWorkingPayload["questions"]>[number] {
+  return {
+    questionText: question.questionText ?? "",
+    questionType: question.questionType === "TRUE_FALSE" || question.questionType === "SHORT_ANSWER"
+      ? question.questionType : "MULTIPLE_CHOICE",
+    codeSnippet: question.codeSnippet ?? "",
+    imageUrl: question.imageUrl ?? "",
+    explanation: question.explanation ?? "",
+    correctAnswer: question.correctAnswer ?? "",
+    points: question.points ?? 1,
+    options: (question.options ?? []).map((option, index) => ({
+      optionText: option.optionText ?? "", imageUrl: option.imageUrl ?? undefined,
+      isCorrect: Boolean(option.isCorrect), orderIndex: index + 1,
+    })),
+  };
+}
 
 export function buildSaveCopyPayload(type: CopyAssetKind, sourceAssetId: string, requestId: string, payload: CopyWorkingPayload) {
   const shared = { type, sourceAssetId, requestId, title: payload.title.trim(), description: payload.description.trim() || undefined };
@@ -92,14 +118,7 @@ export function isCopyDirty<TPayload>(copy: WorkingCopy<TPayload> | null | undef
 
 export function isCopyPayloadValid(type: CopyAssetKind, payload: CopyWorkingPayload): boolean {
   if (!payload.title.trim()) return false;
-  if (type === "QUIZ") return (payload.questions ?? []).every((question) => {
-    if (!question.questionText.trim() || !question.correctAnswer.trim() || question.points < 1) return false;
-    const options = question.options ?? [];
-    const correctCount = options.filter((option) => option.isCorrect).length;
-    if (question.questionType === "SHORT_ANSWER") return options.length === 0;
-    if (question.questionType === "TRUE_FALSE") return options.length === 2 && correctCount === 1;
-    return options.length >= 2 && options.length <= 6 && correctCount === 1;
-  });
+  if (type === "QUIZ") return validateQuizQuestions(payload.questions ?? []).valid;
   if (type === "ASSIGNMENT") return Boolean(payload.assignmentType);
   return (payload.cards ?? []).every((card) => Boolean(card.frontContent.trim() && card.backContent.trim()));
 }
@@ -155,3 +174,6 @@ export function localDraftErrorMessage(error: unknown): string {
   if (name === "QuotaExceededError") return "This browser is low on storage. Your copy may not be recoverable after closing this tab.";
   return error instanceof Error ? error.message : "Your local copy could not be protected. Keep this page open while you edit.";
 }
+
+
+import { validateQuizQuestions } from "../../features/learning/utils/quiz-question-validation";

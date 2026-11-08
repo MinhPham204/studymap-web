@@ -26,12 +26,13 @@ import {
 interface EditorHeaderProps {
   roadmap: RoadmapResponse;
   setRoadmap: (roadmap: RoadmapResponse) => void;
+  onOpenRoadmapKit?: () => void;
 }
 
 type RedoCandidate = { key: string; logicalActivityId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId: string; location: string; classId: string; allocationId: string; className: string; students: Array<{ userId: string; displayName: string }> };
 type PendingPublish = { resolutions: Record<string, "KEEP_PUBLISHED" | "USE_DRAFT">; conflicts: RoadmapAttachmentConflict[]; placementResolutions: Record<string, PlacementResolution>; impacts: PlacementImpact[]; candidates: RedoCandidate[]; graphSummary: { addedNodes: number; removedNodes: number; changedNodes: number; addedEdges: number; removedEdges: number } };
 
-function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
+function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderProps) {
   const navigate = useNavigate();
   const [openAcess, setOpenAcess] = useState(false);
   const [openEditorInfor, setOpenEditorInfor] = useState(false);
@@ -326,7 +327,7 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
             : roadmapInfo?.description || "No description"}
         </p>
       </div>
-      <div className="flex flex-row gap-3 items-center">
+      <div className="flex flex-row flex-wrap justify-end gap-2 sm:gap-3 items-center">
         <input
           ref={importInputRef}
           type="file"
@@ -334,6 +335,10 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
           className="hidden"
           onChange={handleImportRoadmap}
         />
+        <button type="button" data-roadmap-kit-trigger onClick={onOpenRoadmapKit}
+          className="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-bold text-primary-800 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-100 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+          Roadmap Kit
+        </button>
         <button
           onClick={handleExportRoadmap}
           className="flex items-center gap-2 px-4 py-2 border border-emerald-200 text-emerald-700 text-sm font-medium rounded-lg hover:bg-emerald-50 transition-colors shadow-sm"

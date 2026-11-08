@@ -72,14 +72,30 @@ describe("buildLearningKitInventory", () => {
     expect(inventory.totals.QUIZ).toBe(2);
   });
 
-  it("keeps roadmap-level and orphaned activities in a separate legacy group", () => {
+  it("separates roadmap activities from orphaned legacy node activities", () => {
     const inventory = buildLearningKitInventory({
       nodes: [node("node-1", "Basics")],
       attachments: [activity("ASSIGNMENT", "roadmap-level"), activity("FLASHCARD", "orphan", "removed-node")],
     });
 
-    expect(inventory.groups.at(-1)?.label).toBe("Unplaced legacy activities");
-    expect(inventory.groups.at(-1)?.entries).toHaveLength(2);
+    expect(inventory.groups.map((group) => [group.scope, group.label])).toEqual([
+      ["ROADMAP", "Roadmap activities"],
+      ["LEGACY", "Legacy activities"],
+    ]);
+    expect(inventory.groups[0].entries.map((entry) => entry.key)).toEqual(["ASSIGNMENT:roadmap-level"]);
+    expect(inventory.groups[1].entries.map((entry) => entry.key)).toEqual(["FLASHCARD:orphan"]);
     expect(inventory.total).toBe(2);
+  });
+
+  it("does not count roadmap activities as node progress entries", () => {
+    const inventory = buildLearningKitInventory({
+      nodes: [node("node-1", "Basics")],
+      attachments: [activity("ASSIGNMENT", "roadmap-assignment"), activity("QUIZ", "node-quiz", "node-1")],
+    });
+
+    expect(inventory.groups.find((group) => group.scope === "ROADMAP")?.entries.map((entry) => entry.key)).toEqual(["ASSIGNMENT:roadmap-assignment"]);
+    expect(inventory.groups.find((group) => group.nodeId === "node-1")?.entries.map((entry) => entry.key)).toEqual(["QUIZ:node-quiz"]);
+    expect(inventory.totals.ASSIGNMENT).toBe(1);
+    expect(inventory.totals.QUIZ).toBe(1);
   });
 });

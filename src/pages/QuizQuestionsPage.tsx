@@ -20,6 +20,7 @@ import {
 } from "../features/learning/utils/error-handler";
 import QuestionSidebar from "../features/learning/components/QuestionSidebar";
 import QuestionEditor from "../features/learning/components/QuestionEditor";
+import { validateQuizQuestions } from "../features/learning/utils/quiz-question-validation";
 import QuizQuestionsHeader from "../features/learning/components/QuizQuestionsHeader";
 import {
   exportQuizToExcel,
@@ -76,7 +77,7 @@ export default function QuizQuestionsPage() {
   const { quizId } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  type PendingQuizCreation = { context: "NODE" | "LIBRARY"; requestId: string; quiz: QuizFormData; roadmapId?: string; nodeId?: string };
+  type PendingQuizCreation = { context: "NODE" | "ROADMAP" | "LIBRARY"; requestId: string; quiz: QuizFormData; roadmapId?: string; nodeId?: string };
   const pendingCreation = (location.state as { pendingQuizCreation?: PendingQuizCreation } | null)?.pendingQuizCreation;
   const [savedQuizPrompt, setSavedQuizPrompt] = useState<{ id: string; title: string } | null>(null);
   const ignoreNextPopState = useRef(false);
@@ -384,24 +385,6 @@ export default function QuizQuestionsPage() {
     })),
   });
 
-  const validateFirstSaveQuestions = (items: Question[]) => {
-    if (items.length < 1) return "Add and complete at least one question before saving this Quiz.";
-    for (const [index, question] of items.entries()) {
-      const label = `Question ${index + 1}`;
-      if (!question.questionText.trim() || question.points < 1) return `${label} needs question text and at least 1 point.`;
-      const options = question.options ?? [];
-      const correctOptions = options.filter((option) => option.isCorrect);
-      if (question.questionType === "MULTIPLE_CHOICE" && (options.length < 2 || options.length > 6 || options.some((option) => !option.optionText.trim()) || correctOptions.length !== 1 || question.correctAnswer.trim() !== correctOptions[0]?.optionText.trim())) {
-        return `${label} needs 2–6 filled options and exactly one correct answer.`;
-      }
-      if (question.questionType === "TRUE_FALSE" && (options.length !== 2 || options.some((option) => !option.optionText.trim()) || correctOptions.length !== 1 || question.correctAnswer.trim() !== correctOptions[0]?.optionText.trim())) {
-        return `${label} needs two filled options and exactly one correct answer.`;
-      }
-      if (question.questionType === "SHORT_ANSWER" && !question.correctAnswer.trim()) return `${label} needs a correct answer.`;
-    }
-    return "";
-  };
-
   const handleSave = async () => {
     if (!quizId) return;
 
@@ -411,22 +394,29 @@ export default function QuizQuestionsPage() {
     try {
       if (quizId === "new") {
         if (!pendingCreation) throw new Error("This new Quiz draft has expired. Start again from its original page.");
-        const validationError = validateFirstSaveQuestions(questions);
-        if (validationError) {
-          setError(validationError);
+        const validation = validateQuizQuestions(questions);
+        if (!validation.valid) {
+          setError(validation.message);
           setIsSaving(false);
           return;
         }
         const batch = questions.map(transformQuestionForApi);
-        if (pendingCreation.context === "NODE") {
+        if (pendingCreation.context === "NODE" || pendingCreation.context === "ROADMAP") {
+          const scope = pendingCreation.context === "NODE" ? "NODE" : "ROADMAP";
           const result = await RoadmapService.createAndAttachDraftActivity(pendingCreation.roadmapId!, {
-            requestId: pendingCreation.requestId, assetType: "QUIZ", scope: "NODE", nodeId: pendingCreation.nodeId,
-            quiz: { ...pendingCreation.quiz, roadmapId: pendingCreation.roadmapId, nodeId: pendingCreation.nodeId, visible: false, startDate: undefined, endDate: undefined },
+            requestId: pendingCreation.requestId, assetType: "QUIZ", scope,
+            ...(scope === "NODE" ? { nodeId: pendingCreation.nodeId } : {}),
+            quiz: { ...pendingCreation.quiz, roadmapId: pendingCreation.roadmapId,
+              nodeId: scope === "NODE" ? pendingCreation.nodeId : undefined,
+              visible: false, startDate: undefined, endDate: undefined },
             initialQuestions: batch,
           });
           const created = result.result;
           if (!created?.assetId) throw new Error("The created Quiz was not returned.");
-          navigate(`/quizzes/${created.assetId}/questions`, { replace: true, state: { pendingLibraryPrompt: { id: created.assetId, title: created.title, roadmapId: pendingCreation.roadmapId, nodeId: pendingCreation.nodeId } } });
+          navigate(`/quizzes/${created.assetId}/questions`, { replace: true, state: { pendingLibraryPrompt: {
+            id: created.assetId, title: created.title, roadmapId: pendingCreation.roadmapId,
+            nodeId: pendingCreation.nodeId,
+          } } });
         } else {
           const result = await ContentLibraryService.createQuizWithQuestions({
             requestId: pendingCreation.requestId, title: pendingCreation.quiz.title,
@@ -502,7 +492,8 @@ export default function QuizQuestionsPage() {
   const handleExit = () => {
     if (quizId === "new") {
       if (!window.confirm("Your Quiz and questions have not been saved. Leave without saving?")) return;
-      navigate(pendingCreation?.context === "LIBRARY" ? "/content-library" : `/roadmap/${pendingCreation?.roadmapId ?? ""}`);
+      navigate(pendingCreation?.context === "LIBRARY" ? "/content-library"
+        : `/roadmap/edt/${pendingCreation?.roadmapId ?? ""}`);
       return;
     }
     if ((location.state as { libraryAssetCreated?: boolean } | null)?.libraryAssetCreated) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { HiOutlineDocumentText } from "react-icons/hi";
 import { IoCloseSharp } from "react-icons/io5";
 import type { NodeResponse } from "../../../../types/dto/roadmap.dto";
-import { getResourceHref, isResourcePreviewable } from "../nodes/ResourceNode";
+import { getResourceHref, isResourcePreviewable } from "../nodes/resource-link";
 
 type RoadmapResourcesPanelProps = {
   nodes: NodeResponse[];

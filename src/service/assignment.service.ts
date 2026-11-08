@@ -42,11 +42,6 @@ const mapAssignmentTypeToApi = (
   }
 };
 
-const formatAssignmentDate = (date: string): string => {
-  const parsedDate = new Date(date);
-  return Number.isNaN(parsedDate.getTime()) ? date : parsedDate.toISOString();
-};
-
 const mapCreateAssignmentPayload = (
   data: AssignmentFormData,
 ): CreateAssignmentRequest => ({
@@ -54,8 +49,6 @@ const mapCreateAssignmentPayload = (
   description: data.description.trim(),
   type: mapAssignmentTypeToApi(data.type),
   visible: data.visibility === 'visible',
-  startDate: formatAssignmentDate(data.startDate),
-  endDate: formatAssignmentDate(data.endDate),
   allocationId: data.allocationId,
 });
 
@@ -65,8 +58,6 @@ const mapUpdateAssignmentPayload = (
   title: (data.title ?? '').trim(),
   description: (data.description ?? '').trim(),
   visible: data.visibility === 'visible',
-  startDate: formatAssignmentDate(data.startDate ?? ''),
-  endDate: formatAssignmentDate(data.endDate ?? ''),
 });
 
 const mapSubmitAssignmentPayload = (
