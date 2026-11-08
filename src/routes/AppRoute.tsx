@@ -98,19 +98,11 @@ function AppRoute() {
           />
           <Route
             path="/billing/success"
-            element={
-              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
-                <PaymentSuccess />
-              </ProtectedRoute>
-            }
+            element={<PaymentSuccess />}
           />
           <Route
             path="/billing/cancel"
-            element={
-              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
-                <PaymentCancel />
-              </ProtectedRoute>
-            }
+            element={<PaymentCancel />}
           />
           <Route
             path="/dashboard"

@@ -1,69 +1,136 @@
-export type PlanType =
-  | "FREE"
-  | "PRO"
-  | "PRO_YEARLY"
-  | "ENTERPRISE"
-  | "ENTERPRISE_YEARLY";
-
-export type SubscriptionStatus = "ACTIVE" | "CANCELLED" | "PAST_DUE" | "INCOMPLETE";
-export type BillingCycle = "monthly" | "yearly";
-
-export interface PlanMetadata {
-  stripeRecurring: boolean;
-}
+export type PlanType = "FREE" | "PRO" | "PREMIUM" | "ENTERPRISE";
+export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
+export type PaymentOrderType = "PRO_PERIOD" | "PLAN_UPGRADE" | "CREDIT_TOP_UP";
+export type PaymentOrderStatus =
+  | "PENDING"
+  | "PAID"
+  | "FULFILLED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "REVIEW_REQUIRED";
+export type CreditSource = "FREE" | "PRO" | "PURCHASE";
 
 export interface PlanResponse {
-  id: string;
-  planCode: PlanType;
-  name: string;
-  description: string;
-  stripeProductId: string;
-  stripePriceId: string | null;
-  amount: number;
-  currency: string;
-  interval: "month" | "year";
-  intervalCount: number;
-  trialPeriodDays: number;
+  code: string;
+  displayName: string;
+  planType: PlanType;
+  amountVnd: number;
+  periodUnit: "MONTH" | "YEAR";
+  periodCount: number;
+  creditsPerPeriod: number;
+  storageGb: number;
   maxRoadmaps: number;
-  maxStoragePerRoadmap: number;
-  priority: number;
-  active: boolean;
-  visible: boolean;
-  metadata: PlanMetadata;
-  createdAt: string;
-  updatedAt: string;
-  deprecatedAt: string | null;
+}
+
+export interface CreditPackage {
+  code: string;
+  displayName: string;
+  amountVnd: number;
+  creditAmount: number;
 }
 
 export interface SubscriptionResponse {
   id: string;
   userId: string;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-  planId: string;
+  planType: PlanType;
   status: SubscriptionStatus;
   currentPeriodStart: string;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
 }
 
-export interface CheckoutUrlResponse {
-  checkoutUrl: string;
+export interface EffectivePlanLimits {
+  planType: PlanType;
+  planCode: string;
+  creditsPerPeriod: number;
+  storageGb: number;
+  maxRoadmaps: number;
+  periodId?: string | null;
+  creditUsed?: number;
+  uploadBytesPerPeriod?: number;
+  uploadUsedBytes?: number;
+  roadmapsCreated?: number;
+  periodSnapshot?: boolean;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+}
+
+export interface RenewalReminder {
+  visible: boolean;
+  status: "ACTIVE" | "SNOOZED" | "DECLINED" | "PAID";
+  expiredPeriodEnd: string | null;
+  snoozedUntil: string | null;
+}
+
+export interface PaymentOrder {
+  id: string;
+  orderCode: number;
+  orderType: PaymentOrderType;
+  productCode: string;
+  displayName: string;
+  amountVnd: number;
+  currency: "VND";
+  status: PaymentOrderStatus;
+  checkoutUrl: string | null;
+  linkExpiresAt: string | null;
+  createdAt: string;
+  listPriceVnd?: number;
+  discountVnd?: number;
+  carryInVnd?: number;
+  sourcePeriodId?: string | null;
+}
+
+export interface PlanUpgradeQuote {
+  currentPlanCode: string;
+  targetPlanCode: string;
+  targetPlanName: string;
+  sourcePeriodId: string;
+  listPriceVnd: number;
+  creditUnusedValueVnd: number;
+  uploadUnusedValueVnd: number;
+  roadmapUnusedValueVnd: number;
+  discountVnd: number;
+  payableVnd: number;
+  newPeriodStart: string;
+  newPeriodEnd: string;
 }
 
 export interface PaymentHistoryItem {
-  id: string;
-  userId: string;
-  stripePaymentId: string;
-  amount: number;
-  currency: string;
+  orderCode: number;
+  orderType: PaymentOrderType;
+  productCode: string;
+  productName: string;
+  amountVnd: number;
+  currency: "VND";
   status: string;
-  paymentMethod: string;
+  paidAt: string | null;
+}
+
+export interface CreditBalance {
+  balance: number;
+  lifetimeEarned: number;
+  lifetimeSpent: number;
+  breakdown: Array<{
+    source: CreditSource;
+    balance: number;
+    nextExpiryAt: string | null;
+  }>;
+}
+
+export interface CreditTransaction {
+  id: string;
+  accountId: string;
+  type: "PURCHASE" | "USAGE" | "REFUND" | "BONUS" | "EXPIRATION";
+  amount: number;
+  featureType: string | null;
   description: string;
+  referenceId: string | null;
   createdAt: string;
-  updatedAt: string;
+  source: CreditSource | null;
+  expiresAt: string | null;
+  allocations: Array<{
+    source: CreditSource;
+    amount: number;
+    expiresAt: string | null;
+  }>;
 }
