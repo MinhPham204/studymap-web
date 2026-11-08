@@ -23,7 +23,10 @@ function RoadmapItem({
       return;
     }
 
-    navigate(`/roadmap/${item.id}`);
+    const query = item.classId && item.allocationId
+      ? `?${new URLSearchParams({ classId: item.classId, allocationId: item.allocationId })}`
+      : "";
+    navigate(`/roadmap/${encodeURIComponent(item.id)}${query}`);
   };
 
   const gradientColors =
@@ -37,9 +40,17 @@ function RoadmapItem({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className={`group relative bg-white p-6 rounded-2xl cursor-pointer shadow-md ${borderHover} 
       transition-all duration-300 hover:shadow-xl hover:shadow-black/20 hover:-translate-y-1`}
       onClick={handleClickRoadmap(roadmap)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleClickRoadmap(roadmap)();
+        }
+      }}
     >
       {/* Color overlay */}
       <div
@@ -62,7 +73,7 @@ function RoadmapItem({
 
             {variant === "shared" && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/15 text-sky-600">
-                Shared
+                {roadmap.allocationId ? "Assigned" : "Shared"}
               </span>
             )}
           </div>
@@ -72,6 +83,8 @@ function RoadmapItem({
         <h3 className="text-black text-lg font-bold mb-3 line-clamp-2 group-hover:text-[#0369a1] transition-colors">
           {roadmap.name}
         </h3>
+        {roadmap.className && <p className="text-ink-500 text-sm mb-3">Class: {roadmap.className}</p>}
+        {roadmap.publishedAvailable === false && <p className="text-warning-600 text-sm mb-3" role="status">Published unavailable</p>}
 
         {/* Description placeholder */}
         {roadmap.description && (

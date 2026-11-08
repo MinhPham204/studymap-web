@@ -17,6 +17,9 @@ export interface FlashcardSessionSummary {
 }
 
 export interface FlashcardSet {
+  allocationId?: string | null;
+  classId?: string | null;
+  className?: string | null;
   knowledgeCheckPublicationId?: string | null;
   id: string;
   title: string;
@@ -41,6 +44,7 @@ export interface FlashcardProgress {
 }
 
 export interface FlashcardSession {
+  allocationId?: string | null;
   id: string;
   setId: string;
   studentId: string;

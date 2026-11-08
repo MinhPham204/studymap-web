@@ -4,6 +4,10 @@ import type { Resource } from '../Node';
 
 export type RoadmapResponse = {
   id: string;
+  classId?: string | null;
+  className?: string | null;
+  allocationId?: string | null;
+  publishedAvailable?: boolean | null;
   name: string;
   description?: string;
   nodes: NodeResponse[];

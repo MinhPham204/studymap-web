@@ -82,8 +82,10 @@ export const FlashcardService = {
   getPublishedSetsForRoadmap: (roadmapId: string): Promise<ApiResponse<FlashcardSet[]>> =>
     axiosInstance.get(`${STUDENT_PATH}/roadmaps/${encodeURIComponent(roadmapId)}/sets`),
 
-  startSession: (setId: string): Promise<ApiResponse<FlashcardSession>> =>
-    axiosInstance.post(`${STUDENT_PATH}/sets/${setId}/sessions`),
+  startSession: (setId: string, allocationId?: string | null): Promise<ApiResponse<FlashcardSession>> =>
+    allocationId
+      ? axiosInstance.post(`${STUDENT_PATH}/sets/${setId}/sessions`, undefined, { params: { allocationId } })
+      : axiosInstance.post(`${STUDENT_PATH}/sets/${setId}/sessions`),
 
   startPublishedSession: (roadmapId: string, setId: string): Promise<ApiResponse<FlashcardSession>> =>
     axiosInstance.post(`${STUDENT_PATH}/roadmaps/${encodeURIComponent(roadmapId)}/sets/${encodeURIComponent(setId)}/sessions`),
