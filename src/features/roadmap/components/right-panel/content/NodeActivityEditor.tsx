@@ -81,7 +81,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
         });
       });
     return () => { active = false; };
-  }, [draft?.attachments, nodeId]);
+  }, [attached, nodeId]);
 
   const attach = async (asset: LibraryAsset) => {
     if (busy || !draft || !nodeIsCheckpointed) return;
@@ -131,6 +131,20 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
     if (attachment.assetType === "QUIZ") return `${metadata.questions?.length ?? 0} questions${metadata.durationMinutes ? ` · ${metadata.durationMinutes} min` : ""}`;
     if (attachment.assetType === "ASSIGNMENT") return metadata.assignmentType === "FILE_UPLOAD" ? "File submission" : "Text submission";
     return `${metadata.cards?.length ?? 0} cards`;
+  };
+  const openQuizEditor = (attachment: RoadmapActivityAttachment) => {
+    if (!draft?.checkpointId) return;
+    const params = new URLSearchParams({
+      returnTo: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      editSource: "ROADMAP_DRAFT",
+      draftRoadmapId: roadmapId,
+      draftNodeId: nodeId,
+      logicalActivityId: attachment.logicalActivityId,
+      expectedAssetId: attachment.assetId,
+      expectedCheckpointId: draft.checkpointId,
+      expectedCheckpointSequence: String(draft.checkpointSequence),
+    });
+    navigate(`/quizzes/${encodeURIComponent(attachment.assetId)}/questions?${params.toString()}`);
   };
 
   return <section aria-label="Node activities" className="space-y-5 text-ink-900">
@@ -194,6 +208,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
         return <li key={item.logicalActivityId} className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-white p-3 transition-colors hover:border-ink-300 hover:bg-ink-50/40">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}><Icon size={17}/></span><div className="min-w-0 flex-1 basis-36"><div className="flex flex-wrap items-center gap-2"><p className="min-w-0 truncate text-sm font-semibold text-ink-900">{activityTitle(item)}</p><span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass}`}>{label}</span></div><p className="mt-0.5 text-xs text-ink-500">{activityDetail(item)}</p></div>
           {metadata === null ? <span className="text-[11px] text-ink-500">Unavailable</span> : !metadata ? <span className="text-[11px] text-ink-500">Loading details…</span> : listed ? <span className="rounded-full bg-ink-100 px-2 py-1 text-[10px] font-medium text-ink-600">In Library</span> : <button type="button" onClick={() => void saveToLibrary(item)} disabled={busy} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-100 hover:text-ink-900 disabled:opacity-50">Add to Library</button>}
+          {type === "QUIZ" && <button type="button" onClick={() => openQuizEditor(item)} disabled={!draft?.checkpointId} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"><ExternalLink size={13}/>Edit</button>}
           <button type="button" onClick={() => navigate(`/content-library/open/${type}/${encodeURIComponent(item.assetId)}`)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><ExternalLink size={13}/>Open</button>
         </li>;
       })}

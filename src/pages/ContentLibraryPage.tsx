@@ -234,6 +234,10 @@ export default function ContentLibraryPage() {
   };
 
   const copyAsset = (asset: Asset) => {
+    if (asset.kind === "QUIZ") {
+      navigate(`/content-library/copy-quiz/${encodeURIComponent(asset.id)}`);
+      return;
+    }
     navigate(`/content-library/copy/${asset.kind}/${encodeURIComponent(asset.id)}`);
   };
 

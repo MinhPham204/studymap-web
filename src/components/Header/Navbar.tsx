@@ -13,7 +13,6 @@ const navItems = [
   { to: "/dashboard", label: "Roadmap", icon: MdOutlineMap },
   { to: "/classes", label: "Classes", icon: HiOutlineUsers },
   { to: "/community", label: "Community", icon: HiOutlineUsers },
-  { to: "/flashcards", label: "Flashcards", icon: IoLayersOutline, roleAware: true },
   { to: "/content-library", label: "Content library", icon: IoLayersOutline, teacherOnly: true },
   { to: "/billing", label: "Plan", icon: IoCardOutline, teacherOnly: true },
   { to: "/guide", label: "Guide", icon: FaRegCompass, teacherOnly: true },
@@ -29,10 +28,7 @@ function Navbar({ compact = false }: NavbarProps) {
   const isTeacher = profile?.role === USER_ROLES.TEACHER;
   const visibleNavItems = useMemo(
     () => navItems
-      .filter((item) => !item.teacherOnly || isTeacher)
-      .map((item) => item.roleAware
-        ? { ...item, to: isTeacher ? "/flashcards/teacher" : "/flashcards/student" }
-        : item),
+      .filter((item) => !item.teacherOnly || isTeacher),
     [isTeacher],
   );
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -45,7 +41,7 @@ function Navbar({ compact = false }: NavbarProps) {
   const location = useLocation();
   const primaryNavItems = useMemo(
     () => compact
-      ? visibleNavItems.filter((item) => compactPrimaryRoutes.has(item.to) || item.to.startsWith("/flashcards/"))
+      ? visibleNavItems.filter((item) => compactPrimaryRoutes.has(item.to))
       : visibleNavItems,
     [compact, visibleNavItems],
   );

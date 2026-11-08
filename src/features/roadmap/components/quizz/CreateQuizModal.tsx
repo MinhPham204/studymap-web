@@ -11,6 +11,8 @@ interface CreateQuizModalProps {
   onCreate: (data: QuizFormData) => Promise<void>;
   isCreating: boolean;
   contextLabel?: string;
+  submitLabel?: string;
+  explanation?: string;
   initialData?: Partial<QuizFormData>;
   aiSource?: { roadmapId: string; nodeId: string; nodeContent?: string };
   onPublished?: (publication: AiPublication) => void;
@@ -43,6 +45,8 @@ function CreateQuizModalContent({
   onCreate,
   isCreating,
   contextLabel = "roadmap",
+  submitLabel = "Create & add questions",
+  explanation,
   initialData,
   aiSource,
   onPublished,
@@ -114,7 +118,7 @@ function CreateQuizModalContent({
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-lg text-[var(--accent)]">✓</span>
-            <div><h2 className="text-lg font-bold">Create quiz</h2><p className="text-xs text-[var(--foreground-muted)]">Add an assessment to this {contextLabel}</p></div>
+            <div><h2 className="text-lg font-bold">{submitLabel === "Create new Quiz" ? "Create new Quiz" : "Create quiz"}</h2><p className="text-xs text-[var(--foreground-muted)]">{explanation ?? `Add an assessment to this ${contextLabel}`}</p></div>
           </div>
           <div className="flex items-center gap-2">
             {aiSource && <fieldset disabled={isCreating} className="flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
@@ -231,7 +235,7 @@ function CreateQuizModalContent({
             disabled={isCreating}
             className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-70"
           >
-            {isCreating ? "Creating…" : "Create & add questions"}
+            {isCreating ? "Creating…" : submitLabel}
           </button>
         </div>
         </>}

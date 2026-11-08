@@ -90,13 +90,42 @@ function createRequestId(): string {
     : `quiz-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+type DraftQuizEditTarget = {
+  roadmapId: string; nodeId: string; logicalActivityId: string; expectedAssetId: string;
+  expectedCheckpointId: string; expectedCheckpointSequence: number;
+};
+
+function getDraftQuizEditTarget(search: string, quizId?: string): DraftQuizEditTarget | null {
+  const params = new URLSearchParams(search);
+  if (params.get("editSource") !== "ROADMAP_DRAFT") return null;
+  const roadmapId = params.get("draftRoadmapId");
+  const nodeId = params.get("draftNodeId");
+  const logicalActivityId = params.get("logicalActivityId");
+  const expectedAssetId = params.get("expectedAssetId");
+  const expectedCheckpointId = params.get("expectedCheckpointId");
+  const sequence = Number(params.get("expectedCheckpointSequence"));
+  if (!roadmapId || !nodeId || !logicalActivityId || !expectedAssetId || !expectedCheckpointId
+    || !Number.isSafeInteger(sequence) || sequence < 0 || (quizId && quizId !== expectedAssetId)) return null;
+  return { roadmapId, nodeId, logicalActivityId, expectedAssetId, expectedCheckpointId, expectedCheckpointSequence: sequence };
+}
+
 export default function QuizQuestionsPage() {
   const { quizId } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = getSafeReturnTo(location.search);
+  const draftEditTarget = getDraftQuizEditTarget(location.search, quizId);
+  const hasDraftEditOrigin = new URLSearchParams(location.search).get("editSource") === "ROADMAP_DRAFT";
   type PendingQuizCreation = { context: "NODE" | "ROADMAP" | "LIBRARY"; requestId: string; quiz: QuizFormData; roadmapId?: string; nodeId?: string };
-  const pendingCreation = (location.state as { pendingQuizCreation?: PendingQuizCreation } | null)?.pendingQuizCreation;
+  const routeState = location.state as { pendingQuizCreation?: PendingQuizCreation;
+    pendingLibraryPrompt?: { id: string; title: string; roadmapId?: string; nodeId?: string };
+    libraryAssetCreated?: boolean;
+    copyQuizQuestions?: Array<{
+    questionText: string; questionType: Question["questionType"]; codeSnippet?: string | null; imageUrl?: string | null;
+    explanation?: string | null; correctAnswer?: string | null; points?: number | null;
+    options: Array<{ optionText: string; imageUrl?: string | null; isCorrect?: boolean | null; orderIndex?: number | null }>;
+  }> } | null;
+  const pendingCreation = routeState?.pendingQuizCreation;
   const [savedQuizPrompt, setSavedQuizPrompt] = useState<{ id: string; title: string } | null>(null);
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -121,6 +150,7 @@ export default function QuizQuestionsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [baselineSnapshot, setBaselineSnapshot] = useState<string | null>(null);
+  const [baselineQuizId, setBaselineQuizId] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [savingAsNew, setSavingAsNew] = useState(false);
   const [isCreatingCopy, setIsCreatingCopy] = useState(false);
@@ -162,8 +192,21 @@ export default function QuizQuestionsPage() {
           visible: false, questionCount: 0, durationMinutes: pendingCreation.quiz.durationMinutes,
           maxAttempts: pendingCreation.quiz.maxAttempts,
         }));
-        setQuestions([]); setOldQuestions({}); setQuestionUIList([]); setSelectedQuestionId(null);
+        const copiedQuestions: Question[] = (routeState?.copyQuizQuestions ?? []).map((question, index) => ({
+          id: `temp-copy-${index}-${createRequestId()}`, quizId: "new", questionText: question.questionText,
+          questionType: question.questionType, orderIndex: index + 1, codeSnippet: question.codeSnippet ?? undefined,
+          imageUrl: question.imageUrl ?? undefined, explanation: question.explanation ?? undefined,
+          correctAnswer: question.correctAnswer ?? "", points: question.points ?? 1,
+          options: (question.options ?? []).map((option, optionIndex) => ({
+            id: `temp-copy-${index}-option-${optionIndex}`, optionText: option.optionText,
+            imageUrl: option.imageUrl ?? undefined, isCorrect: option.isCorrect ?? false,
+            orderIndex: option.orderIndex ?? optionIndex,
+          })),
+        }));
+        setQuestions(copiedQuestions); setOldQuestions({}); setQuestionUIList(buildQuestionUIList(copiedQuestions, {}));
+        setSelectedQuestionId(copiedQuestions[0]?.id ?? null);
         setBaselineSnapshot(normalizeQuizEditSession({ title: "", description: "", durationMinutes: "", maxAttempts: "", startDate: "", endDate: "" }, []));
+        setBaselineQuizId("new");
         setIsLoading(false);
         return;
       }
@@ -191,6 +234,7 @@ export default function QuizQuestionsPage() {
         const initialSettings = toQuizSettingsDraft(resQuizData.result);
         setSettingsDraft(initialSettings);
         setBaselineSnapshot(normalizeQuizEditSession(initialSettings, fetchedQuestions));
+        setBaselineQuizId(quizId);
 
         // Store original questions for change detection
         const oldQuestionsMap: Record<string, Question> = {};
@@ -216,16 +260,22 @@ export default function QuizQuestionsPage() {
     };
 
     fetchData();
-  }, [quizId, pendingCreation]);
+  }, [quizId, pendingCreation, routeState?.copyQuizQuestions]);
 
   const currentSnapshot = normalizeQuizEditSession(settingsDraft, questions);
-  const isDirty = quizId === "new" || (baselineSnapshot !== null && currentSnapshot !== baselineSnapshot);
-  const blocker = useBlocker(() => {
+  const isPostCreatePrompt = Boolean(savedQuizPrompt || routeState?.pendingLibraryPrompt
+    || (routeState?.libraryAssetCreated && isLoading));
+  const isDirty = !isPostCreatePrompt && (quizId === "new"
+    ? baselineQuizId === "new"
+    : baselineQuizId === quizId && baselineSnapshot !== null && currentSnapshot !== baselineSnapshot);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (bypassDirtyBlockOnce.current) {
       bypassDirtyBlockOnce.current = false;
       return false;
     }
-    return isDirty && !isSaving;
+    const locationChanges = currentLocation.pathname !== nextLocation.pathname
+      || currentLocation.search !== nextLocation.search || currentLocation.hash !== nextLocation.hash;
+    return isDirty && !isSaving && locationChanges;
   });
 
   useEffect(() => {
@@ -484,10 +534,13 @@ export default function QuizQuestionsPage() {
       setOldQuestions(savedQuestionMap);
       setQuestionUIList(buildQuestionUIList(savedQuestions, savedQuestionMap));
       setBaselineSnapshot(savedBaseline);
+      setBaselineQuizId(quizId);
       toast.success("Quiz saved successfully.");
     } catch (err) {
       console.error("Failed to save questions:", err);
-      handleApiErrorWithResult(err);
+      const apiCode = (err as { response?: { data?: { code?: unknown } } })?.response?.data?.code;
+      const immutableAsset = apiCode === 1049 || apiCode === 3620;
+      if (!immutableAsset) handleApiErrorWithResult(err);
       if (quizId !== "new") {
         try {
           const usageResponse = await RoadmapService.getAssetUsage("QUIZ", quizId);
@@ -496,6 +549,10 @@ export default function QuizQuestionsPage() {
             return;
           }
         } catch { /* Preserve the original save error if usage cannot be rechecked. */ }
+        if (immutableAsset) {
+          setSavingAsNew(true);
+          return;
+        }
       }
       setError(err instanceof Error ? err.message : "Could not save the Quiz. Your edits are still here; try again.");
     } finally {
@@ -538,19 +595,36 @@ export default function QuizQuestionsPage() {
       if (!copyRequest.current || copyRequest.current.fingerprint !== fingerprint) {
         copyRequest.current = { fingerprint, requestId: createRequestId() };
       }
-      const result = await ContentLibraryService.createQuizWithQuestions({
-        ...request,
-        requestId: copyRequest.current.requestId,
-      });
-      if (!result.result?.id) throw new Error("The new Quiz was not returned. Your current edits are still here.");
-      const newQuizId = result.result.id;
+      const requestId = copyRequest.current.requestId;
+      const result = hasDraftEditOrigin
+        ? draftEditTarget
+          ? await RoadmapService.createAndReplaceDraftQuiz(draftEditTarget.roadmapId, draftEditTarget.logicalActivityId, {
+            requestId,
+            expectedAssetId: draftEditTarget.expectedAssetId,
+            expectedCheckpointId: draftEditTarget.expectedCheckpointId,
+            expectedCheckpointSequence: draftEditTarget.expectedCheckpointSequence,
+            expectedNodeId: draftEditTarget.nodeId,
+            quiz: { title: data.title, description: data.description,
+              durationMinutes: data.durationMinutes, maxAttempts: data.maxAttempts },
+            questions: request.questions,
+          })
+          : (() => { throw new Error("This Draft target is incomplete or no longer matches the Quiz. Reopen the Quiz from its Draft node."); })()
+        : await ContentLibraryService.createQuizWithQuestions({ ...request, requestId });
+      const newQuizId = result.result && ("assetId" in result.result ? result.result.assetId : result.result.id);
+      if (!newQuizId) throw new Error("The new Quiz was not returned. Your current edits are still here.");
       setSavingAsNew(false);
       copyRequest.current = null;
       bypassDirtyBlockOnce.current = true;
-      navigate(`/quizzes/${encodeURIComponent(newQuizId)}/questions?returnTo=${encodeURIComponent("/content-library")}`, {
-        replace: true,
-        state: { libraryAssetCreated: true },
-      });
+      if (draftEditTarget) {
+        const params = new URLSearchParams(location.search);
+        params.set("expectedAssetId", newQuizId);
+        navigate(`/quizzes/${encodeURIComponent(newQuizId)}/questions?${params.toString()}`, { replace: true });
+      } else {
+        navigate(`/quizzes/${encodeURIComponent(newQuizId)}/questions?returnTo=${encodeURIComponent("/content-library")}`, {
+          replace: true,
+          state: { libraryAssetCreated: true },
+        });
+      }
     } finally {
       setIsCreatingCopy(false);
     }
@@ -567,7 +641,10 @@ export default function QuizQuestionsPage() {
   const confirmDiscard = () => {
     setDiscardOpen(false);
     if (blocker.state === "blocked") blocker.proceed();
-    else leaveEditor();
+    else {
+      bypassDirtyBlockOnce.current = true;
+      leaveEditor();
+    }
   };
 
   // Calculate total points
@@ -892,9 +969,9 @@ export default function QuizQuestionsPage() {
           <section aria-labelledby="discard-quiz-title">
             <h2 id="discard-quiz-title" className="text-lg font-semibold text-[var(--foreground)]">Discard unsaved changes?</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">Your Quiz edits will be lost if you leave now.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { setDiscardOpen(false); if (blocker.state === "blocked") blocker.reset(); }} className="rounded-xl border border-[var(--border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Keep editing</button>
-              <button type="button" onClick={confirmDiscard} className="rounded-xl bg-[var(--destructive)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">Discard changes</button>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <button type="button" onClick={() => { setDiscardOpen(false); if (blocker.state === "blocked") blocker.reset(); }} className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:w-auto">Keep editing</button>
+              <button type="button" onClick={confirmDiscard} className="w-full rounded-xl bg-danger-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-danger-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:w-auto">Discard changes</button>
             </div>
           </section>
         </CreationDialog>
@@ -909,7 +986,11 @@ export default function QuizQuestionsPage() {
         onClose={() => { setSavingAsNew(false); }}
         onCreate={handleCreateCopy}
         isCreating={isCreatingCopy}
-        contextLabel="Content Library"
+        contextLabel={draftEditTarget ? "current Draft node" : "Content Library"}
+        submitLabel="Create new Quiz"
+        explanation={draftEditTarget
+          ? "This Quiz is already used by protected learning data and cannot be overwritten. A new, unlisted Quiz will replace it only in this node of the current Draft. Published content and past learning records stay unchanged."
+          : "This Quiz is already used and cannot be overwritten. A new Quiz will be saved to your Content Library and will not replace any Quiz currently in use."}
         initialData={{
           title: settingsDraft.title.trim() ? `${settingsDraft.title.trim()} (Copy)` : "",
           description: settingsDraft.description,

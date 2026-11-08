@@ -116,6 +116,26 @@ export const RoadmapService = {
     initialCards?: Array<{ frontContent: string; backContent: string; hint?: string }>;
   }): Promise<ApiResponse<{ assetType: string; assetId: string; title: string; createdAt?: string | null; draft: RoadmapDraftResponse }>> =>
     axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/create`, request),
+  createAndReplaceDraftQuiz: (id: string, logicalActivityId: string, request: {
+    requestId: string;
+    expectedAssetId: string;
+    expectedCheckpointId: string;
+    expectedCheckpointSequence: number;
+    expectedNodeId: string;
+    quiz: { title: string; description?: string; durationMinutes?: number; maxAttempts?: number };
+    questions: Array<{
+      questionText: string;
+      questionType: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER";
+      orderIndex: number;
+      codeSnippet?: string;
+      imageUrl?: string;
+      explanation?: string;
+      correctAnswer?: string;
+      points: number;
+      options: Array<{ optionText: string; isCorrect: boolean; orderIndex: number; imageUrl?: string }>;
+    }>;
+  }): Promise<ApiResponse<{ assetType: string; assetId: string; title: string; createdAt?: string | null; draft: RoadmapDraftResponse }>> =>
+    axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/${encodeURIComponent(logicalActivityId)}/quiz-copy`, request),
   replaceDraftActivity: (id: string, logicalActivityId: string, request: { expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string; expectedCheckpointId: string; expectedCheckpointSequence: number }): Promise<ApiResponse<RoadmapDraftResponse>> =>
     axiosInstance.patch(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/${encodeURIComponent(logicalActivityId)}`, request),
   replacePublishedActivity: (id: string, logicalActivityId: string, request: { requestId: string; expectedPublishEventId: string; expectedAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; newAssetId: string }): Promise<ApiResponse<RoadmapPublishedResponse>> =>
