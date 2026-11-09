@@ -12,6 +12,9 @@ const AIPreviewRoadmapPage = lazy(() => import("../pages/AIPreviewRoadmapPage"))
 const Billing = lazy(() => import("../pages/Billing"));
 const PaymentSuccess = lazy(() => import("../pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("../pages/PaymentCancel"));
+const CommunityTopicPage = lazy(() => import("../pages/community/CommunityTopicPage"));
+const CommunityPostPage = lazy(() => import("../pages/community/CommunityPostPage"));
+const MyLearningPage = lazy(() => import("../pages/MyLearningPage"));
 const CommunityPage = lazy(() => import("../pages/CommunityPage"));
 const ContentLibraryPage = lazy(() => import("../pages/ContentLibraryPage"));
 const ContentAssetPreviewPage = lazy(() => import("../pages/content-library/ContentAssetPreviewPage"));
@@ -82,6 +85,9 @@ function AppRoute() {
             }
           />
           <Route path="/community" element={<CommunityPage />} />
+          <Route path="/my-learning" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]} forbiddenRoles={[USER_ROLES.TEACHER]}><MyLearningPage /></ProtectedRoute>} />
+          <Route path="/community/topics/:topicId" element={<CommunityTopicPage />} />
+          <Route path="/community/posts/:postId" element={<CommunityPostPage />} />
           <Route path="/content-library" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentLibraryPage /></ProtectedRoute>} />
           <Route path="/content-library/open/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentAssetPreviewPage /></ProtectedRoute>} />
           <Route path="/content-library/copy/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentCopyEditorPage /></ProtectedRoute>} />

@@ -39,6 +39,9 @@ export const ErrorCodes = {
   INVALID_OPTIONS_COUNT: 3533,
   NO_CORRECT_OPTION: 3534,
   ROADMAP_NOT_FOUND: 3551,
+
+  // Asset is attached to Published content or a class placement (HTTP 409)
+  LEARNING_ASSET_IMMUTABLE: 3620,
 } as const;
 
 // Error message mappings
@@ -71,7 +74,17 @@ const errorMessages: Record<number, string> = {
   [ErrorCodes.INVALID_OPTIONS_COUNT]: "Invalid number of answer options.",
   [ErrorCodes.NO_CORRECT_OPTION]: "Question must have exactly one correct option.",
   [ErrorCodes.ROADMAP_NOT_FOUND]: "This roadmap could not be found.",
+  [ErrorCodes.LEARNING_ASSET_IMMUTABLE]:
+    "This content is already used in Published content or a class, so it can no longer be edited. Duplicate it to make changes.",
 };
+
+export const ASSET_IMMUTABLE_MESSAGE =
+  errorMessages[ErrorCodes.LEARNING_ASSET_IMMUTABLE];
+
+// roadmap-service reports the same "asset is immutable" condition with two numeric codes: 3620 (quiz, question,
+// flashcard) and 1041 (assignment, from the shared error enum). 1041 is ALSO used by
+// PLACEMENT_RECONCILIATION_REQUIRED (Draft publishing), so that code alone must never be read as "immutable".
+const SHARED_ENUM_ASSET_IMMUTABLE_CODE = 1041;
 
 // API Error interface
 export interface ApiError {
@@ -203,6 +216,7 @@ export const handleQuizAttemptError = (error: unknown): boolean => {
 
 // Generic error handler that returns boolean indicating if error was handled
 export const handleApiErrorWithResult = (error: unknown): boolean => {
+  if (handleLearningAssetImmutable(error)) return true;
   if (handleQuizNotFound(error)) return true;
   if (handleQuestionNotFound(error)) return true;
   if (handleUnauthorized(error)) return true;
@@ -212,6 +226,23 @@ export const handleApiErrorWithResult = (error: unknown): boolean => {
   // Unhandled error - show generic message
   handleApiError(error);
   return false;
+};
+
+// Asset attached to Published content or a class (409): tell the teacher to duplicate it instead of editing
+export const isLearningAssetImmutableError = (error: unknown): boolean => {
+  const apiError = extractApiError(error);
+  if (!apiError) return false;
+  if (apiError.code === ErrorCodes.LEARNING_ASSET_IMMUTABLE) return true;
+  return (
+    apiError.code === SHARED_ENUM_ASSET_IMMUTABLE_CODE &&
+    /learning asset/i.test(apiError.message ?? "")
+  );
+};
+
+export const handleLearningAssetImmutable = (error: unknown): boolean => {
+  if (!isLearningAssetImmutableError(error)) return false;
+  toast.error(ASSET_IMMUTABLE_MESSAGE);
+  return true;
 };
 
 // Retry helper with exponential backoff

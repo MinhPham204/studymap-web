@@ -1,0 +1,13 @@
+import { cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react';
+import { afterEach,beforeEach,expect,it,vi } from 'vitest';
+import PublicRoadmaps from './PublicRoadmaps';
+import { RoadmapService } from '../service/roadmap.service';
+vi.mock('../service/roadmap.service',()=>({RoadmapService:{getPublicRoadmaps:vi.fn(),getPublicRoadmapById:vi.fn()}}));
+vi.mock('../service/user.service',()=>({userService:{getUsersBulk:vi.fn().mockResolvedValue({result:[]})}}));
+vi.mock('../features/roadmap/components/roadmap-item/RoadmapItem',()=>({default:({roadmap,onClick}:{roadmap:{name:string};onClick:()=>void})=><button onClick={onClick}>{roadmap.name}</button>}));
+vi.mock('../features/community/components/CommunityRoadmapPreviewModal',()=>({default:({onClose}:{onClose:()=>void})=><div role="dialog"><button onClick={onClose}>Close preview</button></div>}));
+vi.mock('../features/roadmap/utils/convert-data',()=>({convertToTopics:()=>[],convertToEdges:()=>[]}));
+vi.mock('../data/mock-community-roadmaps',()=>({MOCK_COMMUNITY_OWNERS_BY_ID:{},getRoadmapsByCategory:(items:unknown[])=>new Map([[{id:'c',name:'Category'},items]])}));
+beforeEach(()=>{vi.clearAllMocks();vi.mocked(RoadmapService.getPublicRoadmaps).mockResolvedValue({code:1000,result:{data:[],currentPage:1,pageSize:100,totalPages:0,totalElements:0}});});afterEach(cleanup);
+it('loads public data and searches independently of other roadmap sections',async()=>{render(<PublicRoadmaps/>);expect(screen.getByRole('heading',{name:'Public Roadmaps'})).toBeTruthy();await screen.findByText('No public roadmaps yet');expect(RoadmapService.getPublicRoadmaps).toHaveBeenCalledWith({page:1,size:100,search:undefined});fireEvent.change(screen.getByRole('textbox',{name:'Search public roadmaps'}),{target:{value:'Java'}});await waitFor(()=>expect(RoadmapService.getPublicRoadmaps).toHaveBeenLastCalledWith({page:1,size:100,search:'Java'}));await screen.findByText('No roadmaps match your search');});
+it('retains live published preview and close behavior',async()=>{vi.mocked(RoadmapService.getPublicRoadmaps).mockResolvedValue({code:1000,result:{data:[{id:'public-r',name:'Public path',ownerId:'owner'}],currentPage:1,pageSize:100,totalPages:1,totalElements:1}} as never);vi.mocked(RoadmapService.getPublicRoadmapById).mockResolvedValue({code:1000,result:{id:'public-r',name:'Live path',ownerId:'owner',nodes:[],edges:[]}} as never);render(<PublicRoadmaps/>);fireEvent.click(await screen.findByRole('button',{name:'Public path'}));await waitFor(()=>expect(RoadmapService.getPublicRoadmapById).toHaveBeenCalledWith('public-r'));await screen.findByRole('dialog');fireEvent.click(screen.getByText('Close preview'));expect(screen.queryByRole('dialog')).toBeNull();});

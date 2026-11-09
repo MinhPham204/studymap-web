@@ -1,0 +1,12 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import TopicList from "./TopicList";
+import { CommunityService } from "../../../service/community.service";
+const state = vi.hoisted(() => ({ role: "STUDENT" }));
+vi.mock("../../../store/hooks", () => ({ useAppSelector: () => ({ role: state.role }) }));
+vi.mock("../../../service/community.service", () => ({ CommunityService: { topics: vi.fn(), createTopic: vi.fn(), feed: vi.fn().mockResolvedValue({code:1000,result:{data:[],totalPages:0}}) } }));
+beforeEach(() => { state.role = "STUDENT"; vi.mocked(CommunityService.topics).mockResolvedValue({ code: 1000, result: [] }); });
+afterEach(cleanup);
+it("student cannot create topics", async () => { render(<MemoryRouter><TopicList /></MemoryRouter>); await screen.findByText("No topics yet."); expect(screen.queryByText("New topic")).toBeNull(); });
+it("teacher can open topic form", async () => { state.role = "TEACHER"; render(<MemoryRouter><TopicList /></MemoryRouter>); await screen.findByText("No topics yet."); fireEvent.click(screen.getByText("New topic")); expect(screen.getByLabelText("Topic name")).toBeTruthy(); });

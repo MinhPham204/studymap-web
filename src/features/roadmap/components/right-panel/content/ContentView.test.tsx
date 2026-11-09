@@ -30,3 +30,23 @@ it("shows load failure and retries instead of claiming no quizzes",async()=>{
 it("student sees published quiz in normal Quizzes without teacher-only tools",async()=>{
  state.auth.user.profile.role="STUDENT";vi.mocked(QuizService.getQuizzesByNodeId).mockResolvedValue({code:1000,result:[quiz("published","Student AI quiz")]} as never);mount();fireEvent.click(screen.getByRole("button",{name:"Quizzes"}));await screen.findByText("Student AI quiz");expect(screen.getByRole("button",{name:"Start"})).toBeTruthy();expect(screen.queryByRole("button",{name:"AI drafts"})).toBeNull();expect(QuizService.getQuizzes).not.toHaveBeenCalled();
 });
+
+vi.mock("../../../../learning/my-learning/NodeSavedActions",()=>({default:(props:{roadmapId:string;nodeId:string;allocationId?:string})=><section aria-label="My saved items stub">{props.roadmapId}:{props.nodeId}:{props.allocationId}</section>}));
+
+it("shows saved actions in learning mode with allocation context",()=>{
+ state.auth.user.profile.role="STUDENT";
+ render(<MemoryRouter initialEntries={["/?allocationId=a"]}><ContentView id="n" content="Lesson" setOpenContent={()=>{}}/></MemoryRouter>);
+ expect(screen.getByRole("region",{name:"My saved items stub"}).textContent).toBe("r:n:a");
+ expect(screen.getByRole("region",{name:"My saved items stub"}).parentElement?.textContent).toContain("Comments");
+});
+it("hides saved actions for teachers",()=>{
+ render(<MemoryRouter initialEntries={["/?allocationId=a"]}><ContentView id="n" content="Lesson" setOpenContent={()=>{}}/></MemoryRouter>);
+ expect(screen.queryByRole("region",{name:"My saved items stub"})).toBeNull();
+});
+it("hides saved actions in every readonly mode",()=>{
+ state.auth.user.profile.role="STUDENT";
+ for(const mode of [{readOnly:true},{contentReadOnly:true},{historyReadOnly:true}]){
+  const view=render(<MemoryRouter><ContentView id="n" content="Lesson" setOpenContent={()=>{}} {...mode}/></MemoryRouter>);
+  expect(screen.queryByRole("region",{name:"My saved items stub"})).toBeNull();view.unmount();
+ }
+});

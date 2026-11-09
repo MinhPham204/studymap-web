@@ -10,6 +10,7 @@ import type {
   QuizAttemptStatus,
   QuizAttemptSummaryEntry,
   QuizFormData,
+  QuizAnalytics,
   QuizResult,
   QuizResultFormData,
   QuizResultListResponse,
@@ -171,6 +172,12 @@ export const QuizService = {
   getTeacherResults: (quizId: string): Promise<ApiResponse<QuizResult[]>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/results`;
     return axiosInstance.get(url);
+  },
+
+  /** Scores and question wrong-rates for one scope; no allocationId means self-study attempts. */
+  getAnalytics: (quizId: string, allocationId?: string | null): Promise<ApiResponse<QuizAnalytics>> => {
+    const url = `${CONTEXT_PATH}/api/v1/quizzes/${encodeURIComponent(quizId)}/analytics`;
+    return axiosInstance.get(url, allocationId ? { params: { allocationId } } : undefined);
   },
 
   getResultById: async (resultId: string): Promise<QuizResult> => {

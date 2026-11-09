@@ -13,6 +13,8 @@ const navItems = [
   { to: "/dashboard", label: "Roadmap", icon: MdOutlineMap },
   { to: "/classes", label: "Classes", icon: HiOutlineUsers },
   { to: "/community", label: "Community", icon: HiOutlineUsers },
+  { to: "/my-learning", label: "My Learning", icon: IoLayersOutline },
+  { to: "/flashcards", label: "Flashcards", icon: IoLayersOutline, roleAware: true },
   { to: "/content-library", label: "Content library", icon: IoLayersOutline, teacherOnly: true },
   { to: "/billing", label: "Plan", icon: IoCardOutline, teacherOnly: true },
   { to: "/guide", label: "Guide", icon: FaRegCompass, teacherOnly: true },
@@ -28,7 +30,10 @@ function Navbar({ compact = false }: NavbarProps) {
   const isTeacher = profile?.role === USER_ROLES.TEACHER;
   const visibleNavItems = useMemo(
     () => navItems
-      .filter((item) => !item.teacherOnly || isTeacher),
+      .filter((item) => (!item.teacherOnly || isTeacher) && !(isTeacher && item.to === "/my-learning"))
+      .map((item) => item.roleAware
+        ? { ...item, to: isTeacher ? "/flashcards/teacher" : "/flashcards/student" }
+        : item),
     [isTeacher],
   );
   const [activeIndex, setActiveIndex] = useState(-1);

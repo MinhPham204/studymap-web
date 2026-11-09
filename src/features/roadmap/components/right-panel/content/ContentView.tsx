@@ -1,3 +1,4 @@
+import NodeSavedActions from "../../../../learning/my-learning/NodeSavedActions";
 import DOMPurify from "dompurify";
 import { useEffect, useRef, useState } from "react";
 import { FaBookOpen, FaCheckCircle, FaClipboardCheck, FaCommentDots, FaHistory, FaLayerGroup, FaPlay, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
@@ -476,6 +477,7 @@ function ContentView({
 
   return (
     <div
+      data-node-panel
       className="pointer-events-auto relative flex h-full max-w-[92vw] flex-col overflow-hidden border-l border-ink-200 bg-white p-6 shadow-2xl md:p-8"
       style={{ width: panelWidth }}
     >
@@ -513,7 +515,8 @@ function ContentView({
                       : "Live preview mode lets community visitors inspect the roadmap structure and read node content without learner or teacher tools."}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="ml-node-toolbar flex flex-wrap items-center gap-2">
+
                     <StatusDropdown
                       initial={trackingStatus}
                       onChange={handleUpdateStatusNode}
@@ -559,6 +562,7 @@ function ContentView({
                       </svg>
                       Chat AI
                     </button>
+                    {!isTeacher && !readOnly && !contentReadOnly && !historyReadOnly && roadmapId && <NodeSavedActions key={`${roadmapId}:${id}:${allocationId ?? ""}`} roadmapId={roadmapId} nodeId={id} allocationId={allocationId ?? undefined} />}
                   </div>
                 )}
               </div>
