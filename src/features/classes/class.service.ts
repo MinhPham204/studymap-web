@@ -22,7 +22,7 @@ export type ClassAnnouncement = {
 };
 export type AnnouncementInput = { requestId: string; title: string; body: string; groupId: string | null };
 export type ClassRoadmapAllocation = { allocationId: string; classId: string; roadmapId: string; roadmapVersionId?: string | null; assignedBy: string; createdAt: string; updatedAt: string };
-export type ClassActivityPlacement = { id: string; logicalActivityId: string; allocationId: string; roadmapId: string; scope: "ROADMAP" | "NODE"; nodeId?: string | null; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; position: number; active: boolean; overridesSharedActivity?: boolean; events?: Array<{ requestId: string; oldAssetId?: string; newAssetId?: string; createdAt?: string; deliveryStatus?: string }> };
+export type ClassActivityPlacement = { id: string; logicalActivityId: string; allocationId: string; roadmapId: string; scope: "ROADMAP" | "NODE"; nodeId?: string | null; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; position: number; active: boolean; requiredVideoResourceIds?: string[]; overridesSharedActivity?: boolean; events?: Array<{ requestId: string; oldAssetId?: string; newAssetId?: string; createdAt?: string; deliveryStatus?: string }> };
 export type RedoRequirement = { id: string; allocationId: string; roadmapId: string; logicalActivityId: string; changeEventId: string; studentId: string; assetId: string; assetType: "QUIZ" | "ASSIGNMENT"; requestedBy: string; reason: string; createdAt: string; status: "PENDING" | "COMPLETED"; notificationStatus: string };
 export type ActivityResultHistoryItem = { resultId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId?: string | null; title?: string | null; status?: string | null; score?: string | null; round?: number | null; recordedAt?: string | null };
 export type ClassRoadmapChange = { eventId: string; publishedEventId?: string | null; createdAt: string; deliveryStatus: "PENDING" | "SENT" | string; changes: Array<{ type: string; titleBefore?: string | null; titleAfter?: string | null }> };
@@ -72,11 +72,15 @@ export const classroomService = {
     result<PublishedClassAllocation>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/published`)),
   placements: (classId: string, allocationId: string) =>
     result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/teacher`)),
-  addPlacement: (classId: string, allocationId: string, input: Omit<ClassActivityPlacement, "id" | "logicalActivityId" | "allocationId" | "roadmapId" | "active">) =>
+  studentPlacements: (classId: string, allocationId: string) =>
+    result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/student`)),
+  addPlacement: (classId: string, allocationId: string, input: Omit<ClassActivityPlacement, "id" | "logicalActivityId" | "allocationId" | "roadmapId" | "active" | "creationRequestId"> & { requestId: string }) =>
     result<ClassActivityPlacement>(axiosInstance.post(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities`, input)),
-  replacePlacement: (classId: string, allocationId: string, placementId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string }) =>
+  createActivity: (classId: string, allocationId: string, input: { requestId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; nodeId: string; title: string; description?: string; assignmentType?: "TEXT_SUBMISSION" | "FILE_UPLOAD"; durationMinutes?: number; maxAttempts?: number }) =>
+    result<ClassActivityPlacement>(axiosInstance.post(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/create`, input)),
+  replacePlacement: (classId: string, allocationId: string, placementId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string; expectedUpdatedAt: string }) =>
     result<ClassActivityPlacement>(axiosInstance.patch(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/${id(placementId)}`, input)),
-  overrideSharedActivity: (classId: string, allocationId: string, logicalActivityId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD" }) =>
+  overrideSharedActivity: (classId: string, allocationId: string, logicalActivityId: string, input: { requestId: string; expectedAssetId: string; newAssetId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; expectedPublishEventId: string }) =>
     result<ClassActivityPlacement>(axiosInstance.put(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/shared/${id(logicalActivityId)}/override`, input)),
   changeHistory: (classId: string, allocationId: string, audience: "teacher" | "student") =>
     result<ClassRoadmapChange[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/changes/${audience}`)),

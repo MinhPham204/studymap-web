@@ -1,22 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import CreationDialog from "../../features/learning/knowledge-check/CreationDialog";
-import { MaterialsWorkspace } from "../LearningMaterialsPage";
+import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "react-toastify";
-import * as XLSX from "xlsx";
-import {
-  IoAddOutline,
-  IoArrowBackOutline,
-  IoArrowDownOutline,
-  IoArrowUpOutline,
-  IoCloudUploadOutline,
-  IoDownloadOutline,
-  IoEyeOffOutline,
-  IoEyeOutline,
-  IoLayersOutline,
-  IoPencilOutline,
-  IoTrashOutline,
-} from "react-icons/io5";
 import { LoadingState } from "../../components/Spinner/Spinner";
 import FlashcardService from "../../service/flashcard.service";
 import { handleLearningAssetImmutable } from "../../features/learning/utils/error-handler";
@@ -62,62 +45,8 @@ const downloadCsv = (fileName: string, rows: Array<{ Front: string; Back: string
 
 export default function TeacherFlashcardsPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [roadmaps, setRoadmaps] = useState<RoadmapResponse[]>([]);
-  const [roadmapId, setRoadmapId] = useState(searchParams.get("roadmapId") ?? "");
-  const [createdDateFilter, setCreatedDateFilter] = useState(searchParams.get("createdDate") ?? "");
-  const [sets, setSets] = useState<FlashcardSet[]>([]);
-  const [selectedSet, setSelectedSet] = useState<FlashcardSet | null>(null);
-  const [analytics, setAnalytics] = useState<FlashcardAnalytics | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [showSetForm, setShowSetForm] = useState(false);
-  const [creationMode, setCreationMode] = useState<"manual" | "ai">("manual");
-  const [aiActive, setAiActive] = useState(false);
-  const [aiInitialView, setAiInitialView] = useState<"create" | "library">("create");
-  const [editingSetDetails, setEditingSetDetails] = useState(false);
-  const [setForm, setSetForm] = useState({ title: "", description: "" });
-  const [cardForm, setCardForm] = useState(emptyCard);
-  const [editingCard, setEditingCard] = useState<Flashcard | null>(null);
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importRows, setImportRows] = useState<PreviewRow[]>([]);
-  const [replaceCards, setReplaceCards] = useState(false);
-
-  const loadRoadmaps = async () => {
-    const response = await RoadmapService.getMyRoadmap({ page: 1, size: 100 });
-    const items = response.result?.data ?? [];
-    setRoadmaps(items);
-    if (!roadmapId && items[0]?.id) setRoadmapId(items[0].id);
-  };
-
-  const loadSets = async (nextRoadmapId = roadmapId, selectedId?: string) => {
-    if (!nextRoadmapId) {
-      setSets([]);
-      setSelectedSet(null);
-      return;
-    }
-    const response = await FlashcardService.getTeacherSets(nextRoadmapId);
-    const items = response.result ?? [];
-    setSets(items);
-    const requestedSetId = selectedId ?? searchParams.get("setId");
-    setSelectedSet((current) => items.find((item) => item.id === requestedSetId)
-      ?? items.find((item) => item.id === current?.id) ?? items[0] ?? null);
-  };
-
-  useEffect(() => {
-    const boot = async () => {
-      try {
-        setIsLoading(true);
-        await loadRoadmaps();
-      } catch {
-        toast.error("Unable to load your roadmaps.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    void boot();
-  }, []);
+  const [searchParams] = useSearchParams();
+  const setId = searchParams.get("setId");
 
   useEffect(() => {
     setRoadmapId(searchParams.get("roadmapId") ?? "");
@@ -450,14 +379,5 @@ export default function TeacherFlashcardsPage() {
                   <div className="mt-3 flex justify-end gap-2">{editingCard && <button onClick={() => { setEditingCard(null); setCardForm(emptyCard); }} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">Cancel edit</button>}<button disabled={(selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId) || isSaving || !cardForm.frontContent.trim() || !cardForm.backContent.trim()} onClick={saveCard} className="rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{editingCard ? "Save changes" : "Add card"}</button></div>
                 </div>
 
-                <div className="divide-y divide-stone-200 border border-stone-200 bg-white">
-                  {selectedSet.cards.length === 0 ? <p className="p-10 text-center text-sm text-stone-500">No cards yet. Add them manually or import a file.</p> : selectedSet.cards.map((card, index) => <article key={card.id} className="grid gap-3 p-4 sm:grid-cols-[42px_1fr_1fr_auto] sm:items-center"><span className="text-sm font-semibold text-stone-400">{index + 1}</span><div><p className="text-xs text-stone-400">Front</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.frontContent}</p></div><div><p className="text-xs text-stone-400">Back</p><p className="mt-1 whitespace-pre-wrap text-sm">{card.backContent}</p>{card.hint && <p className="mt-1 text-xs text-stone-500">Hint: {card.hint}</p>}</div><div className="flex gap-1"><button disabled={index === 0 || selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => moveCard(card.id, -1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move up"><IoArrowUpOutline /></button><button disabled={index === selectedSet.cards.length - 1 || selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => moveCard(card.id, 1)} className="p-2 text-stone-500 disabled:opacity-20" aria-label="Move down"><IoArrowDownOutline /></button><button disabled={selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => { setEditingCard(card); setCardForm({ frontContent: card.frontContent, backContent: card.backContent, hint: card.hint ?? "" }); }} className="p-2 text-blue-700 disabled:opacity-20" aria-label="Edit"><IoPencilOutline /></button><button disabled={selectedSet.visible || !!selectedSet.knowledgeCheckPublicationId} onClick={() => void removeCard(card.id)} className="p-2 text-red-600 disabled:opacity-20" aria-label="Delete"><IoTrashOutline /></button></div></article>)}
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
-    </main>
-  );
+  return <LoadingState fullScreen label="Opening flashcards…" description="Loading the selected set or the Flashcard library." />;
 }

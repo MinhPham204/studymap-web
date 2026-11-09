@@ -32,6 +32,7 @@ export const ErrorCodes = {
   ATTEMPT_NOT_FOUND: 3525,
   ATTEMPT_ALREADY_SUBMITTED: 3526,
   ATTEMPT_EXPIRED: 3528,
+  VIDEO_GATE_NOT_MET: 3529,
 
   // Question errors
   QUESTION_NOT_FOUND: 3530,
@@ -68,6 +69,7 @@ const errorMessages: Record<number, string> = {
   [ErrorCodes.ATTEMPT_NOT_FOUND]: "Quiz attempt not found.",
   [ErrorCodes.ATTEMPT_ALREADY_SUBMITTED]: "This attempt has already been submitted.",
   [ErrorCodes.ATTEMPT_EXPIRED]: "Your quiz attempt has expired.",
+  [ErrorCodes.VIDEO_GATE_NOT_MET]: "Bạn cần xem ít nhất 2/3 từng video bắt buộc trước khi bắt đầu Quiz.",
   [ErrorCodes.QUESTION_NOT_FOUND]: "Question not found. It may have been deleted.",
   [ErrorCodes.INVALID_OPTIONS_COUNT]: "Invalid number of answer options.",
   [ErrorCodes.NO_CORRECT_OPTION]: "Question must have exactly one correct option.",
@@ -115,6 +117,13 @@ export const extractApiError = (error: unknown): ApiError | null => {
 export const getErrorMessage = (error: unknown): string => {
   const apiError = extractApiError(error);
   if (apiError) {
+    if (apiError.code === ErrorCodes.VIDEO_GATE_NOT_MET && axios.isAxiosError(error)) {
+      const missing = error.response?.data?.result;
+      if (Array.isArray(missing) && missing.length > 0) {
+        const names = missing.map((video: { title?: string; resourceId?: string }) => video.title || video.resourceId).filter(Boolean);
+        return `Bạn cần xem ít nhất 2/3 từng video bắt buộc: ${names.join(', ')}.`;
+      }
+    }
     return (
       errorMessages[apiError.code] ||
       apiError.message ||

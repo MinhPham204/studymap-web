@@ -17,6 +17,9 @@ const CommunityPostPage = lazy(() => import("../pages/community/CommunityPostPag
 const MyLearningPage = lazy(() => import("../pages/MyLearningPage"));
 const CommunityPage = lazy(() => import("../pages/CommunityPage"));
 const ContentLibraryPage = lazy(() => import("../pages/ContentLibraryPage"));
+const ContentAssetPreviewPage = lazy(() => import("../pages/content-library/ContentAssetPreviewPage"));
+const ContentCopyEditorPage = lazy(() => import("../pages/content-library/ContentCopyEditorPage"));
+const QuizCopyStartPage = lazy(() => import("../pages/content-library/QuizCopyStartPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const ClassesPage = lazy(() => import("../pages/classes/ClassesPage"));
 const ClassDetailPage = lazy(() => import("../pages/classes/ClassDetailPage"));
@@ -44,10 +47,12 @@ const StudentAssignmentsWorkspacePage = lazy(
 const TeacherAssignmentsWorkspacePage = lazy(
   () => import("../pages/assignment/TeacherAssignmentsWorkspacePage"),
 );
+const NewRoadmapAssignmentPage = lazy(() => import("../pages/assignment/NewRoadmapAssignmentPage"));
 const GenerateRoadmapPage = lazy(() => import("../pages/roadmap/GenerateRoadmapPage"));
 const GenerationProgressPage = lazy(() => import("../pages/roadmap/GenerationProgressPage"));
 const GenerationHistoryPage = lazy(() => import("../pages/roadmap/GenerationHistoryPage"));
 const TeacherFlashcardsPage = lazy(() => import("../pages/flashcard/TeacherFlashcardsPage"));
+const NewRoadmapFlashcardSetPage = lazy(() => import("../pages/flashcard/NewRoadmapFlashcardSetPage"));
 const StudentFlashcardsPage = lazy(() => import("../pages/flashcard/StudentFlashcardsPage"));
 const FlashcardStudyPage = lazy(() => import("../pages/flashcard/FlashcardStudyPage"));
 const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossaryPage"));
@@ -84,6 +89,9 @@ function AppRoute() {
           <Route path="/community/topics/:topicId" element={<CommunityTopicPage />} />
           <Route path="/community/posts/:postId" element={<CommunityPostPage />} />
           <Route path="/content-library" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentLibraryPage /></ProtectedRoute>} />
+          <Route path="/content-library/open/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentAssetPreviewPage /></ProtectedRoute>} />
+          <Route path="/content-library/copy/:kind/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentCopyEditorPage /></ProtectedRoute>} />
+          <Route path="/content-library/copy-quiz/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><QuizCopyStartPage /></ProtectedRoute>} />
           <Route path="/classes" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassesPage /></ProtectedRoute>} />
           <Route path="/classes/join" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}><JoinClassPage /></ProtectedRoute>} />
           <Route path="/classes/:classId" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassDetailPage /></ProtectedRoute>} />
@@ -199,6 +207,14 @@ function AppRoute() {
           }
         />
         <Route
+            path="/assignments/new"
+            element={
+              <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
+                <NewRoadmapAssignmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
           path="/assignments/teacher"
           element={
             <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
@@ -206,7 +222,8 @@ function AppRoute() {
             </ProtectedRoute>
           }
         />
-        <Route
+          <Route path="/flashcards/teacher/new" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><NewRoadmapFlashcardSetPage /></ProtectedRoute>} />
+          <Route
           path="/flashcards/teacher"
           element={
             <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>

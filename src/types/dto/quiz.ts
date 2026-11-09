@@ -126,6 +126,15 @@ export interface QuestionFormData {
   points: number;
   options: QuestionOptionFormData[];
 }
+
+export interface QuizContentSaveRequest extends Omit<QuizFormData, "roadmapId" | "nodeId" | "visible"> {
+  questions: Array<QuestionFormData & { id?: string; orderIndex: number; options: Array<QuestionOptionFormData & { id?: string }> }>;
+}
+
+export interface QuizContentSaveResponse {
+  quiz: Quiz;
+  questions: Question[];
+}
 export interface QuestionOptionFormData {
   optionText: string;
   imageUrl?: string;

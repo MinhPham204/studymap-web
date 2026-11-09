@@ -5,6 +5,7 @@ import PublishedRoadmapPreviewPage from "./PublishedRoadmapPreviewPage";
 import { RoadmapService } from "../service/roadmap.service";
 
 vi.mock("../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: vi.fn() } }));
+vi.mock("../components/Header/MainHeader", () => ({ default: () => <div data-testid="main-navigation" /> }));
 vi.mock("../features/roadmap/RoadmapViewer", () => ({ default: ({ nodes }: { nodes: unknown[] }) => <div data-testid="published-graph">{nodes.length} nodes</div> }));
 
 function open() {
@@ -26,10 +27,13 @@ afterEach(cleanup);
 describe("PublishedRoadmapPreviewPage", () => {
   it("shows only the current Published snapshot and offers a return to the editor", async () => {
     open();
+    expect(await screen.findByTestId("main-navigation")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Published roadmap" })).toBeTruthy();
     expect(screen.getByTestId("published-graph").textContent).toBe("1 nodes");
-    expect(screen.getByText("Tài nguyên gắn liền: 1")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Quay lại Editor" }).getAttribute("href")).toBe("/roadmap/edt/r1");
+    expect(screen.getByText("Published Preview")).toBeTruthy();
+    expect(screen.getByText("Changes in Draft won't appear until published. Learning Kit organizes activities at roadmap level and by node.")).toBeTruthy();
+    expect(screen.getByText("1 published activities · 1 at roadmap level · 0 node resources")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Editor" }).getAttribute("href")).toBe("/roadmap/edt/r1");
     expect(RoadmapService.getCurrentPublishedRoadmap).toHaveBeenCalledWith("r1");
   });
 

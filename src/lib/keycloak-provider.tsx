@@ -50,6 +50,11 @@ export function KeycloakProvider({
 
     keycloakInstance
       .init({
+        onLoad: "check-sso",
+        silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
+        // Avoid a top-level redirect with PayOS's dynamic query parameters
+        // when a browser blocks silent SSO. The UI can then offer explicit login.
+        silentCheckSsoFallback: false,
         checkLoginIframe: false,
         pkceMethod: "S256",
       })

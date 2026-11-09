@@ -34,6 +34,7 @@ export interface FileInfoResponse {
   name: string;
   originalName: string;
   contentType: string;
+  videoDurationMillis?: number | null;
   size: number;
   md5Checksum: string;
   downloadUrl: string;
@@ -100,8 +101,19 @@ export const storageService = {
     return `${CONTEXT_PATH}/file/${fileId}/download`;
   },
 
-  getBlobFromUrl: async (url: string): Promise<Blob> => {
-    return (await axiosInstance.get(url, {
+  getBlobFromUrl: async (url: string, attemptId?: string): Promise<Blob> => {
+    let requestUrl = url;
+    if (attemptId && typeof window !== "undefined") {
+      try {
+        const parsed = new URL(url, window.location.origin);
+        const match = parsed.pathname.match(/\/file\/([^/]+)\/(download|access)\/?$/);
+        if (match) {
+          const fileId = decodeURIComponent(match[1]);
+          requestUrl = `${CONTEXT_PATH}/file/${encodeURIComponent(fileId)}/${match[2]}?attemptId=${encodeURIComponent(attemptId)}`;
+        }
+      } catch { /* Keep the stored URL unchanged when it is not a valid URL. */ }
+    }
+    return (await axiosInstance.get(requestUrl, {
       responseType: 'blob',
       headers: {
         Accept: '*/*',

@@ -6,31 +6,16 @@ import AssignmentForm from "../../features/assignment/components/AssignmentForm"
 import AssignmentService from "../../service/assignment.service";
 import type { AssignmentFormData, AssignmentListItem } from "../../types/dto/assignment";
 
-type TeacherFilter = "ALL" | "ACTIVE" | "CLOSED" | "UPCOMING" | "HIDDEN";
-
-const formatDate = (value?: string | null) => {
-  if (!value) return "No date";
-  return new Date(value).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+type TeacherFilter = "ALL" | "VISIBLE" | "HIDDEN";
 
 const statusConfig: Record<string, { bg: string; text: string; dot: string; border: string }> = {
-  ACTIVE: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", border: "border-emerald-200" },
-  UPCOMING: { bg: "bg-slate-100", text: "text-slate-600", dot: "bg-slate-400", border: "border-slate-200" },
-  CLOSED: { bg: "bg-primary-50", text: "text-primary-700", dot: "bg-primary-400", border: "border-primary-200" },
+  VISIBLE: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", border: "border-emerald-200" },
   HIDDEN: { bg: "bg-slate-50", text: "text-slate-500", dot: "bg-slate-300", border: "border-slate-200" },
 };
 
 const STATUS_FILTERS: { key: TeacherFilter; label: string }[] = [
   { key: "ALL", label: "All" },
-  { key: "ACTIVE", label: "Active" },
-  { key: "UPCOMING", label: "Upcoming" },
-  { key: "CLOSED", label: "Closed" },
+  { key: "VISIBLE", label: "Visible" },
   { key: "HIDDEN", label: "Hidden" },
 ];
 
@@ -39,7 +24,7 @@ const fadeUp = {
   show: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: i * 0.07 },
+    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1] as const, delay: i * 0.07 },
   }),
 };
 
@@ -53,7 +38,6 @@ export default function TeacherAssignmentsWorkspacePage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<TeacherFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "file" | "text">("ALL");
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<AssignmentListItem | null>(null);
 
   const fetchWorkspace = async () => {
@@ -80,37 +64,16 @@ export default function TeacherAssignmentsWorkspacePage() {
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((assignment) => {
-      const now = Date.now();
-      const startTime = new Date(assignment.startDate).getTime();
-      const endTime = new Date(assignment.endDate).getTime();
-      const derivedStatus: TeacherFilter =
-        assignment.visibility === "hidden"
-          ? "HIDDEN"
-          : Number.isFinite(startTime) && startTime > now
-            ? "UPCOMING"
-            : Number.isFinite(endTime) && endTime < now
-              ? "CLOSED"
-              : "ACTIVE";
+      const visibility: TeacherFilter = assignment.visibility === "hidden" ? "HIDDEN" : "VISIBLE";
       const matchesSearch =
         assignment.title.toLowerCase().includes(search.toLowerCase()) ||
         assignment.description.toLowerCase().includes(search.toLowerCase()) ||
         (assignment.roadmapName || "").toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === "ALL" || derivedStatus === statusFilter;
+      const matchesStatus = statusFilter === "ALL" || visibility === statusFilter;
       const matchesType = typeFilter === "ALL" || assignment.type === typeFilter;
       return matchesSearch && matchesStatus && matchesType;
     });
   }, [assignments, search, statusFilter, typeFilter]);
-
-  const handleCreateAssignment = async (data: AssignmentFormData) => {
-    if (!roadmapId) return;
-    try {
-      await AssignmentService.createAssignment(roadmapId, { ...data, allocationId });
-      setShowCreateForm(false);
-      await fetchWorkspace();
-    } catch (error) {
-      console.error("Failed to create assignment", error);
-    }
-  };
 
   const handleUpdateAssignment = async (data: AssignmentFormData) => {
     if (!editingAssignment) return;
@@ -124,16 +87,14 @@ export default function TeacherAssignmentsWorkspacePage() {
   };
 
   const stats = useMemo(() => {
-    const now = Date.now();
     return {
       total: assignments.length,
-      active: assignments.filter((a) => new Date(a.endDate).getTime() >= now && a.visibility === "visible").length,
-      closed: assignments.filter((a) => new Date(a.endDate).getTime() < now).length,
+      visible: assignments.filter((a) => a.visibility === "visible").length,
       hidden: assignments.filter((a) => a.visibility === "hidden").length,
     };
   }, [assignments]);
 
-  const showForm = showCreateForm || Boolean(editingAssignment);
+  const showForm = Boolean(editingAssignment);
 
   return (
     <div className="min-h-dvh bg-[#F8F8F7]">
@@ -174,8 +135,7 @@ export default function TeacherAssignmentsWorkspacePage() {
             </button>
             <button
               type="button"
-              onClick={() => { setShowCreateForm((p) => !p); setEditingAssignment(null); }}
-              disabled={!roadmapId}
+              onClick={() => navigate(roadmapId ? `/roadmap/edt/${encodeURIComponent(roadmapId)}` : "/content-library")}
               className="group/btn inline-flex items-center gap-2 rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover/btn:rotate-90">
@@ -183,7 +143,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                   <path d="M5 2V8M2 5H8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </span>
-              New assignment
+              Create in Roadmap Kit
             </button>
           </div>
         </motion.div>
@@ -200,7 +160,7 @@ export default function TeacherAssignmentsWorkspacePage() {
             Assignment ops
           </h1>
           <p className="mt-2 text-base text-ink-500">
-            Create, schedule, and grade assignments across your roadmaps.
+            Create, organize, and review assignments across your roadmaps.
           </p>
         </motion.div>
 
@@ -222,12 +182,11 @@ export default function TeacherAssignmentsWorkspacePage() {
           initial="hidden"
           animate="show"
           custom={2}
-          className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4"
+          className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-3"
         >
           {[
             { label: "Total", value: stats.total, sub: "All assignments", accent: "text-ink-900" },
-            { label: "Active", value: stats.active, sub: "Open now", accent: "text-emerald-600" },
-            { label: "Closed", value: stats.closed, sub: "Ready for grading", accent: "text-primary-700" },
+            { label: "Visible", value: stats.visible, sub: "Shown to learners", accent: "text-emerald-600" },
             { label: "Hidden", value: stats.hidden, sub: "Not visible to students", accent: "text-slate-600" },
           ].map((stat, i) => (
             <motion.div
@@ -258,11 +217,11 @@ export default function TeacherAssignmentsWorkspacePage() {
               {/* Double-bezel shell */}
               <div className="rounded-[calc(1.5rem-0.25rem)] border border-black/[0.04] bg-[#FAFAF9] p-5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9)]">
                 <div className="mb-5 border-b border-black/[0.06] pb-4">
-                  <span className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-700">
-                    {editingAssignment ? "Edit assignment" : "New assignment"}
+                    <span className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-700">
+                    Edit assignment
                   </span>
                   <h2 className="mt-2 text-lg font-bold tracking-tight text-ink-950">
-                    {editingAssignment ? "Update assignment details" : "Create a new assignment"}
+                    Update assignment details
                   </h2>
                 </div>
                 <AssignmentForm
@@ -274,9 +233,9 @@ export default function TeacherAssignmentsWorkspacePage() {
                     endDate: editingAssignment.endDate,
                     visibility: editingAssignment.visibility,
                   } : undefined}
-                  onSubmit={editingAssignment ? handleUpdateAssignment : handleCreateAssignment}
-                  onCancel={() => { setShowCreateForm(false); setEditingAssignment(null); }}
-                  isEditing={Boolean(editingAssignment)}
+                  onSubmit={handleUpdateAssignment}
+                  onCancel={() => setEditingAssignment(null)}
+                  isEditing
                 />
               </div>
             </motion.div>
@@ -357,20 +316,8 @@ export default function TeacherAssignmentsWorkspacePage() {
           ) : (
             <div className="grid gap-3">
               {filteredAssignments.map((assignment, i) => {
-                const now = Date.now();
-                const startTime = new Date(assignment.startDate).getTime();
-                const endTime = new Date(assignment.endDate).getTime();
-                const state: TeacherFilter =
-                  assignment.visibility === "hidden"
-                    ? "HIDDEN"
-                    : assignment.canGrade
-                      ? "CLOSED"
-                      : Number.isFinite(startTime) && startTime > now
-                        ? "UPCOMING"
-                        : Number.isFinite(endTime) && endTime < now
-                          ? "CLOSED"
-                          : "ACTIVE";
-                const sc = statusConfig[state] ?? statusConfig.ACTIVE;
+                const state: TeacherFilter = assignment.visibility === "hidden" ? "HIDDEN" : "VISIBLE";
+                const sc = statusConfig[state] ?? statusConfig.VISIBLE;
 
                 return (
                   <motion.div
@@ -406,14 +353,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Roadmap</p>
                                 <p className="mt-1 truncate text-sm font-medium text-ink-900">{assignment.roadmapName || assignment.roadmapId}</p>
                               </div>
-                              <div className="rounded-2xl bg-ink-50 px-3.5 py-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Opens</p>
-                                <p className="mt-1 text-sm font-medium tabular-nums text-ink-900">{formatDate(assignment.startDate)}</p>
-                              </div>
-                              <div className="rounded-2xl bg-ink-50 px-3.5 py-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Closes</p>
-                                <p className="mt-1 text-sm font-medium tabular-nums text-ink-900">{formatDate(assignment.endDate)}</p>
-                              </div>
+                              {assignment.canGrade && <div className="rounded-2xl bg-primary-50 px-3.5 py-3"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-700">Review</p><p className="mt-1 text-sm font-medium text-primary-900">Submissions ready</p></div>}
                             </div>
                           </div>
 
@@ -421,7 +361,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                           <div className="flex flex-row gap-2 sm:flex-col">
                             <button
                               type="button"
-                              onClick={() => { setEditingAssignment(assignment); setShowCreateForm(false); }}
+              onClick={() => setEditingAssignment(assignment)}
                               className="inline-flex items-center justify-center rounded-full border border-black/[0.1] bg-white px-4 py-2 text-sm font-medium text-ink-700 transition-all duration-300 hover:border-black/20 hover:bg-ink-50 active:scale-[0.98]"
                             >
                               Edit

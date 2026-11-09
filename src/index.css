@@ -117,6 +117,34 @@ body {
   color: var(--foreground);
 }
 
+.roadmap-category-picker { position: relative; width: 100%; }
+.roadmap-category-picker__trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 12px 14px; color: var(--foreground); text-align: left; transition: border-color 160ms ease,background-color 160ms ease,box-shadow 160ms ease; }
+.roadmap-category-picker__trigger:hover:not(:disabled) { border-color: var(--primary); background: color-mix(in srgb,var(--primary) 3%,var(--surface)); }
+.roadmap-category-picker__trigger:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.roadmap-category-picker__trigger:disabled { cursor: not-allowed; opacity: .55; }
+.roadmap-category-picker__trigger.is-invalid { border-color: #ef4444; }
+.roadmap-category-picker__trigger > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.roadmap-category-picker__trigger small { color: var(--foreground-subtle); font-size: 11px; }
+.roadmap-category-picker__trigger strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
+.roadmap-category-picker__trigger em { color: var(--foreground-muted); font-size: 11px; font-style: normal; }
+.roadmap-category-picker__chevron { color: var(--foreground-muted); font-size: 20px; }
+.roadmap-category-picker__popover { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; display: grid; width: min(100%,560px); max-height: min(60vh,440px); gap: 10px; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-elevated); padding: 10px; box-shadow: 0 16px 40px rgb(var(--shadow-color) / .16); }
+.roadmap-category-picker__search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-muted); padding: 9px 11px; color: var(--foreground-muted); }
+.roadmap-category-picker__search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 13px; }
+.roadmap-category-picker__groups { display: grid; align-content: start; gap: 5px; overflow-y: auto; }
+.roadmap-category-picker__groups details { border-radius: 10px; }
+.roadmap-category-picker__groups summary { display: flex; cursor: pointer; list-style: none; align-items: center; justify-content: space-between; border-radius: 10px; padding: 9px 10px; color: var(--foreground); font-size: 13px; font-weight: 650; transition: background-color 140ms ease,color 140ms ease; }
+.roadmap-category-picker__groups summary::-webkit-details-marker { display: none; }
+.roadmap-category-picker__group-name { min-width: 0; }
+.roadmap-category-picker__group-meta { display: flex; flex: none; align-items: center; gap: 8px; }
+.roadmap-category-picker__groups summary:hover { background: var(--surface-muted); color: var(--primary); }
+.roadmap-category-picker__groups summary small { margin: 0; border-radius: 999px; background: var(--surface-muted); padding: 2px 7px; color: var(--foreground-muted); font-size: 10px; }
+.roadmap-category-picker__options { display: grid; gap: 3px; padding: 2px 6px 7px; }
+.roadmap-category-picker__options button { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; border-radius: 8px; background: transparent; padding: 8px 10px; color: var(--foreground-muted); text-align: left; font-size: 13px; transition: background-color 140ms ease,color 140ms ease; }
+.roadmap-category-picker__options button:hover,.roadmap-category-picker__options button.is-selected { background: color-mix(in srgb,var(--primary) 10%,var(--surface)); color: var(--primary); }
+.roadmap-category-picker__options button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.roadmap-category-picker__empty { margin: 0; padding: 22px 10px; color: var(--foreground-muted); text-align: center; font-size: 13px; }
+
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
