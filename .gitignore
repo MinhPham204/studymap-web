@@ -66,6 +66,5 @@ skills-lock.json
 .github/chatmodes/
 .github/copilot-instructions.md
 
-package-lock.json
 yarn.lock
 /community-demo.local.json
