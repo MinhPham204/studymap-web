@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import ClassActivityPlacementPanel from "./ClassActivityPlacementPanel";
 
 const { placements, addPlacement, changeHistory, published, quizzes, assignments, createQuiz, toggleVisibility, createAssignment } = vi.hoisted(() => ({
@@ -11,6 +12,8 @@ vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: quizze
 vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: assignments, createAssignment } }));
 
 describe("ClassActivityPlacementPanel", () => {
+  const renderPanel = () => render(<MemoryRouter><ClassActivityPlacementPanel classId="class-1" allocationId="allocation-1" roadmapId="roadmap-1" /></MemoryRouter>);
+
   beforeEach(() => {
     vi.clearAllMocks();
     placements.mockResolvedValue([]);
@@ -24,7 +27,7 @@ describe("ClassActivityPlacementPanel", () => {
   });
 
   it("loads class-owned placements from the library and adds at a Published node", async () => {
-    render(<ClassActivityPlacementPanel classId="class-1" allocationId="allocation-1" roadmapId="roadmap-1" />);
+    renderPanel();
     fireEvent.change(await screen.findByLabelText("Placement location"), { target: { value: "NODE" } });
     fireEvent.change(screen.getByLabelText("Published node"), { target: { value: "node-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Add for this class" }));
@@ -35,7 +38,7 @@ describe("ClassActivityPlacementPanel", () => {
   });
 
   it("creates a Quiz at the selected class node and immediately adds its placement", async () => {
-    render(<ClassActivityPlacementPanel classId="class-1" allocationId="allocation-1" roadmapId="roadmap-1" />);
+    renderPanel();
     fireEvent.change(await screen.findByLabelText("Placement location"), { target: { value: "NODE" } });
     fireEvent.change(screen.getByLabelText("Published node"), { target: { value: "node-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Quiz here" }));

@@ -31,6 +31,11 @@ const formatFileSize = (bytes: number) => {
 };
 
 const getFileKey = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
+const allowedSubmissionExtensions = [
+  ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".zip", ".7z", ".rar", ".tar", ".gz",
+  ".txt", ".md", ".py", ".java", ".js", ".jsx", ".ts", ".tsx", ".c", ".h", ".cpp",
+  ".hpp", ".cs", ".go", ".rs", ".php", ".html", ".css", ".json", ".xml", ".sql", ".sh", ".yml", ".yaml",
+];
 
 const getFileColor = (type: string) => {
   if (type.startsWith("image/")) return { bg: "bg-purple-50", text: "text-purple-600" };
@@ -65,14 +70,20 @@ export default function FileSubmission({
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.ms-excel",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/vnd.ms-powerpoint",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "image/jpeg",
-    "image/png",
-    "image/gif",
-    "text/plain",
     "application/zip",
+    "application/x-zip-compressed",
+    "application/x-7z-compressed",
+    "application/vnd.rar",
     "application/x-rar-compressed",
+    "application/gzip",
+    "application/x-tar",
+    "application/octet-stream",
+    "text/plain",
+    "text/markdown",
+    "application/json",
+    "application/xml",
+    "application/javascript",
+    "text/javascript",
   ],
 }: FileSubmissionProps) {
   const [dragActive, setDragActive] = useState(false);
@@ -95,7 +106,12 @@ export default function FileSubmission({
   const validateFile = useCallback(
     (file: File): string | null => {
       if (file.size > maxSizeMB * 1024 * 1024) return `File size exceeds ${maxSizeMB}MB limit`;
-      if (file.type && !allowedTypes.includes(file.type)) return "File type not allowed";
+      const extension = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+      if (!allowedSubmissionExtensions.includes(extension)) return "File extension not allowed";
+      if (file.type && !allowedTypes.includes(file.type) && !file.type.startsWith("text/")) return "File type not allowed";
+      if (extension === ".pdf" && file.type && file.type !== "application/pdf") return "The file type does not match its extension";
+      if (extension === ".xlsx" && file.type && file.type !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && file.type !== "application/octet-stream") return "The file type does not match its extension";
+      if (extension === ".docx" && file.type && file.type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && file.type !== "application/octet-stream") return "The file type does not match its extension";
       return null;
     },
     [allowedTypes, maxSizeMB],
@@ -327,7 +343,7 @@ export default function FileSubmission({
                 type="file"
                 className="hidden"
                 onChange={handleFileChange}
-                accept={allowedTypes.join(",")}
+          accept={allowedSubmissionExtensions.join(",")}
                 multiple
                 aria-label="Choose assignment files"
               />

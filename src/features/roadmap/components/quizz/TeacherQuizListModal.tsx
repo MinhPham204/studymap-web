@@ -9,7 +9,7 @@ import {
   FaQuestionCircle,
   FaTrash,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import type { Quiz } from "../../../../types/dto/quiz";
 import { QuizService } from "../../../../service/quiz.service";
@@ -42,6 +42,8 @@ export default function TeacherQuizListModal({
   onCreateNew,
 }: TeacherQuizListModalProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}${location.hash}`;
   const currentUserUid = useAppSelector((state) => state.auth.user.profile?.uid);
   const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -308,7 +310,7 @@ export default function TeacherQuizListModal({
                                 </button>
                               )}
                               <button
-                                onClick={() => navigate(`/quizzes/${quiz.id}/questions`)}
+                                onClick={() => navigate(`/quizzes/${encodeURIComponent(quiz.id)}/questions?returnTo=${encodeURIComponent(returnTo)}`)}
                                 className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors"
                               >
                                 <FaQuestionCircle className="w-3 h-3" />
@@ -434,7 +436,7 @@ export default function TeacherQuizListModal({
                         </button>
                       )}
                       <button
-                        onClick={() => navigate(`/quizzes/${quiz.id}/questions`)}
+                        onClick={() => navigate(`/quizzes/${encodeURIComponent(quiz.id)}/questions?returnTo=${encodeURIComponent(returnTo)}`)}
                         className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors"
                       >
                         <FaQuestionCircle className="w-3 h-3" />

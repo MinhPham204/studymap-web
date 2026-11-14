@@ -2,8 +2,6 @@ import type { RoadmapResponse, RoadmapPublishedResponse } from "../../../types/d
 
 type DraftStaleReviewDialogProps = {
   roadmap: RoadmapResponse;
-  baselinePublishEventId?: string | null;
-  currentPublishEventId: string;
   latestPublished?: RoadmapPublishedResponse;
   onLeave: () => void;
   onContinue: () => void;
@@ -11,8 +9,6 @@ type DraftStaleReviewDialogProps = {
 
 export default function DraftStaleReviewDialog({
   roadmap,
-  baselinePublishEventId,
-  currentPublishEventId,
   latestPublished,
   onLeave,
   onContinue,
@@ -58,11 +54,10 @@ export default function DraftStaleReviewDialog({
       >
         <p className="text-sm font-semibold text-amber-800">Draft needs review</p>
         <h2 id="draft-stale-title" className="mt-1 text-xl font-bold text-gray-900">
-          This Draft's Published baseline needs review
+          Published has changed
         </h2>
         <p id="draft-stale-description" className="mt-3 text-sm leading-6 text-gray-700">
-          Baseline event {baselinePublishEventId ? baselinePublishEventId.slice(-6) : "unknown"} · current Published event {currentPublishEventId.slice(-6)}.
-          The saved Draft will not be replaced. Review the differences before continuing.
+          Published has changed. Review the Draft before continuing. The saved Draft will not be replaced.
         </p>
         {latestPublished ? (
           <ul className="mt-3 list-inside list-disc text-sm text-gray-700">

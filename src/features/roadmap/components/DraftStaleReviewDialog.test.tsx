@@ -43,16 +43,15 @@ describe("DraftStaleReviewDialog", () => {
     render(
       <DraftStaleReviewDialog
         roadmap={draft}
-        baselinePublishEventId={null}
-        currentPublishEventId={published.publishEventId!}
         latestPublished={published}
         onContinue={onContinue}
         onLeave={onLeave}
       />,
     );
 
-    expect(screen.getByRole("dialog", { name: /Published baseline needs review/i })).toBeTruthy();
-    expect(screen.getByText(/Baseline event unknown/)).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: /Published has changed/i })).toBeTruthy();
+    expect(screen.getByText(/Review the Draft before continuing/)).toBeTruthy();
+    expect(screen.queryByText(/event [a-z0-9-]+/i)).toBeNull();
     expect(screen.getByText(/Nodes: 1 added · 1 removed · 1 content\/title changed/)).toBeTruthy();
     expect(screen.getByText(/Connections: 1 added · 1 removed/)).toBeTruthy();
     expect(onContinue).not.toHaveBeenCalled();
@@ -66,8 +65,6 @@ describe("DraftStaleReviewDialog", () => {
     render(
       <DraftStaleReviewDialog
         roadmap={draft}
-        baselinePublishEventId="publish-event-1"
-        currentPublishEventId={published.publishEventId!}
         latestPublished={published}
         onContinue={vi.fn()}
         onLeave={onLeave}
@@ -82,8 +79,6 @@ describe("DraftStaleReviewDialog", () => {
     render(
       <DraftStaleReviewDialog
         roadmap={draft}
-        baselinePublishEventId="publish-event-1"
-        currentPublishEventId={published.publishEventId!}
         onContinue={vi.fn()}
         onLeave={vi.fn()}
       />,

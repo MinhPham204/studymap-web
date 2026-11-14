@@ -22,6 +22,7 @@ export type RoadmapResponse = {
   preview?: RoadmapPreview | null;
   progress?: RoadmapProgress | null;
   updatedAt?: string | null;
+  hasPublished?: boolean;
 };
 
 export type RoadmapPreviewNode = {
@@ -59,12 +60,14 @@ export type RoadmapDraftResponse = RoadmapResponse & {
 };
 
 export type RoadmapActivityAttachment = {
+  id?: string;
   logicalActivityId: string;
   scope: "ROADMAP" | "NODE";
   nodeId?: string | null;
   assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
   assetId: string;
   position: number;
+  requiredVideoResourceIds?: string[];
 };
 
 export type AttachRoadmapActivityRequest = Omit<RoadmapActivityAttachment, "logicalActivityId">;
@@ -90,7 +93,7 @@ export type PlacementImpact = {
   assetId: string; logicalActivityId: string; removedNodeId: string;
   availableNodes: Array<{ nodeId: string; label: string }>;
 };
-export type PlacementResolution = { allocationId: string; action: "MOVE_TO_NODE" | "MOVE_TO_ROADMAP" | "HIDE"; targetNodeId?: string | null };
+export type PlacementResolution = { allocationId: string; action: "MOVE_TO_NODE" | "HIDE"; targetNodeId?: string | null };
 
 export type RoadmapAttachmentConflict = {
   logicalActivityId: string;
@@ -195,6 +198,8 @@ export type RoadmapCategory = {
   id: string;
   name: string;
   description: string;
+  groupId?: string | null;
+  groupName?: string;
 };
 
 export type FileResponse = {

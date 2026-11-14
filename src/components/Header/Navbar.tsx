@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FaRegCompass } from "react-icons/fa";
-import { HiOutlineHome, HiOutlineUsers } from "react-icons/hi2";
+import { HiEllipsisHorizontal, HiOutlineHome, HiOutlineUsers } from "react-icons/hi2";
 import { IoCardOutline, IoInformationCircleOutline, IoLayersOutline } from "react-icons/io5";
 import { MdOutlineMap } from "react-icons/md";
 import { USER_ROLES } from "../../constants/app-config";
 import { useAppSelector } from "../../store/hooks";
+import { isNavigationItemActive } from "./navigation";
 
 const navItems = [
   { to: "/", label: "Home", icon: HiOutlineHome },
@@ -19,8 +20,11 @@ const navItems = [
   { to: "/guide", label: "Guide", icon: FaRegCompass, teacherOnly: true },
   { to: "/about", label: "About", icon: IoInformationCircleOutline },
 ];
+const compactPrimaryRoutes = new Set(["/", "/dashboard", "/classes", "/community"]);
 
-function Navbar() {
+type NavbarProps = { compact?: boolean };
+
+function Navbar({ compact = false }: NavbarProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const profile = useAppSelector((state) => state.auth.user.profile);
   const isTeacher = profile?.role === USER_ROLES.TEACHER;
@@ -33,21 +37,36 @@ function Navbar() {
     [isTeacher],
   );
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [underline, setUnderline] = useState({
     left: 0,
     width: 0,
     visible: false,
   });
   const location = useLocation();
+  const primaryNavItems = useMemo(
+    () => compact
+      ? visibleNavItems.filter((item) => compactPrimaryRoutes.has(item.to))
+      : visibleNavItems,
+    [compact, visibleNavItems],
+  );
+  const moreNavItems = useMemo(
+    () => compact ? visibleNavItems.filter((item) => !primaryNavItems.includes(item)) : [],
+    [compact, primaryNavItems, visibleNavItems],
+  );
+  const moreIsActive = moreNavItems.some((item) => isNavigationItemActive(item.to, location.pathname));
+  const displayedItemCount = primaryNavItems.length + (moreNavItems.length ? 1 : 0);
 
   useEffect(() => {
-    const idx = visibleNavItems.findIndex(
-      (n) => n.to !== "#" && n.to === location.pathname,
+    const directIndex = primaryNavItems.findIndex((item) =>
+      isNavigationItemActive(item.to, location.pathname),
     );
+    const idx = directIndex >= 0 ? directIndex : moreIsActive ? displayedItemCount - 1 : -1;
     setActiveIndex(idx);
+    setMoreOpen(false);
     // move underline to active
     requestAnimationFrame(() => moveUnderlineTo(idx, true));
-  }, [location.pathname, visibleNavItems]);
+  }, [location.pathname, visibleNavItems, primaryNavItems, moreIsActive, displayedItemCount]);
 
   // Recompute position on window resize
   useEffect(() => {
@@ -63,8 +82,8 @@ function Navbar() {
     if (!container) return;
 
     const links = Array.from(
-      container.querySelectorAll("a[data-nav-index]"),
-    ) as HTMLAnchorElement[];
+      container.querySelectorAll("[data-nav-index]"),
+    ) as HTMLElement[];
     if (i >= 0 && i < links.length) {
       const el = links[i];
       const elRect = el.getBoundingClientRect();
@@ -81,13 +100,13 @@ function Navbar() {
   return (
     <div
       ref={containerRef}
-      className="relative flex gap-8 justify-between items-center p-3 pl-5 pr-5 rounded-4xl bg-white shadow-lg"
+      className={`relative flex items-center rounded-4xl bg-white shadow-lg ${compact ? "gap-3 px-3 py-2 xl:gap-4 xl:px-4" : "gap-8 justify-between p-3 pl-5 pr-5"}`}
       onMouseLeave={() => {
         if (activeIndex >= 0) moveUnderlineTo(activeIndex, true);
         else moveUnderlineTo(-1, false);
       }}
     >
-      {visibleNavItems.map((item, i) => (
+      {primaryNavItems.map((item, i) => (
         <Link
           key={item.label}
           to={item.to}
@@ -98,14 +117,49 @@ function Navbar() {
             moveUnderlineTo(i, true);
           }}
           className={
-            "relative flex items-center gap-2 text-black cursor-pointer transition-opacity " +
+            `relative flex shrink-0 cursor-pointer items-center text-black transition-opacity ${compact ? "gap-1.5 text-sm" : "gap-2"} ` +
             (i === activeIndex ? "opacity-100" : "opacity-90")
           }
         >
-          <item.icon className="h-[18px] w-[18px]" />
+          <item.icon className={compact ? "h-4 w-4" : "h-[18px] w-[18px]"} />
           <span>{item.label}</span>
         </Link>
       ))}
+
+      {moreNavItems.length > 0 && (
+        <div
+          className="relative shrink-0"
+          data-nav-index={primaryNavItems.length}
+          onMouseEnter={() => moveUnderlineTo(primaryNavItems.length, true)}
+          onMouseLeave={() => setMoreOpen(false)}
+        >
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-haspopup="true"
+            onClick={() => setMoreOpen((open) => !open)}
+            className={`flex items-center gap-1.5 text-black transition-opacity ${compact ? "text-sm" : ""} ${activeIndex === primaryNavItems.length ? "opacity-100" : "opacity-90"}`}
+          >
+            <HiEllipsisHorizontal className={compact ? "h-5 w-5" : "h-[18px] w-[18px]"} />
+            <span>More</span>
+          </button>
+          {moreOpen && (
+            <div className="absolute right-0 top-full z-[110] mt-3 min-w-48 overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-xl">
+              {moreNavItems.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  onClick={() => setMoreOpen(false)}
+                  className={`flex items-center gap-2 px-3 py-2 text-sm text-ink-800 transition-colors hover:bg-ink-50 ${isNavigationItemActive(item.to, location.pathname) ? "bg-primary-50 font-semibold text-primary-700" : ""}`}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div
         style={{

@@ -7,6 +7,7 @@ import * as Y from "yjs";
 import FloatingSelect from "../../../../components/FloatingSelect/FloatingSelect";
 import StandardInput from "../../../../components/StandardInput/StandardInput";
 import { RoadmapService } from "../../../../service/roadmap.service";
+import { useHocuspocusContext } from "../../context/HocuspocusContext";
 import type {
   CreateRoadmapRequest,
   RoadmapCategory,
@@ -42,6 +43,9 @@ function EditRoadmapInfoModal({
   );
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [previousCheckpointId, setPreviousCheckpointId] = useState<string | null>(null);
+  const { persistenceStatus, savedCheckpoint } = useHocuspocusContext();
 
   const { control, handleSubmit, formState, watch } = useForm<RoadmapInfoForm>({
     defaultValues: {
@@ -54,6 +58,29 @@ function EditRoadmapInfoModal({
   });
 
   const descriptionValue = watch("description") ?? "";
+
+  useEffect(() => {
+    if (!isSavingDraft) return;
+
+    if (persistenceStatus === "error") {
+      setIsSavingDraft(false);
+      toast.error("Draft save failed. Your changes remain in the editor; try saving again.");
+      return;
+    }
+
+    if (
+      persistenceStatus === "saved" &&
+      savedCheckpoint &&
+      savedCheckpoint.checkpointId !== previousCheckpointId
+    ) {
+      setIsSavingDraft(false);
+      setOpen(false);
+      toast.success("Draft details saved.", {
+        position: "top-right",
+        autoClose: 3000,
+      });
+    }
+  }, [isSavingDraft, persistenceStatus, previousCheckpointId, savedCheckpoint, setOpen]);
 
   const handleUpdateInforRoadmap = async (data: RoadmapInfoForm) => {
     const updateCategory = roadmapCategories.find(
@@ -70,12 +97,9 @@ function EditRoadmapInfoModal({
       category: updateCategory,
     };
 
+    setPreviousCheckpointId(savedCheckpoint?.checkpointId ?? null);
+    setIsSavingDraft(true);
     roadmapInfoMap.set("roadmapInfo", updatedRoadmapInfo);
-    setOpen(false);
-    toast.success("Roadmap updated successfully.", {
-      position: "top-right",
-      autoClose: 3000,
-    });
   };
 
   const fetchRoadmapCategories = async () => {
@@ -101,14 +125,15 @@ function EditRoadmapInfoModal({
       <div className="bg-ink-900 px-6 py-5">
         <div className="flex flex-row items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-white">Edit Roadmap Info</h2>
+            <h2 className="text-xl font-bold text-white">Edit Draft Details</h2>
             <p className="mt-1 text-sm text-primary-100">
-              Update your roadmap details
+              Changes are saved to the Draft. Publish to make them visible to learners.
             </p>
           </div>
           <button
             onClick={() => setOpen(false)}
-            className="rounded-xl bg-white/10 p-2 transition-colors hover:bg-white/20"
+            disabled={isSavingDraft}
+            className="rounded-xl bg-white/10 p-2 transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <IoCloseSharp className="h-5 w-5 text-white" />
           </button>
@@ -199,16 +224,17 @@ function EditRoadmapInfoModal({
       <div className="flex flex-row justify-end gap-3 border-t border-ink-100 bg-ink-50 px-6 py-4">
         <button
           onClick={() => setOpen(false)}
-          className="rounded-xl border border-ink-300 px-6 py-2.5 text-sm font-semibold text-ink-600 transition-all hover:border-ink-900 hover:text-ink-900"
+          disabled={isSavingDraft}
+          className="rounded-xl border border-ink-300 px-6 py-2.5 text-sm font-semibold text-ink-600 transition-all hover:border-ink-900 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Cancel
         </button>
         <button
           onClick={handleSubmit(handleUpdateInforRoadmap)}
-          disabled={isLoadingCategories || roadmapCategories.length === 0}
+          disabled={isLoadingCategories || roadmapCategories.length === 0 || isSavingDraft}
           className="rounded-xl border border-ink-900 px-6 py-2.5 text-sm font-semibold text-ink-900 transition-all hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Save Changes
+          {isSavingDraft ? "Saving to Draft…" : "Save to Draft"}
         </button>
       </div>
     </div>

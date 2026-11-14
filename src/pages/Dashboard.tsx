@@ -1,7 +1,7 @@
 import PublicRoadmaps from "./PublicRoadmaps";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bounce, toast, ToastContainer } from "react-toastify";
+import { Bounce, ToastContainer } from "react-toastify";
 import AIGenerateRoadmapModal from "../features/roadmap/components/generate-roadmap/AIGenerateRoadmapModal";
 import { RoadmapService } from "../service/roadmap.service";
 
@@ -44,10 +44,6 @@ function Dashboard() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showAIGenerateModal, setShowAIGenerateModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [duplicateTarget, setDuplicateTarget] = useState<RoadmapResponse | null>(null);
-  const [duplicateName, setDuplicateName] = useState("");
-  const [duplicateSource, setDuplicateSource] = useState<"DRAFT" | "PUBLISHED">("PUBLISHED");
-  const [isDuplicating, setIsDuplicating] = useState(false);
 
   // Pagination state for My Roadmaps
   const [myPage, setMyPage] = useState<number>(1);
@@ -272,24 +268,6 @@ function Dashboard() {
     setShowCreateForm(open);
   };
 
-  const handleDuplicateRoadmap = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!duplicateTarget || duplicateName.trim().length < 3) return;
-    setIsDuplicating(true);
-    try {
-      await RoadmapService.duplicateRoadmap(duplicateTarget.id, duplicateName.trim(), duplicateSource);
-      toast.success("Roadmap copy created as a separate Draft.");
-      setDuplicateTarget(null);
-      setMyPage(1);
-      await fetchMyRoadmaps(1, mySize, searchMy, myCategory, mySort);
-    } catch (error) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(message || "Could not duplicate this roadmap. Check that the selected source is available.");
-    } finally {
-      setIsDuplicating(false);
-    }
-  };
-
   useEffect(() => {
     if (sessionStorage.getItem(ROADMAP_CREATE_MODAL_OPEN_STORAGE_KEY) === "true") {
       setShowCreateForm(true);
@@ -354,26 +332,6 @@ function Dashboard() {
           </div>
           <div className="fixed inset-0 z-[119] bg-ink-950/50"></div>
         </>
-      )}
-
-      {duplicateTarget && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-ink-950/55 p-4" role="presentation">
-          <form onSubmit={handleDuplicateRoadmap} className="w-full max-w-lg rounded-2xl border border-ink-200 bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="duplicate-roadmap-title">
-            <h2 id="duplicate-roadmap-title" className="text-xl font-bold text-ink-900">Duplicate roadmap</h2>
-            <p className="mt-2 text-sm leading-6 text-ink-600">Create a separate roadmap with its own Draft. Classes, placements and learning results are not copied.</p>
-            <label htmlFor="duplicate-roadmap-name" className="mt-5 block text-sm font-semibold text-ink-800">New roadmap name</label>
-            <input id="duplicate-roadmap-name" autoFocus required minLength={3} maxLength={100} value={duplicateName} onChange={(event) => setDuplicateName(event.target.value)} className="mt-2 w-full rounded-lg border border-ink-300 px-3 py-2 text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600" />
-            <label htmlFor="duplicate-roadmap-source" className="mt-4 block text-sm font-semibold text-ink-800">Copy content from</label>
-            <select id="duplicate-roadmap-source" value={duplicateSource} onChange={(event) => setDuplicateSource(event.target.value as "DRAFT" | "PUBLISHED")} className="mt-2 w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
-              <option value="PUBLISHED">Current Published</option>
-              <option value="DRAFT">Saved Draft</option>
-            </select>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" disabled={isDuplicating} onClick={() => setDuplicateTarget(null)} className="rounded-lg border border-ink-300 px-4 py-2 text-sm font-semibold text-ink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">Cancel</button>
-              <button type="submit" disabled={isDuplicating || duplicateName.trim().length < 3} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50">{isDuplicating ? "Creating…" : "Create Draft copy"}</button>
-            </div>
-          </form>
-        </div>
       )}
 
       <RoadmapLimitModal
@@ -469,11 +427,6 @@ function Dashboard() {
                 key={roadmap.id}
                 owner={myInfor ?? undefined}
                 variant="owned"
-                onDuplicate={(item) => {
-                  setDuplicateTarget(item);
-                  setDuplicateName(`${item.name} copy`);
-                  setDuplicateSource("PUBLISHED");
-                }}
               />
             ))}
           </RoadmapListSection>

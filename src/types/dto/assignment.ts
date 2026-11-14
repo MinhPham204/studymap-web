@@ -203,8 +203,8 @@ export interface CreateAssignmentRequest {
   description: string;
   type: AssignmentApiType;
   visible: boolean;
-  startDate: string;
-  endDate: string;
+  startDate?: string;
+  endDate?: string;
   allocationId?: string;
 }
 
@@ -212,8 +212,8 @@ export interface UpdateAssignmentRequest {
   title: string;
   description: string;
   visible: boolean;
-  startDate: string;
-  endDate: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface SubmitAssignmentRequest {

@@ -21,26 +21,19 @@ const roadmap = {
   totalStar: 0,
 };
 
-describe("RoadmapItem duplication action", () => {
-  it("offers duplicate for owned roadmaps without opening the card", () => {
-    const onDuplicate = vi.fn();
-    render(<RoadmapItem roadmap={roadmap} variant="owned" onDuplicate={onDuplicate} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate Algorithms" }));
-
-    expect(onDuplicate).toHaveBeenCalledWith(roadmap);
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
-  it("does not offer duplicate for shared roadmaps", () => {
-    render(<RoadmapItem roadmap={roadmap} variant="shared" onDuplicate={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Duplicate Algorithms" })).toBeNull();
+describe("RoadmapItem navigation", () => {
+  it("opens the published view when reopening a newly created roadmap", () => {
+    navigate.mockClear();
+    render(<RoadmapItem roadmap={roadmap} variant="owned" />);
+    fireEvent.click(screen.getByText("Algorithms"));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");
+    navigate.mockClear();
   });
 });
 
 beforeEach(()=>vi.clearAllMocks());
 afterEach(cleanup);
-it.each(["owned","shared"] as const)("%s card opens the appropriate mode",variant=>{render(<RoadmapItem roadmap={roadmap} variant={variant}/>);fireEvent.click(screen.getByText(roadmap.name));expect(navigate).toHaveBeenCalledWith(variant==="owned"?"/roadmap/edt/roadmap-1":"/roadmap/roadmap-1");});
+it.each(["owned","shared"] as const)("%s card opens the published view",variant=>{render(<RoadmapItem roadmap={roadmap} variant={variant}/>);fireEvent.click(screen.getByText(roadmap.name));expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");});
 it("public preview callback takes precedence over navigation",()=>{const preview=vi.fn();render(<RoadmapItem roadmap={roadmap} variant="shared" onClick={preview}/>);fireEvent.click(screen.getByText(roadmap.name));expect(preview).toHaveBeenCalledWith(roadmap);expect(navigate).not.toHaveBeenCalled();});
 
 describe("RoadmapItem card", () => {

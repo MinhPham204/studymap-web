@@ -1,319 +1,79 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  FaExternalLinkAlt,
-  FaFilePdf,
-  FaPlus,
-  FaRegImage,
-  FaTrash,
-  FaVideo,
-} from "react-icons/fa";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HiOutlineDocumentText } from "react-icons/hi";
-import { toast } from "react-toastify";
-import { RoadmapService } from "../../../../service/roadmap.service";
-import type { RoadmapResourceResponse } from "../../../../types/dto/roadmap.dto";
-import AddResourceModal, {
-  type ResourceResult,
-} from "../right-panel/Properties/components/AddResource";
-import { uploadRoadmapAsset } from "../../utils/roadmap-upload";
+import { IoCloseSharp } from "react-icons/io5";
+import type { NodeResponse } from "../../../../types/dto/roadmap.dto";
+import { getResourceHref, isResourcePreviewable } from "../nodes/resource-link";
 
 type RoadmapResourcesPanelProps = {
-  roadmapId: string;
-  canManage?: boolean;
+  nodes: NodeResponse[];
+  onNavigateToNode: (nodeId: string) => void;
+  onClose?: () => void;
   className?: string;
 };
 
-function RoadmapResourcesPanel({
-  roadmapId,
-  canManage = false,
-  className = "",
-}: RoadmapResourcesPanelProps) {
-  const [resources, setResources] = useState<RoadmapResourceResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [openAddModal, setOpenAddModal] = useState(false);
-  const [removingId, setRemovingId] = useState<string | null>(null);
+/** Read-only catalogue projected from the current Published graph. */
+export default function RoadmapResourcesPanel({ nodes, onNavigateToNode, onClose, className = "" }: RoadmapResourcesPanelProps) {
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { searchRef.current?.focus(); }, []);
 
-  const loadResources = useCallback(async (showErrorToast = false) => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const response = await RoadmapService.getResources(roadmapId);
-      setResources(response.result || []);
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Failed to load roadmap resources.";
-      setLoadError(message);
-      if (showErrorToast) {
-        toast.error(message);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [roadmapId]);
-
-  useEffect(() => {
-    void loadResources();
-  }, [loadResources]);
-
-  const handleAddResource = async (resource: ResourceResult) => {
-    if (!resource.file) return;
-
-    const toastId = toast.loading("Uploading roadmap resource...");
-    let progressInterval: ReturnType<typeof setInterval> | null = null;
-
-    try {
-      setIsUploading(true);
-      setUploadProgress(0);
-
-      progressInterval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 70) {
-            return prev;
-          }
-          return prev + 10;
-        });
-      }, 200);
-
-      let upload;
-      try {
-        upload = await uploadRoadmapAsset(resource.file, undefined, roadmapId, 'ROADMAP_RESOURCE');
-      } catch (error) {
-        throw error instanceof Error
-          ? error
-          : new Error("Failed to upload roadmap resource file.");
-      }
-
-      if (progressInterval) {
-        clearInterval(progressInterval);
-      }
-
-      setUploadProgress(85);
-      toast.update(toastId, {
-        render: "Saving roadmap resource...",
-        isLoading: true,
-      });
-
-      const response = await RoadmapService.addResource(roadmapId, {
-        url: upload.url,
-        title: resource.title,
-        type: upload.type,
-        fileId: upload.fileId,
-      });
-
-      if (!response.result) {
-        throw new Error("Roadmap resource persistence failed.");
-      }
-
-      setResources((prev) => [response.result as RoadmapResourceResponse, ...prev]);
-      setUploadProgress(100);
-
-      toast.update(toastId, {
-        render: "Roadmap resource added successfully.",
-        type: "success",
-        isLoading: false,
-        autoClose: 2000,
-      });
-
-      setTimeout(() => {
-        setIsUploading(false);
-        setUploadProgress(0);
-        setOpenAddModal(false);
-      }, 300);
-    } catch (error) {
-      if (progressInterval) {
-        clearInterval(progressInterval);
-      }
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Failed to add roadmap resource.";
-
-      toast.update(toastId, {
-        render: message,
-        type: "error",
-        isLoading: false,
-        autoClose: 3000,
-      });
-
-      setIsUploading(false);
-      setUploadProgress(0);
-    }
-  };
-
-  const handleRemoveResource = async (resourceId: string) => {
-    const toastId = toast.loading("Removing roadmap resource...");
-    setRemovingId(resourceId);
-
-    try {
-      await RoadmapService.removeResource(roadmapId, resourceId);
-      setResources((prev) => prev.filter((resource) => resource.id !== resourceId));
-
-      toast.update(toastId, {
-        render: "Roadmap resource removed successfully.",
-        type: "success",
-        isLoading: false,
-        autoClose: 2000,
-      });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Failed to remove roadmap resource.";
-
-      toast.update(toastId, {
-        render: message,
-        type: "error",
-        isLoading: false,
-        autoClose: 3000,
-      });
-    } finally {
-      setRemovingId(null);
-    }
-  };
-
-  const renderIcon = (type?: string) => {
-    if (type === "pdf") {
-      return <FaFilePdf className="w-4 h-4 text-red-500" />;
-    }
-
-    if (type === "image") {
-      return <FaRegImage className="w-4 h-4 text-emerald-500" />;
-    }
-
-    if (type === "video") {
-      return <FaVideo className="w-4 h-4 text-primary-500" />;
-    }
-
-    return <HiOutlineDocumentText className="w-4 h-4 text-ink-500" />;
-  };
+  const groups = useMemo(() => nodes.map((node) => ({
+    nodeId: node.nodeId,
+    label: node.label?.trim() || "Untitled node",
+    resources: [...(node.resources || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+  })).filter((group) => group.resources.length > 0), [nodes]);
+  const filteredGroups = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    if (!query) return groups;
+    return groups.map((group) => ({
+      ...group,
+      resources: group.resources.filter((resource) => `${resource.title} ${resource.kind || ""} ${resource.purpose || ""}`.toLocaleLowerCase().includes(query)),
+    })).filter((group) => group.label.toLocaleLowerCase().includes(query) || group.resources.length > 0);
+  }, [groups, search]);
+  const totalResources = groups.reduce((total, group) => total + group.resources.length, 0);
+  const visibleResources = filteredGroups.reduce((total, group) => total + group.resources.length, 0);
 
   return (
-    <section className={`rounded-2xl border border-ink-200 bg-white shadow-sm ${className}`}>
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section role="dialog" aria-modal="true" aria-labelledby="roadmap-resources-title" onKeyDown={(event) => {
+      if (event.key === "Escape") { event.preventDefault(); onClose?.(); return; }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]'));
+      if (!focusable.length) return;
+      if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable[focusable.length - 1].focus(); }
+      else if (!event.shiftKey && document.activeElement === focusable[focusable.length - 1]) { event.preventDefault(); focusable[0].focus(); }
+    }} className={`mx-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl ${className}`}>
+      <header className="flex items-start justify-between gap-4 border-b border-ink-200 bg-ink-50 px-5 py-4 sm:px-7">
+        <div className="flex items-start gap-3">
+          <span className="rounded-xl bg-primary-100 p-2 text-primary-700"><HiOutlineDocumentText className="h-5 w-5" /></span>
           <div>
-            <h2 className="text-lg font-semibold text-ink-900">Roadmap Resources</h2>
-            <p className="text-sm text-ink-500">
-              Upload files to storage-service, then persist only their access links on the roadmap.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void loadResources(true)}
-              className="rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-50"
-            >
-              Refresh
-            </button>
-            {canManage && (
-              <button
-                type="button"
-                onClick={() => setOpenAddModal(true)}
-                className="flex items-center gap-2 rounded-xl border border-ink-900 px-4 py-2 text-sm font-medium text-ink-900 transition-colors hover:bg-ink-900 hover:text-white"
-              >
-                <FaPlus className="w-3.5 h-3.5" />
-                Add Resource
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2"><h2 id="roadmap-resources-title" className="text-lg font-bold text-ink-900">Roadmap resources</h2><span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700">Published</span></div>
+            <p className="mt-1 text-sm text-ink-600">Browse resources attached to roadmap nodes.</p>
+            <p className="mt-2 text-xs font-medium text-ink-500">{totalResources} resources · {groups.length} nodes</p>
           </div>
         </div>
-
-        {isLoading ? (
-          <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 px-4 py-8 text-center text-sm text-ink-500">
-            Loading roadmap resources...
-          </div>
-        ) : loadError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-sm text-red-600">
-            {loadError}
-          </div>
-        ) : resources.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 px-4 py-8 text-center">
-            <HiOutlineDocumentText className="mx-auto mb-3 h-10 w-10 text-ink-300" />
-            <p className="text-sm font-medium text-ink-600">No roadmap resources yet</p>
-            <p className="mt-1 text-xs text-ink-400">
-              {canManage
-                ? "Upload files to attach reusable resources at the roadmap level."
-                : "This roadmap does not have any shared resources yet."}
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {resources.map((resource) => (
-              <div
-                key={resource.id}
-                className="flex items-start gap-3 rounded-xl border border-ink-200 bg-ink-50 p-4 transition-colors hover:border-ink-300"
-              >
-                <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-lg bg-white shadow-sm">
-                  {renderIcon(resource.type)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate text-sm font-semibold text-ink-800 transition-colors hover:text-primary-600"
-                  >
-                    {resource.title || resource.url}
-                  </a>
-                  <p className="mt-1 text-xs uppercase tracking-wide text-ink-400">
-                    {resource.type || "file"}
-                  </p>
-                  {resource.addedAt && (
-                    <p className="mt-2 text-xs text-ink-400">
-                      Added {new Date(resource.addedAt).toLocaleDateString()}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-lg p-2 text-ink-400 transition-colors hover:bg-primary-50 hover:text-primary-500"
-                    title="Open resource"
-                  >
-                    <FaExternalLinkAlt className="h-3.5 w-3.5" />
-                  </a>
-                  {canManage && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveResource(resource.id)}
-                      disabled={removingId === resource.id}
-                      className="rounded-lg p-2 text-ink-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      title="Remove resource"
-                    >
-                      <FaTrash className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <button type="button" onClick={onClose} aria-label="Close roadmap resources" className="shrink-0 rounded-lg p-2 text-ink-500 transition-colors hover:bg-ink-200 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><IoCloseSharp className="h-5 w-5" /></button>
+      </header>
+      <div className="max-h-[min(78vh,760px)] space-y-4 overflow-y-auto p-4 sm:p-6">
+        <label className="block"><span className="mb-1 block text-sm font-semibold text-ink-800">Find a resource or node</span><input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search titles, types, purposes, nodes..." className="w-full rounded-xl border border-ink-300 bg-white px-4 py-3 text-sm text-ink-900 placeholder:text-ink-400 transition-colors hover:border-primary-300 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20" /></label>
+        <p aria-live="polite" className="text-xs text-ink-500">Showing {visibleResources} of {totalResources} resources</p>
+        {groups.length === 0 ? <div className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-5 py-10 text-center"><HiOutlineDocumentText className="mx-auto h-8 w-8 text-ink-400"/><p className="mt-2 font-semibold text-ink-800">No published resources</p><p className="mt-1 text-sm text-ink-600">Published learning resources will appear here, grouped by node.</p></div>
+          : filteredGroups.length === 0 ? <div className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-5 py-8 text-center text-sm text-ink-600">No resources or nodes match “{search}”.</div>
+          : <div className="space-y-3">{filteredGroups.map((group) => <section key={group.nodeId} className="overflow-hidden rounded-xl border border-ink-200 bg-white">
+            <header className="flex flex-wrap items-center justify-between gap-3 bg-ink-50 px-4 py-3">
+              <div><h3 className="font-bold text-ink-900">{group.label}</h3><p className="text-xs text-ink-500">{group.resources.length} {group.resources.length === 1 ? "resource" : "resources"}</p></div>
+              <button type="button" onClick={() => onNavigateToNode(group.nodeId)} className="rounded-lg border border-primary-200 bg-white px-3 py-2 text-sm font-semibold text-primary-700 transition-colors hover:border-primary-400 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Open node</button>
+            </header>
+            <ul className="divide-y divide-ink-100">{group.resources.map((resource, index) => {
+              const href = getResourceHref(resource);
+              const external = !resource.fileId && Boolean(href);
+              const download = Boolean(resource.fileId && !isResourcePreviewable(resource));
+              return <li key={resource.resourceId || `${resource.fileId || resource.url || resource.title}-${index}`} className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-primary-50/50 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3"><span className="mt-0.5 rounded-lg bg-primary-50 px-2 py-1 text-xs font-bold text-primary-700">{resource.kind || "FILE"}</span><div className="min-w-0"><p className="break-words font-semibold text-ink-900">{resource.title}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-600"><span>{resource.purpose || "Reference"}</span><span aria-hidden="true">·</span><span className={resource.required ? "font-semibold text-amber-700" : "text-ink-500"}>{resource.required ? "Required" : "Reference"}</span><span aria-hidden="true">·</span><span>#{(resource.order ?? index) + 1}</span></div>{resource.fileId && !isResourcePreviewable(resource) && <p className="mt-1 text-xs text-ink-500">Inline preview unavailable; download the file.</p>}</div></div>
+                {href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">{download ? "Download" : external ? "Open link" : "Preview"}<span aria-hidden="true">↗</span></a> : <span className="text-sm text-amber-700">Resource link unavailable</span>}
+              </li>;
+            })}</ul>
+          </section>)}</div>}
       </div>
-
-      <AddResourceModal
-        open={openAddModal}
-        onClose={() => {
-          if (!isUploading) {
-            setOpenAddModal(false);
-          }
-        }}
-        onSubmit={handleAddResource}
-        initialTitle=""
-        heading="Add Roadmap Resource"
-        subheading="Upload to storage-service, then save the access link on this roadmap"
-        isUploading={isUploading}
-        uploadProgress={uploadProgress}
-      />
     </section>
   );
 }
-
-export default RoadmapResourcesPanel;

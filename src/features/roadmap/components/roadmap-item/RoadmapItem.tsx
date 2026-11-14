@@ -1,4 +1,4 @@
-import { FiCopy } from "react-icons/fi";
+import { IoCloudDoneOutline } from "react-icons/io5";
 import type { RoadmapResponse } from "../../../../types/dto/roadmap.dto";
 import type { UserEmailResponse } from "../../../../types/dto/user.dto";
 import { useNavigate } from "react-router-dom";
@@ -37,7 +37,6 @@ function RoadmapItem({
   variant = "owned",
   featured = false,
   onClick,
-  onDuplicate,
 }: {
   roadmap: RoadmapResponse;
   owner?: UserEmailResponse | null;
@@ -45,7 +44,6 @@ function RoadmapItem({
   /** Wider layout used for the highlighted card of a list. */
   featured?: boolean;
   onClick?: (roadmap: RoadmapResponse) => void;
-  onDuplicate?: (roadmap: RoadmapResponse) => void;
 }) {
   const navigate = useNavigate();
   const handleClickRoadmap = (item: RoadmapResponse) => () => {
@@ -54,7 +52,7 @@ function RoadmapItem({
       return;
     }
 
-    navigate(variant === "owned" ? `/roadmap/edt/${item.id}` : `/roadmap/${item.id}`);
+    navigate(`/roadmap/${item.id}`);
   };
 
   const graph = useMemo(() => getRoadmapPreviewGraph(roadmap), [roadmap]);
@@ -177,19 +175,18 @@ function RoadmapItem({
               totalStar={roadmap.totalStar ?? 0}
               isStarred={roadmap.starred ?? false}
             />
-            {variant === "owned" && onDuplicate ? (
-              <button
-                type="button"
-                aria-label={`Duplicate ${roadmap.name}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onDuplicate(roadmap);
-                }}
-                className="relative z-10 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-primary-500 hover:text-accent-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+            {variant === "owned" ? (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                  roadmap.hasPublished
+                    ? "border-success-500/30 bg-success-500/10 text-success-600"
+                    : "border-warning-500/35 bg-warning-500/10 text-warning-600"
+                }`}
+                aria-label={`Roadmap status: ${roadmap.hasPublished ? "Published" : "Draft"}`}
               >
-                <FiCopy className="h-3.5 w-3.5" />
-                Duplicate
-              </button>
+                {roadmap.hasPublished ? <IoCloudDoneOutline aria-hidden="true" className="h-3.5 w-3.5" /> : <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
+                {roadmap.hasPublished ? "Published" : "Draft"}
+              </span>
             ) : null}
           </div>
         </div>

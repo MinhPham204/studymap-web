@@ -14,6 +14,7 @@ interface QuestionDisplayProps {
   question: QuestionAttempt;
   questionNumber: number;
   totalQuestions: number;
+  attemptId?: string;
   selectedOptionId?: string;
   isFlagged: boolean;
   onSelectAnswer: (questionId: string, optionId: string) => void;
@@ -28,6 +29,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
   question,
   questionNumber,
   totalQuestions,
+  attemptId,
   selectedOptionId,
   isFlagged,
   onSelectAnswer,
@@ -35,7 +37,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
   onPrevious,
   onNext,
 }) => {
-  const authenticatedImage = useAuthenticatedImage(question.imageUrl);
+  const authenticatedImage = useAuthenticatedImage(question.imageUrl, attemptId);
   const LETTER_COLORS = [
     "bg-blue-100 text-blue-700 group-hover:bg-blue-200",
     "bg-violet-100 text-violet-700 group-hover:bg-violet-200",
@@ -127,6 +129,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                     {option.optionText}
                   </span>
                 </div>
+                {option.imageUrl && <AuthenticatedOptionImage sourceUrl={option.imageUrl} attemptId={attemptId} />}
               </button>
             );
           })}
@@ -162,5 +165,12 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
     </section>
   );
 };
+
+function AuthenticatedOptionImage({ sourceUrl, attemptId }: { sourceUrl: string; attemptId?: string }) {
+  const image = useAuthenticatedImage(sourceUrl, attemptId);
+  if (image.status === "loaded") return <img src={image.objectUrl} alt="Answer illustration" className="mt-3 max-h-56 max-w-full rounded-lg border border-slate-200 object-contain" />;
+  if (image.status === "error") return <span className="mt-2 block text-xs text-red-600" role="alert">Could not load answer illustration.</span>;
+  return <span className="mt-3 block h-20 animate-pulse rounded-lg bg-slate-100" aria-label="Loading answer illustration" />;
+}
 
 export default QuestionDisplay;
