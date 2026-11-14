@@ -1,13 +1,36 @@
+import CommunityAvatar from "./CommunityAvatar";
 import type { ReactNode } from "react";
-import { formatCommunityDate } from "../community-display";
-export default function ThreadEntry({ author, date, number, isAuthor, children, actions, label }: {
-    author: string; date: string; number: number; isAuthor?: boolean;
-    children: ReactNode; actions?: ReactNode; label?: string;
-}) {
-    return <article className="community-entry" aria-label={label}>
-        <header className="community-entry-strip"><time dateTime={date}>{formatCommunityDate(date)}</time><span>#{number}</span></header>
-        <div className="community-entry-grid"><div className="community-entry-author"><span className="community-entry-avatar" aria-hidden="true">{Array.from(author.trim())[0]?.toUpperCase() || "?"}</span><strong>{author}</strong>{isAuthor && <span className="community-author-badge">Author</span>}</div>
-            <div className="community-entry-content">{children}</div></div>
-        {actions && <footer className="community-entry-actions">{actions}</footer>}
+import { formatCommunityDate, relativeCommunityTime } from "../community-display";
+
+type ThreadEntryProps = {
+    children: ReactNode;
+    actions?: ReactNode;
+    label?: string;
+    /** "article" is the original post body; "reply" is a compact reply card with a byline. */
+    variant?: "article" | "reply";
+    authorId?: string;
+    author?: string;
+    date?: string;
+    isAuthor?: boolean;
+};
+
+export default function ThreadEntry({ children, actions, label, variant = "reply", authorId = "", author = "", date = "", isAuthor }: ThreadEntryProps) {
+    if (variant === "article") {
+        return <article className="community-article" aria-label={label}>
+            <div className="community-entry-content">{children}</div>
+            {actions && <footer className="community-entry-actions">{actions}</footer>}
+        </article>;
+    }
+    return <article className="community-reply" aria-label={label}>
+        <CommunityAvatar className="community-reply-avatar" authorId={authorId} author={author} />
+        <div className="community-reply-main">
+            <header className="community-reply-head">
+                <strong>{author}</strong>
+                {isAuthor && <span className="community-author-badge">Author</span>}
+                <time dateTime={date} title={formatCommunityDate(date)}>{relativeCommunityTime(date)}</time>
+            </header>
+            <div className="community-entry-content">{children}</div>
+            {actions && <footer className="community-entry-actions">{actions}</footer>}
+        </div>
     </article>;
 }
