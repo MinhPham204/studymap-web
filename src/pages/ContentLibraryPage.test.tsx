@@ -34,39 +34,39 @@ describe("ContentLibraryPage", () => {
   it("attaches a selected library quiz to the chosen Draft node", async () => {
     render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
     await screen.findByText("Quiz one");
-    fireEvent.change(screen.getByLabelText("Vị trí"), { target: { value: "NODE" } });
+    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "NODE" } });
     await screen.findByRole("option", { name: "Node one" });
     fireEvent.change(screen.getByLabelText("Node"), { target: { value: "n1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Gắn vào Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach to Draft" }));
     await waitFor(() => expect(RoadmapService.attachActivityToDraft).toHaveBeenCalledWith("r1", {
       assetType: "QUIZ", assetId: "q1", scope: "NODE", nodeId: "n1", position: 0,
     }));
-    expect((await screen.findByRole("status")).textContent).toContain("Cần Publish roadmap");
+    expect((await screen.findByRole("status")).textContent).toContain("Publish the roadmap");
   });
 
   it("creates a Quiz and attaches it to the selected Draft node through one request", async () => {
     render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
     await screen.findByText("Quiz one");
-    fireEvent.change(screen.getByLabelText("Vị trí"), { target: { value: "NODE" } });
+    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "NODE" } });
     await screen.findByRole("option", { name: "Node one" });
     fireEvent.change(screen.getByLabelText("Node"), { target: { value: "n1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tạo tại đây" }));
-    fireEvent.change(screen.getByLabelText("Tên nội dung"), { target: { value: "New quiz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tạo và gắn vào Draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create here" }));
+    fireEvent.change(screen.getByLabelText("Content title"), { target: { value: "New quiz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create and attach to Draft" }));
     await waitFor(() => expect(RoadmapService.createAndAttachDraftActivity).toHaveBeenCalledWith("r1", {
       assetType: "QUIZ", scope: "NODE", nodeId: "n1", position: 0,
       quiz: { title: "New quiz", description: "", durationMinutes: 20, maxAttempts: 1, visible: false },
     }));
-    expect((await screen.findByRole("status")).textContent).toContain("gắn vào Draft");
+    expect((await screen.findByRole("status")).textContent).toContain("attached it to the Draft");
   });
 
   it("creates an independent copy through the Quiz library action", async () => {
     vi.mocked(QuizService.duplicateQuiz).mockResolvedValue({ code: 1000, result: { id: "q2" } } as never);
     render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
     await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Nhân bản để chỉnh sửa" }));
-    await waitFor(() => expect(QuizService.duplicateQuiz).toHaveBeenCalledWith("q1", "Quiz one (bản sao)"));
-    expect((await screen.findByRole("status")).textContent).toContain("ID riêng");
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
+    await waitFor(() => expect(QuizService.duplicateQuiz).toHaveBeenCalledWith("q1", "Quiz one (copy)"));
+    expect((await screen.findByRole("status")).textContent).toContain("own ID");
   });
 
   it("replaces only the selected Draft attachment after duplicating its source asset", async () => {
@@ -74,9 +74,9 @@ describe("ContentLibraryPage", () => {
     vi.mocked(RoadmapService.getAssetUsage).mockResolvedValue({ code: 1000, result: [{ state: "DRAFT", roadmapId: "r1", roadmapName: "Roadmap", usageId: "activity-1", logicalActivityId: "activity-1", scope: "NODE", nodeId: "n1" }] } as never);
     render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
     await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Nhân bản để chỉnh sửa" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Chọn vị trí" }));
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận thay" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Select location" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm replacement" }));
     await waitFor(() => expect(RoadmapService.replaceDraftActivity).toHaveBeenCalledWith("r1", "activity-1", {
       expectedAssetId: "q1", assetType: "QUIZ", newAssetId: "q2",
     }));
@@ -89,9 +89,9 @@ describe("ContentLibraryPage", () => {
     ] } as never);
     render(<MemoryRouter><ContentLibraryPage /></MemoryRouter>);
     await screen.findByText("Quiz one");
-    fireEvent.click(screen.getByRole("button", { name: "Nhân bản để chỉnh sửa" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Thay riêng cho lớp này" }));
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận thay" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate to edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Replace for this class only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm replacement" }));
     await waitFor(() => expect(classroomService.overrideSharedActivity).toHaveBeenCalledWith("c1", "a1", "activity-1", {
       requestId: expect.any(String), expectedAssetId: "q1", newAssetId: "q2", assetType: "QUIZ",
     }));

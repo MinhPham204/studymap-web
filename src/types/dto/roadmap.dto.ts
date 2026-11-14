@@ -15,7 +15,37 @@ export type RoadmapResponse = {
   imageUrl?: string;
   totalStar: number;
   starred?: boolean;
+  /**
+   * Optional list fields. undefined = the server does not send them (older backend);
+   * null = the server has no source for this viewer (for example not published yet).
+   */
+  preview?: RoadmapPreview | null;
+  progress?: RoadmapProgress | null;
+  updatedAt?: string | null;
 };
+
+export type RoadmapPreviewNode = {
+  id: string;
+  label: string;
+  x: number | null;
+  y: number | null;
+  width: number | null;
+  height: number | null;
+  /** TOPIC_NODE = learning topic, NO_TOPIC_NODE = title/start/end node. Optional for older backends. */
+  type?: "TOPIC_NODE" | "NO_TOPIC_NODE" | null;
+  /** Number of learning resources on the node. Optional for older backends. */
+  resourceCount?: number;
+};
+
+export type RoadmapPreview = {
+  nodes: RoadmapPreviewNode[];
+  edges: Array<{ source: string; target: string }>;
+};
+
+/** Self-study progress of the caller: DONE nodes out of the nodes of the preview source. */
+export type RoadmapProgress = { done: number; total: number };
+
+export type RoadmapListSort = "updated" | "name";
 
 export type RoadmapDraftResponse = RoadmapResponse & {
   roadmapId: string;

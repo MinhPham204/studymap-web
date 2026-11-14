@@ -55,7 +55,7 @@ export default function ContentLibraryPage() {
       }
     } catch {
       setAssets([]);
-      setError("Không tải được thư viện. Hãy thử tải lại.");
+      setError("Could not load the content library. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ export default function ContentLibraryPage() {
       const items = response.result?.data ?? [];
       setRoadmaps(items);
       if (items[0]) setRoadmapId(items[0].id);
-    }).catch(() => setError("Không tải được danh sách roadmap."));
+    }).catch(() => setError("Could not load your roadmaps."));
   }, []);
 
   useEffect(() => { void loadAssets(kind); }, [kind, loadAssets]);
@@ -76,7 +76,7 @@ export default function ContentLibraryPage() {
     setNodeId("");
     if (!roadmapId) return;
     void RoadmapService.getRoadmapDraft(roadmapId).then((response) => setDraft(response.result))
-      .catch(() => setError("Không tải được Draft của roadmap đã chọn."));
+      .catch(() => setError("Could not load the selected roadmap Draft."));
   }, [roadmapId]);
 
   const selectedNodes = useMemo(() => draft?.nodes ?? [], [draft]);
@@ -94,9 +94,9 @@ export default function ContentLibraryPage() {
         nodeId: scope === "NODE" ? nodeId : null,
         position: draft?.attachments?.length ?? 0,
       });
-      setMessage(`Đã gắn “${asset.title}” vào Draft. Cần Publish roadmap để học sinh nhìn thấy.`);
+      setMessage(`Attached “${asset.title}” to the Draft. Publish the roadmap to make it visible to students.`);
     } catch {
-      setError(`Không thể gắn “${asset.title}”. Kiểm tra quyền sở hữu tài nguyên và node đích.`);
+      setError(`Could not attach “${asset.title}”. Check asset ownership and the target node.`);
     } finally {
       setBusyId("");
     }
@@ -114,18 +114,18 @@ export default function ContentLibraryPage() {
           ? { ...common, assignment: { title: newAssetTitle.trim(), description: newAssetDescription.trim(), type: "TEXT_SUBMISSION", visible: false } }
           : { ...common, flashcard: { title: newAssetTitle.trim(), description: newAssetDescription.trim(), visible: false } };
       const response = await RoadmapService.createAndAttachDraftActivity(roadmapId, request);
-      setMessage(`Đã tạo “${response.result?.title ?? newAssetTitle.trim()}” và gắn vào Draft. Học sinh sẽ thấy nội dung sau khi Publish.`);
+      setMessage(`Created “${response.result?.title ?? newAssetTitle.trim()}” and attached it to the Draft. Students will see it after publishing.`);
       setNewAssetTitle(""); setNewAssetDescription(""); setCreateHere(false);
       await loadAssets(kind);
       const refreshed = await RoadmapService.getRoadmapDraft(roadmapId);
       setDraft(refreshed.result);
     } catch {
-      setError("Không thể tạo và gắn nội dung. Asset và attachment được lưu cùng một giao dịch; hãy kiểm tra node và quyền rồi thử lại.");
+      setError("Could not create and attach the content. The asset and attachment are saved together; check the node and your permissions, then try again.");
     } finally { setBusyId(""); }
   };
 
   const duplicate = async (asset: Asset) => {
-    const title = `${asset.title} (bản sao)`;
+    const title = `${asset.title} (copy)`;
     setBusyId(asset.id);
     setMessage("");
     setError("");
@@ -138,10 +138,10 @@ export default function ContentLibraryPage() {
       setSelectedUsage(null);
       try { setUsages((await RoadmapService.getAssetUsage(asset.kind, asset.id)).result ?? []); }
       catch { setUsages([]); }
-      setMessage(`Đã tạo bản sao “${title}” với ID riêng.`);
+      setMessage(`Created an independent copy “${title}” with its own ID.`);
       await loadAssets(asset.kind);
     } catch {
-      setError(`Không thể nhân bản “${asset.title}”.`);
+      setError(`Could not duplicate “${asset.title}”.`);
     } finally {
       setBusyId("");
     }
@@ -193,11 +193,11 @@ export default function ContentLibraryPage() {
           } catch { redoFailures.push(target.classId); }
         }
       }
-      setMessage(`Đã thay “${usageSource.title}” bằng bản sao tại vị trí đã chọn.`);
-      if (redoFailures.length) setError(`Tài nguyên đã được thay, nhưng chưa tạo được yêu cầu làm lại cho ${redoFailures.length} allocation. Mở trang lớp để gửi lại.`);
+      setMessage(`Replaced “${usageSource.title}” with the copy at the selected location.`);
+      if (redoFailures.length) setError(`The asset was replaced, but redo requests failed for ${redoFailures.length} allocations. Open the class page to retry.`);
       setSelectedUsage(null);
       setUsages((current) => current.filter((item) => item !== selectedUsage));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Không thể thay tài nguyên ở vị trí đã chọn."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not replace the asset at the selected location."); }
     finally { setBusyId(""); }
   };
 
@@ -227,69 +227,69 @@ export default function ContentLibraryPage() {
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-8 text-ink-900 sm:px-6 lg:px-8">
       <header className="mb-6">
-        <p className="text-sm font-semibold text-primary-700">Nội dung dùng lại</p>
-        <h1 className="mt-1 text-3xl font-bold">Thư viện nội dung</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-600">Quản lý Quiz, Assignment và Flashcard của bạn. Gắn một tài nguyên vào Draft roadmap hoặc nhân bản để chỉnh thành tài nguyên độc lập.</p>
+        <p className="text-sm font-semibold text-primary-700">Reusable content</p>
+        <h1 className="mt-1 text-3xl font-bold">Content library</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-600">Manage your quizzes, assignments and flashcards. Attach an asset to a roadmap Draft or duplicate it to edit an independent copy.</p>
       </header>
 
-      <section className="mb-6 rounded-xl border border-ink-200 bg-white p-4 shadow-sm" aria-label="Vị trí gắn vào Draft">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Gắn vào Draft roadmap</h2><button type="button" onClick={() => setCreateHere((open) => !open)} disabled={!roadmapId || Boolean(busyId)} className="rounded-lg border border-primary-300 px-3 py-1.5 text-sm font-semibold text-primary-800 disabled:opacity-50">{createHere ? "Đóng tạo nội dung" : "Tạo tại đây"}</button></div>
+      <section className="mb-6 rounded-xl border border-ink-200 bg-white p-4 shadow-sm" aria-label="Draft attachment location">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Attach to a roadmap Draft</h2><button type="button" onClick={() => setCreateHere((open) => !open)} disabled={!roadmapId || Boolean(busyId)} className="rounded-lg border border-primary-300 px-3 py-1.5 text-sm font-semibold text-primary-800 disabled:opacity-50">{createHere ? "Close content form" : "Create here"}</button></div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-medium">Roadmap
             <select value={roadmapId} onChange={(event) => setRoadmapId(event.target.value)} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2">
-              <option value="">Chọn roadmap</option>
+              <option value="">Select a roadmap</option>
               {roadmaps.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium">Vị trí
+          <label className="text-sm font-medium">Location
             <select value={scope} onChange={(event) => setScope(event.target.value as "ROADMAP" | "NODE")} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2">
-              <option value="ROADMAP">Đầu roadmap</option><option value="NODE">Trong node</option>
+              <option value="ROADMAP">Roadmap level</option><option value="NODE">Within a node</option>
             </select>
           </label>
           {scope === "NODE" && <label className="text-sm font-medium">Node
             <select value={nodeId} onChange={(event) => setNodeId(event.target.value)} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2">
-              <option value="">Chọn node</option>{selectedNodes.map((node) => <option key={node.nodeId} value={node.nodeId}>{node.label || node.nodeId}</option>)}
+              <option value="">Select a node</option>{selectedNodes.map((node) => <option key={node.nodeId} value={node.nodeId}>{node.label || node.nodeId}</option>)}
             </select>
           </label>}
         </div>
-        {draft && <p className="mt-2 text-xs text-ink-600">Đang gắn vào Draft “{draft.name}”. Nội dung chỉ xuất hiện với học sinh sau khi Publish.</p>}
-        {createHere && <div className="mt-4 grid gap-3 rounded-lg border border-primary-200 bg-primary-50/40 p-3 sm:grid-cols-2" aria-label="Tạo tài nguyên và gắn vào Draft">
-          <label className="text-sm font-medium">Tên nội dung<input value={newAssetTitle} onChange={(event) => setNewAssetTitle(event.target.value)} maxLength={255} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2" /></label>
-          <label className="text-sm font-medium">Mô tả<textarea value={newAssetDescription} onChange={(event) => setNewAssetDescription(event.target.value)} maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2" /></label>
-          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-ink-600">Tạo một {kind === "QUIZ" ? "Quiz" : kind === "ASSIGNMENT" ? "Assignment" : "Flashcard set"} mới rồi gắn vào vị trí đã chọn trong cùng một thao tác.</p><button type="button" onClick={() => void createAndAttachHere()} disabled={!newAssetTitle.trim() || !roadmapId || (scope === "NODE" && !nodeId) || Boolean(busyId)} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{busyId === "create" ? "Đang tạo…" : "Tạo và gắn vào Draft"}</button></div>
+        {draft && <p className="mt-2 text-xs text-ink-600">Attaching to Draft “{draft.name}”. Students will see the content after publishing.</p>}
+        {createHere && <div className="mt-4 grid gap-3 rounded-lg border border-primary-200 bg-primary-50/40 p-3 sm:grid-cols-2" aria-label="Create and attach an asset to the Draft">
+          <label className="text-sm font-medium">Content title<input value={newAssetTitle} onChange={(event) => setNewAssetTitle(event.target.value)} maxLength={255} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2" /></label>
+          <label className="text-sm font-medium">Description<textarea value={newAssetDescription} onChange={(event) => setNewAssetDescription(event.target.value)} maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border border-ink-300 bg-white px-3 py-2" /></label>
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-ink-600">Create a new {kind === "QUIZ" ? "Quiz" : kind === "ASSIGNMENT" ? "Assignment" : "Flashcard set"} and attach it to the selected location in one action.</p><button type="button" onClick={() => void createAndAttachHere()} disabled={!newAssetTitle.trim() || !roadmapId || (scope === "NODE" && !nodeId) || Boolean(busyId)} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{busyId === "create" ? "Creating…" : "Create and attach to Draft"}</button></div>
         </div>}
       </section>
 
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Loại tài nguyên">
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Asset type">
         {(["QUIZ", "ASSIGNMENT", "FLASHCARD"] as const).map((item) => <button key={item} type="button" onClick={() => { setKind(item); setMessage(""); setError(""); }} aria-pressed={kind === item} className={`rounded-full px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${kind === item ? "bg-primary-700 text-white" : "border border-ink-300 bg-white text-ink-700"}`}>{item === "QUIZ" ? "Quiz" : item === "ASSIGNMENT" ? "Assignment" : "Flashcard"}</button>)}
       </nav>
 
       {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
       {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <section className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm" aria-label="Tài nguyên của giáo viên">
-        {loading ? <p className="p-6 text-sm text-ink-600">Đang tải thư viện…</p> : assets.length === 0 ? <p className="p-6 text-sm text-ink-600">Chưa có tài nguyên trong mục này.</p> : <ul className="divide-y divide-ink-100">
+      <section className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm" aria-label="Teacher assets">
+        {loading ? <p className="p-6 text-sm text-ink-600">Loading content library…</p> : assets.length === 0 ? <p className="p-6 text-sm text-ink-600">No assets in this category yet.</p> : <ul className="divide-y divide-ink-100">
           {assets.map((asset) => <li key={asset.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0"><h3 className="font-semibold">{asset.title}</h3><p className="mt-1 line-clamp-2 text-sm text-ink-600">{asset.description || "Chưa có mô tả"}</p></div>
+            <div className="min-w-0"><h3 className="font-semibold">{asset.title}</h3><p className="mt-1 line-clamp-2 text-sm text-ink-600">{asset.description || "No description"}</p></div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <button type="button" onClick={() => void duplicate(asset)} disabled={Boolean(busyId)} className="rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold text-ink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50">{busyId === asset.id ? "Đang xử lý…" : "Nhân bản để chỉnh sửa"}</button>
-              <button type="button" onClick={() => openAsset(asset)} className="rounded-lg border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">Mở</button>
-              <button type="button" onClick={() => void attach(asset)} disabled={!roadmapId || (scope === "NODE" && !nodeId) || Boolean(busyId)} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50">Gắn vào Draft</button>
+              <button type="button" onClick={() => void duplicate(asset)} disabled={Boolean(busyId)} className="rounded-lg border border-ink-300 px-3 py-2 text-sm font-semibold text-ink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50">{busyId === asset.id ? "Processing…" : "Duplicate to edit"}</button>
+              <button type="button" onClick={() => openAsset(asset)} className="rounded-lg border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">Open</button>
+              <button type="button" onClick={() => void attach(asset)} disabled={!roadmapId || (scope === "NODE" && !nodeId) || Boolean(busyId)} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50">Attach to Draft</button>
             </div>
           </li>)}
         </ul>}
       </section>
-      {usageSource && <section aria-label="Nơi đang sử dụng tài nguyên" className="mt-5 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <div><h2 className="font-semibold">Nơi đang dùng “{usageSource.title}”</h2><p className="text-sm text-ink-600">Bản sao có ID {replacementAssetId || "đang chờ phản hồi"}. Chọn một nơi rồi xác nhận để chỉ thay tại đó.</p></div>
-        {!usages.length ? <p className="text-sm">Tài nguyên này chưa có nơi gắn được tìm thấy.</p> : <ul className="space-y-2">{usages.map((usage, index) => <li key={`${usage.state}-${usage.usageId}-${usage.allocationId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-3 text-sm">
+      {usageSource && <section aria-label="Asset usage" className="mt-5 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <div><h2 className="font-semibold">Where “{usageSource.title}” is used</h2><p className="text-sm text-ink-600">Copy ID: {replacementAssetId || "awaiting response"}. Select a location and confirm to replace the asset only there.</p></div>
+        {!usages.length ? <p className="text-sm">No usage locations were found for this asset.</p> : <ul className="space-y-2">{usages.map((usage, index) => <li key={`${usage.state}-${usage.usageId}-${usage.allocationId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-3 text-sm">
           <span>{usage.state.replaceAll("_", " ")} · {usage.roadmapName ?? usage.roadmapId}{usage.scope === "NODE" ? ` · node ${usage.nodeId}` : " · roadmap"}{usage.allocationId ? ` · allocation ${usage.allocationId}` : ""}</span>
-          {usage.state === "ALLOCATION_OVERRIDDEN" ? <span className="text-xs text-ink-600">Lớp này đang dùng override riêng.</span>
-            : usage.state === "ALLOCATION_SHARED" && usageSource.kind === "FLASHCARD" ? <span className="text-xs text-ink-600">Flashcard dùng chung; thay trên Published sẽ cập nhật mọi lớp còn dùng bản này.</span>
-              : <button type="button" onClick={() => void chooseUsage(usage)} className="rounded-lg border px-3 py-1.5 font-semibold" aria-pressed={selectedUsage === usage}>{usage.state === "ALLOCATION_SHARED" ? "Thay riêng cho lớp này" : "Chọn vị trí"}</button>}
+          {usage.state === "ALLOCATION_OVERRIDDEN" ? <span className="text-xs text-ink-600">This class uses its own override.</span>
+            : usage.state === "ALLOCATION_SHARED" && usageSource.kind === "FLASHCARD" ? <span className="text-xs text-ink-600">These flashcards are shared. Replacing them in Published updates every class still using this asset.</span>
+              : <button type="button" onClick={() => void chooseUsage(usage)} className="rounded-lg border px-3 py-1.5 font-semibold" aria-pressed={selectedUsage === usage}>{usage.state === "ALLOCATION_SHARED" ? "Replace for this class only" : "Select location"}</button>}
         </li>)}</ul>}
-        {selectedUsage && <div role="group" aria-label="Xác nhận thay nội dung" className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
-          <p className="text-sm">Xác nhận thay tại {selectedUsage.state.replaceAll("_", " ")} · {selectedUsage.roadmapName ?? selectedUsage.roadmapId}?</p>
+        {selectedUsage && <div role="group" aria-label="Confirm content replacement" className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
+          <p className="text-sm">Confirm replacement at {selectedUsage.state.replaceAll("_", " ")} · {selectedUsage.roadmapName ?? selectedUsage.roadmapId}?</p>
           {usageSource.kind !== "FLASHCARD" && selectedUsage.state !== "DRAFT" && <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold">Yêu cầu làm lại (mặc định không chọn)</legend>
+            <legend className="text-sm font-semibold">Request a redo (unchecked by default)</legend>
             {(selectedUsage.state === "PUBLISHED" ? usages.filter((item) => item.state === "ALLOCATION_SHARED" && item.allocationId && item.classId) : [selectedUsage]).filter((item) => item.allocationId).map((item) => {
               const allocationId = item.allocationId!; const enabled = redoAllocationIds.includes(allocationId);
               return <div key={allocationId} className="rounded border border-ink-200 p-2">
@@ -297,11 +297,11 @@ export default function ContentLibraryPage() {
                 {enabled && (redoRosters[allocationId] ?? []).map((student) => <label key={student.userId} className="ml-5 mt-1 flex gap-2 text-xs"><input type="checkbox" checked={(redoStudents[allocationId] ?? []).includes(student.userId)} onChange={(event) => setRedoStudents((current) => ({ ...current, [allocationId]: event.target.checked ? [...(current[allocationId] ?? []), student.userId] : (current[allocationId] ?? []).filter((id) => id !== student.userId) }))} />{student.displayName || student.userId}</label>)}
               </div>;
             })}
-            {redoAllocationIds.some((id) => (redoStudents[id] ?? []).length > 0) && <label className="block text-sm font-medium">Lý do
+            {redoAllocationIds.some((id) => (redoStudents[id] ?? []).length > 0) && <label className="block text-sm font-medium">Reason
               <input className="mt-1 w-full rounded-lg border border-ink-300 px-3 py-2" maxLength={500} value={redoReason} onChange={(event) => setRedoReason(event.target.value)} />
             </label>}
           </fieldset>}
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void applyReplacement()} disabled={Boolean(busyId) || !replacementAssetId || (redoAllocationIds.some((id) => (redoStudents[id] ?? []).length > 0) && !redoReason.trim())} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Xác nhận thay</button><button type="button" onClick={() => setSelectedUsage(null)} className="rounded-lg border px-3 py-2 text-sm">Hủy</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void applyReplacement()} disabled={Boolean(busyId) || !replacementAssetId || (redoAllocationIds.some((id) => (redoStudents[id] ?? []).length > 0) && !redoReason.trim())} className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Confirm replacement</button><button type="button" onClick={() => setSelectedUsage(null)} className="rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
         </div>}
       </section>}
     </main>

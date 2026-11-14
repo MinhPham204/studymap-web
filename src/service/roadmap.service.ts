@@ -19,6 +19,7 @@ import type {
   RemoveRoadmapPermissionResponse,
   RoadmapAccessPermission,
   RoadmapCategory,
+  RoadmapListSort,
   RoadmapDraftResponse,
   AttachRoadmapActivityRequest,
   RoadmapPublishedResponse,
@@ -49,13 +50,17 @@ export const RoadmapService = {
     size,
     page,
     search,
+    categoryId,
+    sort,
   }: {
     size: number;
     page: number;
     search?: string;
+    categoryId?: string;
+    sort?: RoadmapListSort;
   }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
     const url = `${CONTEXT_PATH}/api/roadmap/my-roadmap`;
-    const params = { size, page, search };
+    const params = { size, page, search, categoryId, sort };
     return axiosInstance.get(url, { params });
   },
   getAccessibleRoadmaps: ({
@@ -63,27 +68,35 @@ export const RoadmapService = {
     page,
     scope,
     search,
+    categoryId,
+    sort,
   }: {
     size: number;
     page: number;
     scope?: AccessStatusRoadmap;
     search?: string;
+    categoryId?: string;
+    sort?: RoadmapListSort;
   }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
     const url = `${CONTEXT_PATH}/api/roadmap/accessible`;
-    const params = { size, page, scope, search };
+    const params = { size, page, scope, search, categoryId, sort };
     return axiosInstance.get(url, { params });
   },
   getPublicRoadmaps: ({
     size,
     page,
     search,
+    categoryId,
+    sort,
   }: {
     size: number;
     page: number;
     search?: string;
+    categoryId?: string;
+    sort?: RoadmapListSort;
   }): Promise<ApiResponse<PageResponse<RoadmapResponse[]>>> => {
     const url = `${CONTEXT_PATH}/api/roadmap/public`;
-    const params = { size, page, search };
+    const params = { size, page, search, categoryId, sort };
     return axiosInstance.get(url, { params });
   },
   getRoadmapById: (id: string): Promise<ApiResponse<RoadmapResponse>> => {

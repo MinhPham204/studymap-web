@@ -78,7 +78,11 @@ function EditorHeader({ roadmap, setRoadmap }: EditorHeaderProps) {
         else { toast.error("Choose HIDE, ROADMAP, or one of the listed node IDs."); return; }
       }
       const [draftResponse, publishedResponse] = await Promise.all([
-        RoadmapService.getRoadmapDraft(roadmap.id), RoadmapService.getCurrentPublishedRoadmap(roadmap.id),
+        RoadmapService.getRoadmapDraft(roadmap.id), RoadmapService.getCurrentPublishedRoadmap(roadmap.id).catch((error: unknown) => {
+          const response = (error as { response?: { status?: number; data?: { code?: number } } })?.response;
+          if (response?.status === 404 && response.data?.code === 1039) return { result: undefined };
+          throw error;
+        }),
       ]);
       const oldById = new Map((publishedResponse.result?.attachments ?? []).map((item) => [item.logicalActivityId, item]));
       const changed = (draftResponse.result?.attachments ?? []).filter((item) => {
