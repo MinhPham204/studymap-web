@@ -17,7 +17,10 @@ it("reply Keep cancels deletion and failed confirmation retains the reply",async
  fireEvent.click(screen.getByRole("button",{name:"Delete reply"}));expect(remove).not.toHaveBeenCalled();fireEvent.click(screen.getByText("Keep"));expect(screen.queryByText("Confirm delete")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Delete reply"}));fireEvent.click(screen.getByText("Confirm delete"));await screen.findByRole("alert");expect(screen.getByText("Still here")).toBeTruthy();
 });
-it("reply time uses Community UTC helper",()=>{const raw="2026-11-07T08:10:51.538";render(<ReplyList replies={[{id:"r",postId:"p",authorId:"a",authorName:"Author",body:"Answer",mine:false,createdAt:raw,updatedAt:raw}]} onEdit={vi.fn()} onDelete={vi.fn()}/>);expect(screen.getByText(new RegExp(formatCommunityDate(raw).replace(/[.*+?^$()|[\]\\]/g,"\\$&")))).toBeTruthy();});
+it("reply time uses the Community UTC helper: relative text with the exact time as title",()=>{
+ const raw="2026-11-07T08:10:51.538";render(<ReplyList replies={[{id:"r",postId:"p",authorId:"a",authorName:"Author",body:"Answer",mine:false,createdAt:raw,updatedAt:raw}]} onEdit={vi.fn()} onDelete={vi.fn()}/>);
+ const time=screen.getByTitle(formatCommunityDate(raw));expect(time.tagName).toBe("TIME");expect(time.getAttribute("datetime")).toBe(raw);expect(time.textContent).toMatch(/ago|Yesterday|Just now|\d{4}/);
+});
 const post: CommunityPost = { id: "p", topicId: "t", postType: "QUESTION", title: "Help", body: "<script>alert(1)</script>", authorId: "s", authorName: "Student", replyCount: 0, createdAt: "", updatedAt: "", mine: false };
 it("renders HTML as literal text and hides edit actions for others", () => { const { container } = render(<MemoryRouter><PostCard post={post} onEdit={vi.fn()} onDelete={vi.fn()}/></MemoryRouter>); expect(screen.getByText(post.body)).toBeTruthy(); expect(container.querySelector("script")).toBeNull(); expect(screen.queryByRole("button",{name:"Edit post"})).toBeNull(); });
 it("shows author actions", () => { render(<MemoryRouter><PostCard post={{ ...post, mine: true }} onEdit={vi.fn()} onDelete={vi.fn()}/></MemoryRouter>); expect(screen.getByRole("button",{name:"Edit post"})).toBeTruthy(); expect(screen.getByRole("button",{name:"Delete post"})).toBeTruthy(); });
@@ -32,4 +35,16 @@ it("explicit source removal sends empty string", async () => {
 it("unchanged source is omitted from edit payload", async () => {
     const submit=vi.fn().mockResolvedValue(undefined);render(<PostComposer initial={{title:"Title",body:"Body",postType:"POST",sourceRoadmapId:"private"}} onSubmit={submit}/>);
     fireEvent.click(screen.getByRole("button", {name:"Post"}));await screen.findByRole("button", {name:"Post"});expect(submit).toHaveBeenCalledWith({title:"Title",body:"<p>Body</p>",bodyFormat:"HTML",postType:"POST"},undefined);
+});
+
+it("banner source shows the roadmap name, description and a View roadmap link; unavailable stays private",()=>{
+ const {rerender}=render(<MemoryRouter><SourceChip banner source={{roadmapId:"r",status:"AVAILABLE",name:"Roadmap",description:"About it"}}/></MemoryRouter>);
+ expect(screen.getByRole("heading",{name:"Roadmap"})).toBeTruthy();expect(screen.getByText("About it")).toBeTruthy();expect(screen.getByRole("link",{name:/View roadmap/}).getAttribute("href")).toBe("/community/r");
+ rerender(<MemoryRouter><SourceChip banner source={{roadmapId:"r",status:"UNAVAILABLE",name:"Secret",description:"Private"}}/></MemoryRouter>);
+ expect(screen.getByText("Source unavailable")).toBeTruthy();expect(screen.queryByText("Secret")).toBeNull();expect(screen.queryByText("Private")).toBeNull();
+});
+it("an original post article carries no byline of its own and a reply card does",()=>{
+ const {container}=render(<MemoryRouter><PostCard post={{...post,body:"<p>Hi</p>",bodyFormat:"HTML"}}/><ReplyList replies={[{id:"r",postId:"p",authorId:"s",authorName:"Student",body:"Yes",mine:false,createdAt:"2026-11-07T08:10:51",updatedAt:""}]} postAuthorId="s" onEdit={vi.fn()} onDelete={vi.fn()}/></MemoryRouter>);
+ const article=screen.getByRole("article",{name:"Original post"});expect(article.querySelector("time")).toBeNull();expect(article.className).toContain("community-article");
+ const reply=screen.getByRole("article",{name:"Reply 1"});expect(reply.querySelector("time")).toBeTruthy();expect(reply.textContent).toContain("Author");expect(container.textContent).not.toMatch(/#\d/);
 });

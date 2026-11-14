@@ -35,12 +35,14 @@ export const userService = {
     });
   },
   changePassword: ({
+    currentPassword,
     newPassword,
   }: {
+    currentPassword: string;
     newPassword: string;
   }): Promise<ApiResponse<void>> => {
     const url = `${CONTEXT_PATH}/users/change-password`;
-    return axiosInstance.post(url, { newPassword });
+    return axiosInstance.post(url, { currentPassword, newPassword });
   },
   forgotPassword: (email: string): Promise<ApiResponse<void>> => {
     const url = `${CONTEXT_PATH}/users/forgot-password`;

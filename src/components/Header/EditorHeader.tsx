@@ -91,7 +91,11 @@ function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderPro
       const resolutions: Record<string, "KEEP_PUBLISHED" | "USE_DRAFT"> = {};
       const placementImpacts = (await RoadmapService.getPublishPlacementImpacts(roadmap.id)).result ?? [];
       const [draftResponse, publishedResponse] = await Promise.all([
-        RoadmapService.getRoadmapDraft(roadmap.id), RoadmapService.getCurrentPublishedRoadmap(roadmap.id),
+        RoadmapService.getRoadmapDraft(roadmap.id), RoadmapService.getCurrentPublishedRoadmap(roadmap.id).catch((error: unknown) => {
+          const response = (error as { response?: { status?: number; data?: { code?: number } } })?.response;
+          if (response?.status === 404 && response.data?.code === 1039) return { result: undefined };
+          throw error;
+        }),
       ]);
       const draftNodes = draftResponse.result?.nodes ?? [];
       const publishedNodes = publishedResponse.result?.nodes ?? [];

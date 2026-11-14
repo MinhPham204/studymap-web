@@ -1,15 +1,6 @@
 import PublicRoadmaps from "./PublicRoadmaps";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import {
-  FaBookOpen,
-  FaChartLine,
-  FaCirclePlus,
-  FaRoad,
-  FaUsers,
-} from "react-icons/fa6";
-import { HiOutlineSparkles } from "react-icons/hi2";
-import { IoSearch } from "react-icons/io5";
-import { RxTrackNext, RxTrackPrevious } from "react-icons/rx";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Bounce, ToastContainer } from "react-toastify";
 import AIGenerateRoadmapModal from "../features/roadmap/components/generate-roadmap/AIGenerateRoadmapModal";
 import { RoadmapService } from "../service/roadmap.service";
@@ -21,24 +12,22 @@ import {
 } from "../features/roadmap/components/form/roadmap-form.config";
 import { userService } from "../service/user.service";
 import { useAppSelector } from "../store/hooks";
-import type { RoadmapResponse } from "../types/dto/roadmap.dto";
+import type { RoadmapListSort, RoadmapResponse } from "../types/dto/roadmap.dto";
+import RoadmapFilters from "../features/roadmap/components/dashboard/RoadmapFilters";
+import { useRoadmapCategories } from "../features/roadmap/hooks/useRoadmapCategories";
 import type { UserEmailResponse } from "../types/dto/user.dto";
 import RoadmapItem from "../features/roadmap/components/roadmap-item/RoadmapItem";
-import RoadmapItemSkeleton from "../features/roadmap/components/roadmap-item/RoadmapItemSkeleton";
+import PageEdgeAccent from "../features/roadmap/components/dashboard/PageEdgeAccent";
+import RoadmapPageHeader from "../features/roadmap/components/dashboard/RoadmapPageHeader";
+import RoadmapListSection from "../features/roadmap/components/dashboard/RoadmapListSection";
+import RoadmapTabs, {
+  type RoadmapTab,
+} from "../features/roadmap/components/dashboard/RoadmapTabs";
+import { type RoadmapTabId } from "../features/roadmap/components/dashboard/roadmap-tab-ids";
 import RoadmapLimitModal from "../components/RoadmapLimitModal/RoadmapLimitModal";
 
 function Dashboard() {
-  const renderRoadmapSkeletonGrid = (variant: "owned" | "shared") => (
-    <div className="grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-5 rounded-[24px] border border-ink-200 bg-white p-8 shadow-xl shadow-ink-200/50">
-      {Array.from({ length: 6 }, (_, index) => (
-        <RoadmapItemSkeleton
-          key={`${variant}-roadmap-skeleton-${index}`}
-          variant={variant}
-        />
-      ))}
-    </div>
-  );
-
+  const [searchParams, setSearchParams] = useSearchParams();
   // data lists
   const [yourCustomRoadmap, setYourCustomRoadmap] = useState<RoadmapResponse[]>(
     [],
@@ -60,19 +49,26 @@ function Dashboard() {
   const [myPage, setMyPage] = useState<number>(1);
   const mySize = 6;
   const [isLoadingMy, setIsLoadingMy] = useState(false);
+  const [myError, setMyError] = useState<string | null>(null);
   const [myTotalPages, setMyTotalPages] = useState<number>(1);
   const [myTotalElements, setMyTotalElements] = useState<number | null>(null);
   const [searchMy, setSearchMy] = useState<string>("");
+  const [myCategory, setMyCategory] = useState<string>("");
+  const [mySort, setMySort] = useState<RoadmapListSort | "">("");
 
   // Pagination state for Shared With Me
   const [sharedPage, setSharedPage] = useState<number>(1);
   const sharedSize = 6;
   const [isLoadingShared, setIsLoadingShared] = useState(false);
+  const [sharedError, setSharedError] = useState<string | null>(null);
   const [sharedTotalPages, setSharedTotalPages] = useState<number>(1);
   const [sharedTotalElements, setSharedTotalElements] = useState<number | null>(
     null,
   );
   const [searchShared, setSearchShared] = useState<string>("");
+  const [sharedCategory, setSharedCategory] = useState<string>("");
+  const [sharedSort, setSharedSort] = useState<RoadmapListSort | "">("");
+  const categories = useRoadmapCategories();
   const myProfile = useAppSelector((state) => state.auth.user.profile);
   const myInfor: UserEmailResponse | null = useMemo(() => {
     return myProfile
@@ -80,7 +76,7 @@ function Dashboard() {
           userId: myProfile.id,
           email: myProfile.email,
           name: myProfile.firstName + " " + myProfile.lastName,
-          avatar: myProfile.avatar,
+          avatar: myProfile.avatar ?? undefined,
         }
       : null;
   }, [myProfile]);
@@ -168,13 +164,22 @@ function Dashboard() {
 
   // fetch my roadmaps
   const fetchMyRoadmaps = useCallback(
-    async (pageToFetch = myPage, sizeToFetch = mySize, search = searchMy) => {
+    async (
+      pageToFetch = myPage,
+      sizeToFetch = mySize,
+      search = searchMy,
+      categoryId = myCategory,
+      sort: RoadmapListSort | "" = mySort,
+    ) => {
       try {
         setIsLoadingMy(true);
+        setMyError(null);
         const response = await RoadmapService.getMyRoadmap({
           size: sizeToFetch,
           page: pageToFetch,
           search,
+          categoryId: categoryId || undefined,
+          sort: sort || undefined,
         });
 
         const data: RoadmapResponse[] = response?.result?.data ?? [];
@@ -190,6 +195,7 @@ function Dashboard() {
         setIsLoadingMy(false);
       } catch (error) {
         console.error("Error fetching my roadmap:", error);
+        setMyError("We could not load your roadmaps.");
         setIsLoadingMy(false);
       }
     },
@@ -203,13 +209,18 @@ function Dashboard() {
       pageToFetch = sharedPage,
       sizeToFetch = sharedSize,
       search = searchShared,
+      categoryId = sharedCategory,
+      sort: RoadmapListSort | "" = sharedSort,
     ) => {
       try {
         setIsLoadingShared(true);
+        setSharedError(null);
         const response = await RoadmapService.getAccessibleRoadmaps({
           size: sizeToFetch,
           page: pageToFetch,
           search,
+          categoryId: categoryId || undefined,
+          sort: sort || undefined,
         });
 
         const data: RoadmapResponse[] = response?.result?.data ?? [];
@@ -228,6 +239,7 @@ function Dashboard() {
         setIsLoadingShared(false);
       } catch (error) {
         console.error("Error fetching shared roadmap:", error);
+        setSharedError("We could not load roadmaps shared with you.");
         setIsLoadingShared(false);
       }
     },
@@ -237,19 +249,12 @@ function Dashboard() {
 
   // refetch when page/size changes
   useEffect(() => {
-    fetchMyRoadmaps(myPage, mySize, searchMy);
-  }, [myPage, searchMy, mySize, fetchMyRoadmaps]);
+    fetchMyRoadmaps(myPage, mySize, searchMy, myCategory, mySort);
+  }, [myPage, searchMy, myCategory, mySort, mySize, fetchMyRoadmaps]);
 
   useEffect(() => {
-    fetchSharedRoadmaps(sharedPage, sharedSize, searchShared);
-  }, [sharedPage, searchShared, sharedSize, fetchSharedRoadmaps]);
-
-  // page jump
-  const goMyPrev = () => setMyPage((p) => Math.max(1, p - 1));
-  const goMyNext = () => setMyPage((p) => Math.min(myTotalPages, p + 1));
-  const goSharedPrev = () => setSharedPage((p) => Math.max(1, p - 1));
-  const goSharedNext = () =>
-    setSharedPage((p) => Math.min(sharedTotalPages, p + 1));
+    fetchSharedRoadmaps(sharedPage, sharedSize, searchShared, sharedCategory, sharedSort);
+  }, [sharedPage, searchShared, sharedCategory, sharedSort, sharedSize, fetchSharedRoadmaps]);
 
   const openCreateRoadmapForm = () => {
     sessionStorage.setItem(ROADMAP_CREATE_MODAL_OPEN_STORAGE_KEY, "true");
@@ -269,8 +274,39 @@ function Dashboard() {
     }
   }, []);
 
+  const hasMyFilter = Boolean(searchMy || myCategory);
+  const hasSharedFilter = Boolean(searchShared || sharedCategory);
+  const clearMyFilters = () => {
+    setSearchMy("");
+    setMyCategory("");
+    setMyPage(1);
+  };
+  const clearSharedFilters = () => {
+    setSearchShared("");
+    setSharedCategory("");
+    setSharedPage(1);
+  };
+
+  const isTeacher = myProfile?.role === USER_ROLES.TEACHER;
+  const requestedTab = searchParams.get("tab");
+  const activeTab: RoadmapTabId =
+    requestedTab === "shared" ||
+    (requestedTab === "my" && isTeacher)
+      ? requestedTab
+      : isTeacher
+        ? "my"
+        : "shared";
+  const changeTab = (tab: RoadmapTabId) => setSearchParams({ tab }, { replace: true });
+  const tabs: RoadmapTab[] = [
+    ...(isTeacher
+      ? [{ id: "my" as const, label: "My Roadmaps", count: myTotalElements }]
+      : []),
+    { id: "shared" as const, label: "Shared with me", count: sharedTotalElements },
+  ];
+
   return (
-    <div>
+    <div className="relative font-sans">
+      <PageEdgeAccent />
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -294,7 +330,7 @@ function Dashboard() {
               onLimitReached={() => setShowLimitModal(true)}
             />
           </div>
-          <div className="absolute top-0 left-0 h-full w-full bg-black/50 backdrop-blur-sm z-[119]"></div>
+          <div className="fixed inset-0 z-[119] bg-ink-950/50"></div>
         </>
       )}
 
@@ -309,369 +345,164 @@ function Dashboard() {
         onClose={() => setShowAIGenerateModal(false)}
       />
 
-      {/* HERO SECTION - LIGHT THEME */}
-      <div
-        className="absolute inset-0 z-0 m-3 ml-10 mr-10 h-[564px] rounded-b-[32px] border-b border-primary-100 bg-gradient-to-br from-white via-primary-50 to-primary-100"
-      >
-        <div className="relative overflow-hidden h-full rounded-b-[32px]">
-          {/* Subtle blur for light mode */}
-          <div className="absolute -top-1/2 left-1/2 h-[506px] w-[728px] -translate-x-1/2 rounded-full bg-gradient-to-r from-primary-200/70 via-white to-primary-100/80 opacity-70 blur-3xl" />
 
-          <div className="relative w-[720px] left-1/2 -translate-x-1/2 z-10 text-ink-900 pt-32 text-center flex flex-col items-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary-100 bg-gradient-to-r from-white to-primary-50 px-4 py-2 shadow-sm animate-fade-in-down">
-              <HiOutlineSparkles className="h-4 w-4 text-primary-600" />
-              <span className="text-sm font-medium text-ink-700">
-                AI-Powered Learning Platform
-              </span>
-            </div>
-            <p className="font-bold text-6xl mb-5 leading-tight animate-fade-in-up text-ink-900">
-              Build Your Learning
-              <span className="text-ink-900">
-                {" "}
-                Roadmap
-              </span>
-            </p>
-            <p className="text-xl w-[600px] text-ink-600 mb-8 animate-fade-in-up animate-delay-100">
-              Create personalized learning paths, track your progress, and
-              achieve your goals with our intelligent roadmap builder.
-            </p>
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
+        <RoadmapPageHeader
+          canCreate={isTeacher}
+          onCreate={openCreateRoadmapForm}
+          onAIGenerate={() => setShowAIGenerateModal(true)}
+        />
+        {tabs.length > 1 ? (
+          <RoadmapTabs tabs={tabs} active={activeTab} onChange={changeTab} />
+        ) : null}
 
-            {/* Stats Row */}
-            <div className="flex gap-8 mt-4">
-              <div className="flex items-center gap-3 rounded-2xl border border-primary-100 bg-gradient-to-br from-white to-primary-50 px-5 py-3 shadow-lg shadow-primary-500/5 animate-fade-in-up animate-delay-200 hover-lift">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-100 to-white">
-                  <FaRoad className="h-5 w-5 text-primary-600" />
-                </div>
-                <div className="text-left">
-                  <p className="text-2xl font-bold text-ink-900">
-                    {yourCustomRoadmap.length}+
-                  </p>
-                  <p className="text-xs text-ink-500">My Roadmaps</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 rounded-2xl border border-primary-100 bg-gradient-to-br from-white to-primary-50 px-5 py-3 shadow-lg shadow-primary-500/5 animate-fade-in-up animate-delay-300 hover-lift">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-100 to-white">
-                  <FaUsers className="h-5 w-5 text-primary-600" />
-                </div>
-                <div className="text-left">
-                  <p className="text-2xl font-bold text-ink-900">
-                    {yourSharedRoadmap.length}+
-                  </p>
-                  <p className="text-xs text-ink-500">Shared With Me</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 rounded-2xl border border-primary-100 bg-gradient-to-br from-white to-primary-50 px-5 py-3 shadow-lg shadow-primary-500/5 animate-fade-in-up animate-delay-400 hover-lift">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-100 to-white">
-                  <FaChartLine className="h-5 w-5 text-primary-600" />
-                </div>
-                <div className="text-left">
-                  <p className="text-2xl font-bold text-ink-900">∞</p>
-                  <p className="text-xs text-ink-500">Possibilities</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="z-10 pt-[520px] m-10 pb-[40px]">
-        {/* Shared With Me Section */}
-        <div className="flex flex-col mb-[40px] animate-fade-in-up animate-delay-200">
-          <div className="flex flex-row justify-between items-center mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-ink-700 flex items-center justify-center">
-                <FaUsers className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h2 className="text-ink-900 text-2xl font-bold">
-                  Shared With Me
-                </h2>
-                <p className="text-ink-500 text-sm">
-                  Roadmaps shared by others
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center bg-white border border-ink-300 rounded-xl px-4 py-2.5 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all shadow-sm">
-                <IoSearch className="text-ink-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Search shared roadmaps..."
-                  className="bg-transparent text-ink-900 text-sm ml-2 w-48 focus:outline-none placeholder-ink-400"
-                  onChange={(e) => setSearchShared(e.target.value)}
-                  value={searchShared}
-                />
-              </div>
-            </div>
-          </div>
-
-          {isLoadingShared && yourSharedRoadmap.length === 0 ? (
-            renderRoadmapSkeletonGrid("shared")
-          ) : yourSharedRoadmap.length !== 0 ? (
-            <>
-              {/* Grid Container Light */}
-              <div className="grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-5 bg-white rounded-[24px] p-8 border border-ink-200 shadow-xl shadow-ink-200/50">
-                {yourSharedRoadmap.map((roadmap) => (
-                  <RoadmapItem
-                    roadmap={roadmap}
-                    key={roadmap.id}
-                    owner={emails[roadmap.id] ?? undefined}
-                    variant="shared"
-                  />
-                ))}
-              </div>
-
-              {/* shared pagination */}
-              <div className="mt-6 flex items-center justify-between gap-4 bg-white rounded-xl p-4 border border-ink-200 shadow-sm">
-                <div className="text-sm text-ink-500">
-                  {sharedTotalElements !== null ? (
-                    <span>
-                      Page{" "}
-                      <span className="text-ink-900 font-bold">
-                        {sharedPage}
-                      </span>{" "}
-                      of{" "}
-                      <span className="text-ink-900 font-bold">
-                        {sharedTotalPages}
-                      </span>{" "}
-                      — Total{" "}
-                      <span className="text-sky-600 font-bold">
-                        {sharedTotalElements}
-                      </span>{" "}
-                      roadmaps
-                    </span>
-                  ) : (
-                    <span>
-                      Page{" "}
-                      <span className="text-ink-900 font-bold">
-                        {sharedPage}
-                      </span>{" "}
-                      of{" "}
-                      <span className="text-ink-900 font-bold">
-                        {sharedTotalPages}
-                      </span>
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={goSharedPrev}
-                    disabled={sharedPage === 1 || isLoadingShared}
-                    className="w-10 h-10 rounded-xl bg-white border border-ink-200 text-ink-600 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink-50 hover:border-ink-300 transition-colors shadow-sm"
-                  >
-                    <RxTrackPrevious className="w-4 h-4" />
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: sharedTotalPages }, (_, i) => i + 1)
-                      .slice(
-                        Math.max(0, sharedPage - 3),
-                        Math.min(sharedTotalPages, sharedPage + 2),
-                      )
-                      .map((p) => (
-                        <button
-                          key={p}
-                          onClick={() => setSharedPage(p)}
-                          disabled={isLoadingShared}
-                          className={`w-10 h-10 rounded-xl text-sm font-medium flex items-center justify-center transition-all ${
-                            p === sharedPage
-                              ? "border border-ink-700 bg-ink-700 text-white"
-                              : "bg-white border border-ink-200 text-ink-600 hover:bg-ink-50 hover:text-ink-900"
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                  </div>
-
-                  <button
-                    onClick={goSharedNext}
-                    disabled={
-                      sharedPage === sharedTotalPages || isLoadingShared
-                    }
-                    className="w-10 h-10 rounded-xl bg-white border border-ink-200 text-ink-600 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink-50 hover:border-ink-300 transition-colors shadow-sm"
-                  >
-                    <RxTrackNext className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="py-16 text-center bg-white rounded-[24px] border border-ink-200 shadow-sm">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-ink-100 flex items-center justify-center">
-                <FaUsers className="w-8 h-8 text-ink-400" />
-              </div>
-              <p className="text-ink-900 text-lg font-medium">
-                No shared roadmaps yet
-              </p>
-              <p className="text-ink-500 text-sm mt-1">
-                When others share roadmaps with you, they'll appear here
-              </p>
-            </div>
-          )}
-        </div>
-
-        {myProfile && myProfile.role === USER_ROLES.TEACHER && (
-          <div className="flex flex-col animate-fade-in-up animate-delay-300">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-accent-700 flex items-center justify-center">
-                  <FaBookOpen className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h2 className="text-ink-900 text-2xl font-bold">
-                    My Roadmaps
-                  </h2>
-                  <p className="text-ink-500 text-sm">
-                    Your personal learning paths
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center bg-white border border-ink-300 rounded-xl px-4 py-2.5 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all shadow-sm">
-                  <IoSearch className="text-ink-400 w-5 h-5" />
-                  <input
-                    type="text"
-                    placeholder="Search my roadmaps..."
-                    className="bg-transparent text-ink-900 text-sm ml-2 w-48 focus:outline-none placeholder-ink-400"
-                    onChange={(e) => setSearchMy(e.target.value)}
-                  />
-                </div>
-                {myProfile && myProfile.role === USER_ROLES.TEACHER && (
-                  <>
-                    <button
-                      onClick={() => setShowAIGenerateModal(true)}
-                      className="flex items-center gap-2 rounded-xl border border-primary-200 bg-gradient-to-r from-white to-primary-50 px-5 py-2.5 text-sm font-semibold text-primary-700 transition-all hover-scale hover:border-primary-500 hover:from-primary-500 hover:to-primary-600 hover:text-white"
-                    >
-                      <HiOutlineSparkles className="w-4 h-4" />
-                      AI Generate
-                    </button>
-                    <button
-                      onClick={openCreateRoadmapForm}
-                      className="flex items-center gap-2 rounded-xl border border-primary-200 bg-gradient-to-r from-primary-50 to-white px-5 py-2.5 text-sm font-semibold text-primary-700 transition-all hover-scale hover:border-primary-500 hover:from-primary-500 hover:to-primary-600 hover:text-white"
-                    >
-                      <FaCirclePlus className="w-4 h-4" />
-                      Create New
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {isLoadingMy && yourCustomRoadmap.length === 0 ? (
-              renderRoadmapSkeletonGrid("owned")
-            ) : yourCustomRoadmap.length !== 0 ? (
-              <>
-                <div className="grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-5 bg-white rounded-[24px] p-8 border border-ink-200 shadow-xl shadow-ink-200/50">
-                  {yourCustomRoadmap.map((roadmap) => (
-                    <RoadmapItem
-                      roadmap={roadmap}
-                      key={roadmap.id}
-                      owner={myInfor ?? undefined}
-                      variant="owned"
-                    />
-                  ))}
-                </div>
-
-                {/* my roadmaps pagination */}
-                <div className="mt-6 flex items-center justify-between gap-4 bg-white rounded-xl p-4 border border-ink-200 shadow-sm">
-                  <div className="text-sm text-ink-500">
-                    {myTotalElements !== null ? (
-                      <span>
-                        Page{" "}
-                        <span className="text-ink-900 font-medium">
-                          {myPage}
-                        </span>{" "}
-                        of{" "}
-                        <span className="text-ink-900 font-medium">
-                          {myTotalPages}
-                        </span>{" "}
-                        — Total{" "}
-                        <span className="text-primary-600 font-medium">
-                          {myTotalElements}
-                        </span>{" "}
-                        roadmaps
-                      </span>
-                    ) : (
-                      <span>
-                        Page{" "}
-                        <span className="text-ink-900 font-medium">
-                          {myPage}
-                        </span>{" "}
-                        of{" "}
-                        <span className="text-ink-900 font-medium">
-                          {myTotalPages}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={goMyPrev}
-                      disabled={myPage === 1 || isLoadingMy}
-                      className="w-10 h-10 rounded-xl bg-white border border-ink-200 text-ink-600 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink-50 hover:border-ink-300 transition-colors shadow-sm"
-                    >
-                      <RxTrackPrevious className="w-4 h-4" />
-                    </button>
-
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: myTotalPages }, (_, i) => i + 1)
-                        .slice(
-                          Math.max(0, myPage - 3),
-                          Math.min(myTotalPages, myPage + 2),
-                        )
-                        .map((p) => (
-                          <button
-                            key={p}
-                            onClick={() => setMyPage(p)}
-                            disabled={isLoadingMy}
-                            className={`w-10 h-10 rounded-xl text-sm font-medium flex items-center justify-center transition-all ${
-                              p === myPage
-                                ? "border border-accent-700 bg-accent-50 text-accent-800"
-                                : "bg-white border border-ink-200 text-ink-600 hover:bg-ink-50 hover:text-ink-900"
-                            }`}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                    </div>
-
-                    <button
-                      onClick={goMyNext}
-                      disabled={myPage === myTotalPages || isLoadingMy}
-                      className="w-10 h-10 rounded-xl bg-white border border-ink-200 text-ink-600 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink-50 hover:border-ink-300 transition-colors shadow-sm"
-                    >
-                      <RxTrackNext className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="py-16 text-center bg-white rounded-[24px] border border-ink-200 shadow-sm">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-ink-100 flex items-center justify-center">
-                  <FaRoad className="w-8 h-8 text-ink-400" />
-                </div>
-                <p className="text-ink-900 text-lg font-medium">
-                  No roadmaps yet
-                </p>
-                <p className="text-ink-500 text-sm mt-1 mb-4">
-                  Create your first roadmap to start learning
-                </p>
+        {activeTab === "my" && isTeacher ? (
+          <RoadmapListSection
+            tab="my"
+            inTabs={tabs.length > 1}
+            title="My Roadmaps"
+            subtitle="Your personal learning paths"
+            searchLabel="Search my roadmaps"
+            searchPlaceholder="Search my roadmaps..."
+            searchValue={searchMy}
+            onSearch={(value) => {
+              setSearchMy(value);
+              setMyPage(1);
+            }}
+            isLoading={isLoadingMy}
+            error={myError}
+            onRetry={() => void fetchMyRoadmaps(myPage, mySize, searchMy, myCategory, mySort)}
+            isEmpty={yourCustomRoadmap.length === 0}
+            filters={
+              <RoadmapFilters
+                categories={categories}
+                categoryId={myCategory}
+                sort={mySort}
+                onCategory={(value) => {
+                  setMyCategory(value);
+                  setMyPage(1);
+                }}
+                onSort={(value) => {
+                  setMySort(value);
+                  setMyPage(1);
+                }}
+              />
+            }
+            emptyTitle={hasMyFilter ? "No roadmaps match your filters" : "No roadmaps yet"}
+            emptyHint={
+              hasMyFilter
+                ? "Try a different name or topic, or clear the filters."
+                : "Create your first roadmap to start learning"
+            }
+            emptyAction={
+              hasMyFilter ? (
                 <button
-                  onClick={openCreateRoadmapForm}
-                  className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-gradient-to-r from-primary-50 to-white px-5 py-2.5 text-sm font-semibold text-primary-700 transition-all hover:border-primary-500 hover:from-primary-500 hover:to-primary-600 hover:text-white"
+                  type="button"
+                  onClick={clearMyFilters}
+                  className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-primary-500 hover:text-accent-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
                 >
-                  <FaCirclePlus className="w-4 h-4" />
-                  Create Your First Roadmap
+                  Clear filters
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-        {/* My Roadmaps Section */}
-        <PublicRoadmaps />
+              ) : (
+                <button
+                  type="button"
+                  onClick={openCreateRoadmapForm}
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  Create your first roadmap
+                </button>
+              )
+            }
+            pagination={{
+              page: myPage,
+              totalPages: myTotalPages,
+              totalElements: myTotalElements,
+              onPage: setMyPage,
+            }}
+            skeletonVariant="owned"
+          >
+            {yourCustomRoadmap.map((roadmap) => (
+              <RoadmapItem
+                roadmap={roadmap}
+                key={roadmap.id}
+                owner={myInfor ?? undefined}
+                variant="owned"
+              />
+            ))}
+          </RoadmapListSection>
+        ) : null}
+
+        {activeTab === "shared" ? (
+          <RoadmapListSection
+            tab="shared"
+            inTabs={tabs.length > 1}
+            title="Shared With Me"
+            subtitle="Roadmaps shared by others"
+            searchLabel="Search shared roadmaps"
+            searchPlaceholder="Search by roadmap name..."
+            searchValue={searchShared}
+            onSearch={(value) => {
+              setSearchShared(value);
+              setSharedPage(1);
+            }}
+            isLoading={isLoadingShared}
+            error={sharedError}
+            onRetry={() => void fetchSharedRoadmaps(sharedPage, sharedSize, searchShared, sharedCategory, sharedSort)}
+            isEmpty={yourSharedRoadmap.length === 0}
+            filters={
+              <RoadmapFilters
+                categories={categories}
+                categoryId={sharedCategory}
+                sort={sharedSort}
+                onCategory={(value) => {
+                  setSharedCategory(value);
+                  setSharedPage(1);
+                }}
+                onSort={(value) => {
+                  setSharedSort(value);
+                  setSharedPage(1);
+                }}
+              />
+            }
+            emptyTitle={hasSharedFilter ? "No roadmaps match your filters" : "No shared roadmaps yet"}
+            emptyHint={
+              hasSharedFilter
+                ? "Try a different name or topic, or clear the filters."
+                : "When others share roadmaps with you, they will appear here"
+            }
+            emptyAction={
+              hasSharedFilter ? (
+                <button
+                  type="button"
+                  onClick={clearSharedFilters}
+                  className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-primary-500 hover:text-accent-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                >
+                  Clear filters
+                </button>
+              ) : null
+            }
+            pagination={{
+              page: sharedPage,
+              totalPages: sharedTotalPages,
+              totalElements: sharedTotalElements,
+              onPage: setSharedPage,
+            }}
+            skeletonVariant="shared"
+          >
+            {yourSharedRoadmap.map((roadmap) => (
+              <RoadmapItem
+                roadmap={roadmap}
+                key={roadmap.id}
+                owner={emails[roadmap.id] ?? undefined}
+                variant="shared"
+              />
+            ))}
+          </RoadmapListSection>
+        ) : null}
+
+        <div className="mt-16 border-t border-[var(--border)]">
+          <PublicRoadmaps />
+        </div>
       </div>
     </div>
   );

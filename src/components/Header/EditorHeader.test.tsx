@@ -72,6 +72,18 @@ describe("EditorHeader Draft and Publish status", () => {
     expect(toast.success).toHaveBeenCalledWith("The current Published roadmap has been updated.");
   });
 
+  it("allows first publish when no current Published version exists", async () => {
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockRejectedValue({response:{status:404,data:{code:1039}}});
+    const publish=vi.spyOn(RoadmapService,"publishRoadmap").mockResolvedValue({result:{roadmapId:"roadmap-1",publishEventId:"first"}} as never);
+    render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()}/></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button",{name:"Publish"}));fireEvent.click(await screen.findByRole("button",{name:"Confirm Publish"}));
+    await waitFor(()=>expect(publish).toHaveBeenCalledWith("roadmap-1","publish-request-1",{},{}));
+  });
+  it.each([{status:403,data:{code:1009}},{status:404,data:{code:9999}},{status:500,data:{code:1039}}])("does not ignore other Published errors: %j", async response => {
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockRejectedValue({response});const publish=vi.spyOn(RoadmapService,"publishRoadmap").mockResolvedValue({} as never);
+    render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()}/></MemoryRouter>);fireEvent.click(screen.getByRole("button",{name:"Publish"}));await waitFor(()=>expect(toast.error).toHaveBeenCalled());expect(publish).not.toHaveBeenCalled();expect(screen.queryByRole("button",{name:"Confirm Publish"})).toBeNull();
+  });
+
   it("reports checkpoint timeout/failure and ends the pending state", async () => {
     vi.spyOn(RoadmapService, "publishRoadmap").mockRejectedValue(new Error("checkpoint timeout"));
     render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()} /></MemoryRouter>);

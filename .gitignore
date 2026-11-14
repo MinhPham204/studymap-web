@@ -67,3 +67,4 @@ skills-lock.json
 .github/copilot-instructions.md
 
 yarn.lock
+/community-demo.local.json

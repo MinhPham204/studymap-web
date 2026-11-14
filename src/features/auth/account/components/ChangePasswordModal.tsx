@@ -11,11 +11,13 @@ interface ChangePasswordModalProps {
 }
 
 type FormInputs = {
+  currentPassword: string;
   newPassword: string;
   confirmPassword: string;
 };
 
 const schema = yup.object({
+  currentPassword: yup.string().required('Current password is required'),
   newPassword: yup
     .string()
     .required("New password is required")
@@ -54,7 +56,7 @@ function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      await userService.changePassword({ newPassword: data.newPassword });
+      await userService.changePassword({ currentPassword: data.currentPassword, newPassword: data.newPassword });
       setSuccess(true);
       setTimeout(handleClose, 1500);
     } catch (err: unknown) {
@@ -70,10 +72,10 @@ function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
-        <h2 className="text-xl font-bold text-ink-900 mb-1">Change Password</h2>
-        <p className="text-sm text-ink-500 mb-6">Choose a new password for your account.</p>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label="Change password" className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90dvh] overflow-auto p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4"><h2 className="mb-1 text-xl font-semibold text-ink-900">Change Password</h2><button type="button" aria-label="Close dialog" disabled={isLoading} onClick={handleClose} className="rounded px-2 text-xl text-ink-600">×</button></div>
+        <p className="text-sm text-ink-500 mb-6">Enter your current password and choose a new password.</p>
 
         {success ? (
           <div className="flex flex-col items-center gap-3 py-6">
@@ -86,13 +88,20 @@ function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <label className="block text-sm font-medium">
+              Current password
+              <input type="password" autoComplete="current-password" required
+                {...register("currentPassword")}
+                className="mt-1 block w-full rounded-lg border border-ink-200 px-4 py-2.5" />
+            </label>
+            {errors.currentPassword && <p role="alert">{errors.currentPassword.message}</p>}
             <div>
               <label className="block text-sm font-medium text-ink-700 mb-1">
                 New Password
               </label>
               <div className="relative">
                 <input
-                  type={showNew ? "text" : "password"}
+                  type={showNew ? "text" : "password"} autoComplete="new-password"
                   {...register("newPassword")}
                   className="w-full px-4 py-2.5 pr-11 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-ink-400 text-sm"
                   placeholder="Enter new password"
@@ -116,7 +125,7 @@ function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
               </label>
               <div className="relative">
                 <input
-                  type={showConfirm ? "text" : "password"}
+                  type={showConfirm ? "text" : "password"} autoComplete="new-password"
                   {...register("confirmPassword")}
                   className="w-full px-4 py-2.5 pr-11 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-ink-400 text-sm"
                   placeholder="Confirm new password"
@@ -151,7 +160,7 @@ function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="px-6 py-2.5 rounded-xl bg-ink-900 text-white font-semibold text-sm hover:bg-ink-800 transition-all disabled:opacity-60"
+                className="px-6 py-2.5 rounded-xl bg-sky-700 text-white font-semibold text-sm hover:bg-ink-800 transition-all disabled:opacity-60"
               >
                 {isLoading ? "Updating..." : "Update Password"}
               </button>

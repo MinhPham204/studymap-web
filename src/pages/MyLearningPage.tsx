@@ -66,7 +66,7 @@ function MyLearningBody() {
   const labels={AVAILABLE:"",CHANGED:"Source changed",NODE_REMOVED:"Node removed",ACCESS_LOST:"Access lost",ROADMAP_UNAVAILABLE:"Roadmap unavailable"};
   const explanations={AVAILABLE:"",CHANGED:"This content has changed since you saved it.",NODE_REMOVED:"This node is no longer in the roadmap.",ACCESS_LOST:"You no longer have access to this roadmap.",ROADMAP_UNAVAILABLE:"This roadmap is no longer available."};
   return <main className="my-learning ml-page">
-    <header><h1>My Learning</h1><p className="ml-muted"><FaLock aria-hidden="true"/> Your private bookmarks, review list and notes.</p></header>
+    <header className="ml-intro"><h1>My Learning</h1><p className="ml-muted"><FaLock aria-hidden="true"/> Your private bookmarks, review list and notes.</p></header>
     <div className="ml-toolbar"><label><span className="ml-sr-only">Search saved items</span><input placeholder="Search saved items" maxLength={100} value={search} onChange={event=>setSearch(event.target.value)}/></label><div role="group" aria-label="Saved item filters" className="ml-filters">{([['ALL','All'],['BOOKMARKED','Bookmarks'],['NEEDS_REVIEW','Needs review'],['NOTES','Notes']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(1);}}>{label}</button>)}</div></div>
     {loading?<div role="status" aria-label="Loading saved items" className="ml-skeleton"/>:error?<div role="alert" className="ml-empty">Could not load saved items.<button onClick={()=>setRevision(v=>v+1)}>Try again</button></div>:items.length===0?<section className="ml-empty">{filter==='ALL'&&!query&&!search?<><h2>No saved items yet</h2><p>Bookmark a lesson, mark it for review, or write a private note while studying.</p><Link className="ml-primary" to="/dashboard#public-roadmaps">Explore roadmaps</Link></>:<><h2>No matching items</h2><p>{search?'No saved items match “'+search+'”.':'Try another filter.'}</p><button onClick={()=>{setSearch('');setQuery('');setFilter('ALL');setPage(1);}}>Clear filters</button></>}</section>:<>
       <ul className="ml-items">{items.map(item=>{
@@ -76,15 +76,19 @@ function MyLearningBody() {
         const name=item.resourceTitle||item.nodeLabel||'Saved node';
         return <li key={item.id} data-ml-item={item.id} className={'ml-item '+(!available?'ml-unavailable ':'')+'ml-source-'+item.sourceStatus}>
           <div className="ml-item-icon">{item.targetType==='RESOURCE'?<FaLink/>:<FaBook/>}</div><div className="ml-item-content"><div className="ml-item-heading"><h2>{name}</h2>{item.bookmarked&&<span className="ml-badge"><FaBookmark/> Bookmarked</span>}{item.needsReview&&<span className="ml-badge ml-warning"><FaFlag/> Needs review</span>}{labels[item.sourceStatus]&&<span className={'ml-badge ml-status-'+item.sourceStatus}>{labels[item.sourceStatus]}</span>}</div>
-          <p className="ml-muted">{item.roadmapName||'Saved roadmap'} {item.classId&&<span className="ml-badge">Class</span>} · Updated {relativeTime(item.updatedAt)}</p>
+          <p className="ml-muted ml-roadmap-name">{item.roadmapName||'Saved roadmap'} {item.classId&&<span className="ml-badge">Class</span>} · Updated {relativeTime(item.updatedAt)}</p>
+          </div>
+          <div className="ml-item-detail">
           {explanations[item.sourceStatus]&&<p className="ml-source-message">{explanations[item.sourceStatus]}</p>}
           {item.note&&<NotePreview note={item.note}/>}
           {editing===item.id&&available&&<form onSubmit={event=>{event.preventDefault();void update(item,{note:draft});}}><label>Edit private note<textarea maxLength={50000} disabled={busy} value={draft} onChange={event=>setDraft(event.target.value)}/></label>{actionError&&<p role="alert">{actionError}</p>}<div className="ml-form-actions"><button type="button" disabled={busy} onClick={()=>setEditing(undefined)}>Cancel</button><button data-ml-action="save-note" className="ml-primary" disabled={busy}>{busy?'Saving...':'Save note'}</button></div></form>}
-          </div><div className="ml-item-actions">{available?<Link className="ml-primary" to={open}>Open roadmap</Link>:<span className="ml-muted">Unavailable</span>}<div className="ml-icon-actions">{available&&<>
+          </div>
+          <div className="ml-icon-actions">{available&&<>
           <button data-ml-action="bookmark" title={item.bookmarked?'Remove bookmark':'Add bookmark'} aria-label={item.bookmarked?'Remove bookmark':'Add bookmark'} disabled={busy} aria-pressed={item.bookmarked} onClick={()=>void update(item,{bookmarked:!item.bookmarked})}>{item.bookmarked?<FaBookmark/>:<FaRegBookmark/>}</button>
           <button data-ml-action="review" title={item.needsReview?'Clear review flag':'Mark for review'} aria-label={item.needsReview?'Clear review flag':'Mark for review'} disabled={busy} aria-pressed={item.needsReview} onClick={()=>void update(item,{needsReview:!item.needsReview})}>{item.needsReview?<FaFlag/>:<FaRegFlag/>}</button>
           <button data-ml-action="note" title={item.note?'Edit note':'Add note'} aria-label={item.note?'Edit note':'Add note'} disabled={busy} onClick={()=>{setActionError('');setEditing(item.id);setDraft(item.note??'');}}><FaEdit/></button></>}
-          <button title="Delete saved item" aria-label="Delete saved item" aria-disabled={busy} onClick={event=>{if(busy)return;deleteTrigger.current=event.currentTarget;setActionError('');setDeleting(item);}}><FaTrash/></button></div></div>
+          <button title="Delete saved item" aria-label="Delete saved item" aria-disabled={busy} onClick={event=>{if(busy)return;deleteTrigger.current=event.currentTarget;setActionError('');setDeleting(item);}}><FaTrash/></button></div>
+          <footer className="ml-item-footer">{available?<Link className="ml-primary" to={open}>Open roadmap <span aria-hidden="true">→</span></Link>:<span className="ml-muted">Unavailable</span>}</footer>
           {actionError&&errorItem===item.id&&editing!==item.id&&!deleting&&<p role="alert">{actionError}</p>}
         </li>;
       })}</ul>
