@@ -17,6 +17,9 @@ export default function PaymentCancel() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryOrderCode = params.get("orderCode");
+  // Quay lai tu trang thanh toan the (Stripe) khong co tham so cancel va khong goi huy qua PayOS.
+  const isStripe = params.get("provider") === "stripe";
+  const providerName = isStripe ? "Stripe" : "PayOS";
   const storedOrderCode = sessionStorage.getItem(RETURN_KIND_KEY) === "cancel"
     ? sessionStorage.getItem(RETURN_ORDER_CODE_KEY)
     : null;
@@ -108,19 +111,23 @@ export default function PaymentCancel() {
           <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${fulfilled ? "bg-emerald-50 text-emerald-700" : cancelled ? "bg-ink-100 text-ink-600" : review ? "bg-amber-50 text-amber-700" : "bg-amber-50 text-amber-700"}`}>
             {!initialized || loading || cancelling ? <LoaderCircle className="h-8 w-8 animate-spin" /> : fulfilled ? <BadgeCheck className="h-8 w-8" /> : cancelled ? <CircleX className="h-8 w-8" /> : <Clock3 className="h-8 w-8" />}
           </div>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-ink-500">PayOS · đơn hàng #{orderCode ?? "—"}</p>
+          <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-ink-500">{providerName} · đơn hàng #{orderCode ?? "—"}</p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink-500">
             {!initialized
               ? "Đang khởi tạo phiên đăng nhập để kiểm tra trạng thái đơn hàng."
               : requiresLogin
-                ? "PayOS đã đưa bạn quay về. Đăng nhập để Payment Service kiểm tra đơn hàng và xác nhận hủy liên kết nếu PayOS cho phép."
+                ? (isStripe
+                  ? "Stripe đã đưa bạn quay về. Đăng nhập để Payment Service kiểm tra trạng thái đơn hàng."
+                  : "PayOS đã đưa bạn quay về. Đăng nhập để Payment Service kiểm tra đơn hàng và xác nhận hủy liên kết nếu PayOS cho phép.")
                 : fulfilled
               ? "Backend đã xác nhận giao dịch và ghi nhận quyền lợi. Đường dẫn quay về không quyết định kết quả thanh toán."
               : cancelled
                 ? "Backend xác nhận liên kết thanh toán đã kết thúc. Bạn có thể tạo đơn mới từ trang Billing khi sẵn sàng."
                 : review
                   ? "Giao dịch cần được kiểm tra thêm. Hệ thống chưa tự cấp quyền lợi cho đơn hàng này."
+                  : isStripe && order?.status === "PENDING"
+                    ? "Bạn đã quay lại từ trang thanh toán thẻ. Chưa có khoản thanh toán nào được ghi nhận; liên kết sẽ tự hết hạn nếu bạn không tiếp tục."
                   : cancelError ?? error ?? (timedOut
                     ? "Chưa nhận được kết quả cuối cùng. Hãy kiểm tra lịch sử đơn hàng tại Billing trước khi tạo giao dịch khác."
                     : "Đang tra cứu đơn hàng từ backend. Tham số cancel trên URL chỉ điều hướng giao diện, không xác nhận kết quả thanh toán.")}

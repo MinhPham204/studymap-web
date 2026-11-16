@@ -10,6 +10,8 @@ const RETURN_KIND_KEY = "memap:payos-return:kind";
 export default function PaymentSuccess() {
   const [params] = useSearchParams();
   const queryOrderCode = params.get("orderCode");
+  // Duong quay ve cua thanh toan the co provider=stripe; mac dinh la PayOS nhu truoc.
+  const providerName = params.get("provider") === "stripe" ? "Stripe" : "PayOS";
   const storedOrderCode = sessionStorage.getItem(RETURN_KIND_KEY) === "success"
     ? sessionStorage.getItem(RETURN_ORDER_CODE_KEY)
     : null;
@@ -71,15 +73,15 @@ export default function PaymentSuccess() {
             {!initialized
               ? "Đang khởi tạo phiên đăng nhập để tra cứu trạng thái đơn hàng."
               : requiresLogin
-                ? "PayOS đã đưa bạn quay về. Hãy đăng nhập để Payment Service xác minh đơn hàng; các tham số trên URL không tự xác nhận thanh toán."
+                ? `${providerName} đã đưa bạn quay về. Hãy đăng nhập để Payment Service xác minh đơn hàng; các tham số trên URL không tự xác nhận thanh toán.`
                 : fulfilled
-              ? "PayOS đã được đối chiếu với đơn hàng. Quyền lợi của bạn đã được ghi nhận."
+              ? `${providerName} đã được đối chiếu với đơn hàng. Quyền lợi của bạn đã được ghi nhận.`
               : review
                 ? "Giao dịch chưa tự động cấp quyền lợi. Đơn hàng đã được giữ để kiểm tra; vui lòng liên hệ hỗ trợ nếu trạng thái chưa thay đổi."
                 : cancelled
                   ? "Đơn hàng đã kết thúc mà không được ghi nhận thanh toán. Bạn có thể quay lại Billing để tạo đơn mới."
                   : error ?? (timedOut
-                    ? "PayOS chưa gửi xác nhận về trong thời gian chờ. Quyền lợi chưa được xác nhận; trạng thái có thể tiếp tục cập nhật ở Billing."
+                    ? `${providerName} chưa gửi xác nhận về trong thời gian chờ. Quyền lợi chưa được xác nhận; trạng thái có thể tiếp tục cập nhật ở Billing.`
                     : "Chúng tôi đang kiểm tra webhook và trạng thái đơn hàng. Trang này sẽ tự làm mới trong thời gian giới hạn.")}
           </p>
 

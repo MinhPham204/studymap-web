@@ -114,7 +114,7 @@ function CreateQuizModalContent({
   };
 
   return (
-    <CreationDialog title="Create quiz" onClose={handleClose} wide={!!aiSource} className={aiSource ? "flex h-[min(760px,90dvh)] flex-col" : ""}>
+    <CreationDialog title="Create quiz" onClose={handleClose} wide={!!aiSource} className={`${aiSource ? "flex h-[min(760px,90dvh)] flex-col" : ""} ${contextLabel === "Content Library" ? "font-sans" : ""}`}>
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-lg text-[var(--accent)]">✓</span>
