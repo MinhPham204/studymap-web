@@ -1,3 +1,4 @@
+import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { RoadmapService } from "../service/roadmap.service";
@@ -25,6 +26,7 @@ export default function LearningMaterialsPage() {
 interface WorkspaceProps {
   embedded?: boolean;
   quizModal?: boolean;
+  libraryCreation?: boolean;
   kind?: "QUIZ" | "FLASHCARD";
   initialRoadmapId?: string;
   initialNodeId?: string;
@@ -34,7 +36,7 @@ interface WorkspaceProps {
   onDone?: () => void;
   onPublished?: (publication: AiPublication) => void;
 }
-export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, initialRoadmapId = "", initialNodeId = "", nodeContent, onActivityChange, initialView = "create", onDone, onPublished }: WorkspaceProps = {}) {
+export function MaterialsWorkspace({ embedded = false, quizModal = false, libraryCreation = false, kind, initialRoadmapId = "", initialNodeId = "", nodeContent, onActivityChange, initialView = "create", onDone, onPublished }: WorkspaceProps = {}) {
   const [routeParams, setRouteParams] = useSearchParams();
   const [localParams, setLocalParams] = useState(() => new URLSearchParams({ roadmapId: initialRoadmapId, nodeId: initialNodeId }));
   const params = embedded ? localParams : routeParams;
@@ -51,6 +53,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, 
   const [drafts, setDrafts] = useState<KnowledgeCheckDraft[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const editorSequence = useRef(0);
+  const [editingSource, setEditingSource] = useState(false);
   const [view, setView] = useState<"create" | "library" | "published">(initialView);
   const [publications, setPublications] = useState<AiPublication[]>([]);
   const [publicationError, setPublicationError] = useState("");
@@ -143,36 +146,70 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, 
     await ensureNodePersisted(current, nodeContent);
     if (!source || sourceKey(current) !== sourceKey(source) || currentScope.current !== scope) throw new KnowledgeCheckClientError("SOURCE_CHANGED");
   }
-  return <div className={`mx-auto w-full max-w-7xl space-y-6 text-[var(--foreground)] ${embedded ? "py-3" : "px-4 py-8"}`}>
+  return <div className={`mx-auto w-full max-w-7xl space-y-6 text-[var(--foreground)] ${libraryCreation ? "pt-4" : embedded ? "py-3" : "px-4 py-8"}`}>
     {!embedded && <h1 className="text-3xl font-semibold">Learning materials</h1>}
-    {!quizModal && <nav aria-label="AI workflow" className="flex gap-2 border-b border-[var(--border)] pb-3">
-      <button className={`${button} ${view === "create" ? "bg-[var(--surface-muted)] font-semibold" : ""}`} aria-pressed={view === "create"} onClick={() => switchView("create")}>Generate new</button>
-      <button className={`${button} ${view === "library" ? "bg-[var(--surface-muted)] font-semibold" : ""}`} aria-pressed={view === "library"} onClick={() => switchView("library")}>Saved drafts ({visible.length})</button>
-      <button className={`${button} ${view === "published" ? "bg-[var(--surface-muted)] font-semibold" : ""}`} aria-pressed={view === "published"} onClick={() => switchView("published")}>Published</button>
+    {!quizModal && <nav aria-label="AI workflow" className={libraryCreation ? "flex flex-wrap gap-x-6 px-5 text-sm font-semibold sm:px-10" : "flex gap-2 border-b border-[var(--border)] pb-3"}>
+      {(["create", "library", "published"] as const).map(tab => (
+        <button key={tab} type="button" aria-pressed={view === tab} onClick={() => switchView(tab)}
+          className={libraryCreation ? `border-b-2 py-2 ${view === tab ? "border-[var(--primary)] text-[var(--accent)]" : "border-transparent"}` : `${button} ${view === tab ? "bg-[var(--surface-muted)] font-semibold" : ""}`}>
+          {tab === "create" ? (libraryCreation && kind === "QUIZ" ? "Generate" : "Generate new") : tab === "published" ? "Published" : libraryCreation ? <>Saved drafts {source && !loading && visible.length > 0 && <span className="rounded-full bg-indigo-100 px-1.5 text-xs text-indigo-900">{visible.length}</span>}</> : `Saved drafts (${visible.length})`}
+        </button>
+      ))}
     </nav>}
-    <section aria-label="Lesson source" className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+    <div className={libraryCreation ? "space-y-6 px-5 pb-8 sm:px-10 sm:pb-10" : "space-y-6"}>
+
+    {libraryCreation && view === "create" && source && !editingSource ? (
+      <section className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-5">
+        <div><p className="text-sm font-semibold text-[var(--accent)]">{kind === "FLASHCARD" ? "Active lesson source" : "Selected Lesson"}</p><h3 className="mt-1 text-lg font-semibold">{roadmap?.nodes.find(n => n.nodeId === nodeId)?.label ?? "Selected lesson"}</h3><p className="text-sm text-[var(--foreground-muted)]">{roadmap?.name} · {versionId ? "Published lesson" : "Draft"}</p></div>
+        <button type="button" className={button} onClick={() => setEditingSource(true)}>Change lesson</button>
+      </section>
+    ) : (
+    <section aria-label="Lesson source" className={libraryCreation ? "grid gap-4 sm:grid-cols-2" : "flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4"}>
+      {libraryCreation && <div className="flex justify-between gap-3 sm:col-span-2"><div><h3 className="text-lg font-semibold">Lesson source</h3><p className="text-sm text-[var(--foreground-muted)]">Select the curriculum unit to generate questions from.</p></div>{view === "create" && !source && <span className="shrink-0 pt-1 text-xs font-semibold uppercase text-[var(--foreground-muted)]">Step 1 of 2</span>}</div>}
+
       {initialNodeId ? <div className="min-w-0 flex-1"><p className="text-xs uppercase text-[var(--foreground-muted)]">Lesson</p><p className="font-semibold">{roadmap?.nodes.find(n => n.nodeId === nodeId)?.label ?? "Selected lesson"}</p><p className="truncate text-sm text-[var(--foreground-muted)]">{roadmap?.name}</p></div> : <>
-      <label className="grid gap-1">Roadmap<select className={field} value={roadmapId} disabled={catalogLoading} onChange={e => select(e.target.value ? { roadmapId: e.target.value } : {})}>
+      <label className="grid gap-1">Roadmap<select className={field + (libraryCreation ? " w-full min-w-0" : "")} value={roadmapId} disabled={catalogLoading} onChange={e => select(e.target.value ? { roadmapId: e.target.value } : {})}>
         <option value="">Select roadmap</option>
         {roadmapId && !roadmaps.some(r => r.id === roadmapId) && <option value={roadmapId}>{roadmap?.name ?? "Selected roadmap"}</option>}
         {roadmaps.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select></label>
-      <div className="flex items-center gap-2"><button className={button} disabled={page <= 1 || catalogLoading} onClick={() => setPage(p => p - 1)}>Previous</button><span>{page}/{pages}</span><button className={button} disabled={page >= pages || catalogLoading} onClick={() => setPage(p => p + 1)}>Next</button></div>
-      <label className="grid gap-1">Lesson<select className={field} value={nodeId} disabled={!roadmap || loading || !!initialNodeId} onChange={e => select({ roadmapId, nodeId: e.target.value, ...(versionId ? { versionId } : {}) })}>
-        <option value="">Select lesson</option>
+      {(!libraryCreation || pages > 1) && <div className="flex items-center gap-2"><button className={button} disabled={page <= 1 || catalogLoading} onClick={() => setPage(p => p - 1)}>Previous</button><span>{page}/{pages}</span><button className={button} disabled={page >= pages || catalogLoading} onClick={() => setPage(p => p + 1)}>Next</button></div>}
+      <label className="grid gap-1">Lesson<select className={field + (libraryCreation ? " w-full min-w-0 disabled:opacity-60" : "")} value={nodeId} disabled={!roadmap || loading || !!initialNodeId} onChange={e => select({ roadmapId, nodeId: e.target.value, ...(versionId ? { versionId } : {}) })}>
+        <option value="">{libraryCreation && !roadmapId ? "Select a roadmap first" : "Select lesson"}</option>
         {nodeId && !roadmap?.nodes.some(n => n.nodeId === nodeId) && <option value={nodeId}>Selected lesson</option>}
         {roadmap?.nodes.map(n => <option key={n.nodeId} value={n.nodeId}>{n.label || n.nodeId}</option>)}
       </select></label>
       </>}
-      <label className="grid gap-1">Lesson source version<select className={field} value={versionId} disabled={!roadmap || loading} onChange={e => select({ roadmapId, nodeId, ...(e.target.value ? { versionId: e.target.value } : {}) })}>
+      {(!libraryCreation || nodeId) && <label className="grid gap-1">Lesson source version<select className={field} value={versionId} disabled={!roadmap || loading} onChange={e => select({ roadmapId, nodeId, ...(e.target.value ? { versionId: e.target.value } : {}) })}>
         <option value="">Current lesson (Draft)</option>{versions.map(v => <option key={v.versionId} value={v.versionId}>Published lesson · {new Date(v.publishedAt).toLocaleString()}</option>)}
-      </select></label>
-      <button type="button" className={button} disabled={loading} onClick={() => { if (leave()) setReload(v => v + 1); }}>{quizModal ? "Refresh source" : "Refresh drafts"}</button>
+      </select></label>}
+      {!libraryCreation && <button type="button" className={button} disabled={loading} onClick={() => { if (leave()) setReload(v => v + 1); }}>{quizModal ? "Refresh source" : "Refresh drafts"}</button>}
+      {libraryCreation && view === "create" && source && editingSource && (
+        <div className="flex justify-end sm:col-span-2">
+          <button type="button" className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]" onClick={() => setEditingSource(false)}>
+            Use selected lesson
+          </button>
+        </div>
+      )}
     </section>
+    )}
     {(loading || catalogLoading) && <p role="status">Loading AI drafts…</p>}
     {(error || catalogError) && <p role="alert">{error || catalogError}</p>}
-    {!roadmapId && <p>Select a roadmap and lesson to get started.</p>}
+    {libraryCreation && view === "create" && !source ? <div className="grid min-h-52 place-content-center justify-items-center gap-2 rounded-lg bg-[var(--surface-muted)] px-5 py-8 text-center"><span className="mb-2 rounded-xl bg-indigo-100 p-3 text-[var(--accent)]"><ClipboardList size={24} aria-hidden="true" /></span><h3 className="text-lg font-semibold">Select a lesson to begin</h3><p className="text-sm text-[var(--foreground-muted)]">Choose a roadmap and lesson above to configure {kind === "FLASHCARD" ? "flashcard" : "question"} generation.</p></div> : !roadmapId && <p>Select a roadmap and lesson to get started.</p>}
     {roadmap && !embedded && <Link className="underline" target="_blank" rel="noopener noreferrer" to={`/roadmap/edt/${encodeURIComponent(roadmapId)}`}>Open lesson editor</Link>}
+    {libraryCreation && view === "library" && !editor && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Saved AI drafts</h2>
+
+            <button type="button"
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:opacity-50"
+              disabled={loading || !roadmapId || !nodeId} onClick={() => { if (leave()) setReload(v => v + 1); }}>
+              <RefreshCw aria-hidden="true" size={16} />
+              {loading ? "Refreshing…" : "Refresh drafts"}
+            </button>
+
+        </div>
+    )}
     {source && !loading && !error && <>
       {!embedded && <div className="flex flex-wrap gap-3">{kind !== "FLASHCARD" && <button className={button} onClick={() => open(null, quizTypes)}>New AI quiz</button>}{kind !== "QUIZ" && <button className={button} onClick={() => open(null, ["FLASHCARD"])}>New AI flashcards</button>}</div>}
       {!embedded && source.kind === "DRAFT" && <button className={button} disabled={active || loading} onClick={() => {
@@ -184,7 +221,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, 
           .finally(() => setLoading(false));
       }}>Publish saved roadmap</button>}
       {(view === "library" || (!embedded && view !== "published")) && !editor && <section aria-label="Saved drafts" className="space-y-3">
-        <h2 className="text-xl font-semibold">Saved AI drafts</h2>
+        {!libraryCreation && <h2 className="text-xl font-semibold">Saved AI drafts</h2>}
         <p className="text-sm text-[var(--foreground-muted)]">Showing saved drafts for this lesson source. Drafts from older source revisions are not included.</p>
         {!kind && <label>Content type <select className={field} value={filter} onChange={e => setFilter(e.target.value)}><option value="ALL">All</option><option value="QUIZ">Quiz</option><option value="FLASHCARD">Flashcard</option></select></label>}
         {!visible.length && <p>No saved drafts for this source yet.</p>}
@@ -206,8 +243,8 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, 
           {p.flashcardSetId && <Link className="block underline" to={`/flashcards/teacher?roadmapId=${encodeURIComponent(roadmapId)}`}>Open published flashcards</Link>}
         </article>)}
       </section>}
-      {editor && <KnowledgeCheckDraftPanel key={`${sourceKey(source)}:${editor.key}`} source={source} contextKey="materials" quizModal={quizModal} initialDraft={editor.draft} allowedTypes={editor.types} onActivityChange={setActive}
-        renderPublication={(draft, blocked, onBusyChange) => <KnowledgeCheckPublishActions key={`${draft.id}:${draft.editRevision ?? 0}`} draft={draft} blocked={blocked} onBusyChange={onBusyChange} quizModal={quizModal} onDone={quizModal ? onDone : undefined}
+      {editor && <KnowledgeCheckDraftPanel key={`${sourceKey(source)}:${editor.key}`} source={source} contextKey="materials" quizModal={quizModal || (libraryCreation && kind === "QUIZ")} initialDraft={editor.draft} allowedTypes={editor.types} onActivityChange={setActive}
+        renderPublication={(draft, blocked, onBusyChange) => <KnowledgeCheckPublishActions key={`${draft.id}:${draft.editRevision ?? 0}`} draft={draft} blocked={blocked} onBusyChange={onBusyChange} quizModal={quizModal} onDone={quizModal || (libraryCreation && kind === "QUIZ") ? onDone : undefined}
           onPublished={p => { if (currentScope.current === scope) { setPublications(records => [p, ...records.filter(r => r.id !== p.id)]); onPublished?.(p); } }} />}
         onDone={() => { if (onDone) onDone(); else switchView("library"); }}
         client={{ ...knowledgeCheckApi.client,
@@ -217,5 +254,13 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, kind, 
           delete: async (id) => { await knowledgeCheckApi.client.delete(id); if (currentScope.current === scope) setDrafts(ds => ds.filter(d => d.id !== id)); },
         }} renderChoiceEditor={(item, id, onChange) => <KnowledgeCheckChoiceEditor item={item} draftId={id} onChange={onChange} />} />}
     </>}
+    </div>
+    {libraryCreation && view === "create" && !source && (
+      <footer className="flex flex-wrap items-center gap-3 bg-[var(--surface-muted)] px-5 py-4 sm:px-10">
+        <button type="button" onClick={onDone} className="rounded border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold">Cancel</button>
+        <p className="ml-auto text-xs text-[var(--foreground-muted)]">Select roadmap and lesson to enable generation</p>
+        <button type="button" disabled className="rounded bg-indigo-100 px-5 py-2.5 text-sm font-semibold text-slate-600 disabled:cursor-not-allowed">{kind === "FLASHCARD" ? "Generate flashcards" : "Generate quiz"}</button>
+      </footer>
+    )}
   </div>;
 }

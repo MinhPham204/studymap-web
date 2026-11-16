@@ -1,5 +1,7 @@
 import type { ApiResponse } from "../types/dto/api-response.dto";
 import type {
+  BillingPortalResponse,
+  CardCheckoutResponse,
   CreditBalance,
   CreditPackage,
   CreditTransaction,
@@ -7,6 +9,8 @@ import type {
   PaymentHistoryItem,
   PaymentOrder,
   PaymentOrderType,
+  PlanChangeResponse,
+  PlanType,
   PlanUpgradeQuote,
   PlanResponse,
   RenewalReminder,
@@ -74,6 +78,33 @@ export const PaymentService = {
   cancelPaymentOrder: (orderId: string) =>
     axiosInstance.post<never, ApiResponse<PaymentOrder>>(
       `${PAYMENT_PATH}/api/v1/payment-orders/${encodeURIComponent(orderId)}/cancel`,
+    ),
+
+  /** Dang ky goi tra phi bang the (Stripe); tra ve URL trang thanh toan cua nha cung cap. */
+  subscribeWithCard: (planType: PlanType, idempotencyKey: string = crypto.randomUUID()) =>
+    axiosInstance.post<never, ApiResponse<CardCheckoutResponse>>(
+      `${PAYMENT_PATH}/api/v1/subscriptions/subscribe`,
+      { planType, paymentChannel: "STRIPE" },
+      { headers: { "Idempotency-Key": idempotencyKey } },
+    ),
+
+  /** Nang cap goi cho subscription the; quyen loi chi doi sau khi backend xac nhan thanh toan. */
+  changePlan: (planType: PlanType, idempotencyKey: string = crypto.randomUUID()) =>
+    axiosInstance.put<never, ApiResponse<PlanChangeResponse>>(
+      `${PAYMENT_PATH}/api/v1/subscriptions/change`,
+      { planType },
+      { headers: { "Idempotency-Key": idempotencyKey } },
+    ),
+
+  cancelSubscription: () =>
+    axiosInstance.post<never, ApiResponse<null>>(`${PAYMENT_PATH}/api/v1/subscriptions/cancel`),
+
+  resumeSubscription: () =>
+    axiosInstance.post<never, ApiResponse<null>>(`${PAYMENT_PATH}/api/v1/subscriptions/resume`),
+
+  openBillingPortal: () =>
+    axiosInstance.post<never, ApiResponse<BillingPortalResponse>>(
+      `${PAYMENT_PATH}/api/v1/subscriptions/billing-portal`,
     ),
 
   getBalance: () =>

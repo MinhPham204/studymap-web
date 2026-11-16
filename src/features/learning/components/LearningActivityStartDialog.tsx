@@ -10,13 +10,14 @@ export type RoadmapActivityDraftStart = {
 };
 
 export default function LearningActivityStartDialog({
-  type, roadmaps = [], initialRoadmapId = "", roadmapLabel, roadmapOptional = false, onClose, onContinue,
+  type, roadmaps = [], initialRoadmapId = "", roadmapLabel, roadmapOptional = false, dialogClassName, onClose, onContinue,
 }: {
   type: "ASSIGNMENT" | "FLASHCARD";
   roadmaps?: RoadmapResponse[];
   initialRoadmapId?: string;
   roadmapLabel?: string;
   roadmapOptional?: boolean;
+  dialogClassName?: string;
   onClose: () => void;
   onContinue: (data: RoadmapActivityDraftStart) => void;
 }) {
@@ -36,7 +37,7 @@ export default function LearningActivityStartDialog({
     onContinue({ title: title.trim(), description: description.trim(), roadmapId, assignmentType });
   };
 
-  return <CreationDialog title={`Create ${isAssignment ? "Assignment" : "Flashcard set"}`} onClose={closeSafely}>
+  return <CreationDialog title={`Create ${isAssignment ? "Assignment" : "Flashcard set"}`} onClose={closeSafely} className={dialogClassName}>
     <form onSubmit={handleSubmit} className="space-y-4 p-5">
       <header><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-700">Roadmap activity</p><h2 className="mt-1 text-xl font-bold text-[var(--foreground)]">Create {isAssignment ? "Assignment" : "Flashcard set"}</h2><p className="mt-1 text-sm leading-6 text-[var(--foreground-muted)]">Continue to the editor. Nothing is saved until you save the completed activity.</p></header>
       <label className="block text-sm font-semibold text-[var(--foreground)]">Title<input autoFocus required maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-[var(--foreground)] outline-none transition hover:border-primary-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100" /></label>

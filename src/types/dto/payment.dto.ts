@@ -1,5 +1,7 @@
 export type PlanType = "FREE" | "PRO" | "PREMIUM" | "ENTERPRISE";
-export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
+export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED" | "PAST_DUE" | "INCOMPLETE";
+/** Kenh quan ly goi tra phi: PAYOS (tra mot lan, gia han thu cong) hoac STRIPE (the, tu gia han). */
+export type BillingChannel = "PAYOS" | "STRIPE";
 export type PaymentOrderType = "PRO_PERIOD" | "PLAN_UPGRADE" | "CREDIT_TOP_UP";
 export type PaymentOrderStatus =
   | "PENDING"
@@ -20,6 +22,8 @@ export interface PlanResponse {
   creditsPerPeriod: number;
   storageGb: number;
   maxRoadmaps: number;
+  /** Cac kenh thanh toan backend cho phep; thieu truong nay nghia la chi PAYOS. */
+  paymentChannels?: BillingChannel[];
 }
 
 export interface CreditPackage {
@@ -37,6 +41,22 @@ export interface SubscriptionResponse {
   currentPeriodStart: string;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  billingChannel?: BillingChannel | null;
+}
+
+export interface CardCheckoutResponse {
+  checkoutUrl: string;
+  orderId: string;
+}
+
+export interface PlanChangeResponse {
+  orderId: string;
+  /** PENDING_CONFIRMATION: da gui thanh toan, cho backend xac nhan; FULFILLED: da xong. */
+  status: "PENDING_CONFIRMATION" | "FULFILLED";
+}
+
+export interface BillingPortalResponse {
+  url: string;
 }
 
 export interface EffectivePlanLimits {

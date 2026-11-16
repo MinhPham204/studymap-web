@@ -353,7 +353,7 @@ export default function ContentLibraryPage() {
     : Boolean(selectedAttachAsset && roadmapId && draft && isValidActivityScope(selectedAttachAsset.kind, scope, scope === "NODE" && draft.nodes?.some((node) => node.nodeId === nodeId) ? nodeId : scope === "ROADMAP" ? null : undefined));
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-4 py-8 text-ink-900 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-7xl px-4 py-8 font-sans text-ink-900 sm:px-6 lg:px-8">
       <header className="mb-7">
         <p className="text-sm font-semibold uppercase tracking-wide text-primary-700">Reusable content</p>
         <h1 className="mt-1 text-3xl font-bold">Content Library</h1>
@@ -374,7 +374,7 @@ export default function ContentLibraryPage() {
         </button>)}
       </section>
       <section aria-label={`${activeKind.toLowerCase()} library`} className="animate-in fade-in duration-200 motion-reduce:animate-none">
-        <ContentLibraryGroup key={activeKind} kind={activeKind} refreshKey={libraryRevision} busy={Boolean(busyId)} roadmaps={roadmaps} onCountChange={ignoreGroupCount} onOpen={(item) => openAsset({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onAttach={(item) => void attach({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onCopy={(item) => copyAsset({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onRemove={(item) => void removeFromLibrary({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onCreate={createLibraryAsset} />
+        <ContentLibraryGroup key={activeKind} kind={activeKind} refreshKey={libraryRevision} busy={Boolean(busyId)} roadmaps={roadmaps} onCountChange={ignoreGroupCount} onOpen={(item) => openAsset({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onAttach={(item) => void attach({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onCopy={(item) => copyAsset({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onRemove={(item) => void removeFromLibrary({ id: item.id, title: item.title, description: item.description, kind: item.assetType, listed: item.listed })} onCreate={createLibraryAsset} onPublished={() => setLibraryRevision((value) => value + 1)} />
       </section>
 
       {selectedAttachAsset && <div role="dialog" aria-modal="true" aria-label={`Attach ${selectedAttachAsset.title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedAttachAsset(null); }}>

@@ -9,3 +9,14 @@ it("feed preserves API envelope and page data", async () => { const response = {
 it("uses community root and omits empty type", () => { CommunityService.posts("topic", 2, 20); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/topics/topic/posts", { params: { page: 2, size: 20 } }); });
 it("passes type filter", () => { CommunityService.posts("topic", 1, 50, "QUESTION"); expect(axios.get).toHaveBeenCalledWith(expect.any(String), { params: { page: 1, size: 50, type: "QUESTION" } }); });
 it("uses encoded ids for reads and writes", () => { CommunityService.post("a/b"); CommunityService.createReply("a/b", "Reply"); CommunityService.editReply("reply", "Changed"); CommunityService.deletePost("post"); expect(axios.get).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/a%2Fb"); expect(axios.post).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/a%2Fb/replies", { body: "Reply" }); expect(axios.put).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/replies/reply", { body: "Changed" }); expect(axios.delete).toHaveBeenCalledWith("/roadmap/learning/api/v1/community/posts/post"); });
+const R = "/roadmap/learning/api/v1/community";
+it("replies passes sort only when given", () => { CommunityService.replies("p", 1, 20); expect(axios.get).toHaveBeenLastCalledWith(`${R}/posts/p/replies`, { params: { page: 1, size: 20 } }); CommunityService.replies("p", 2, 20, "liked"); expect(axios.get).toHaveBeenLastCalledWith(`${R}/posts/p/replies`, { params: { page: 2, size: 20, sort: "liked" } }); });
+it("createReply sends quote payload and keeps string form", () => { CommunityService.createReply("p", { body: "<p>x</p>", bodyFormat: "HTML", quotedReplyId: "q" }); expect(axios.post).toHaveBeenLastCalledWith(`${R}/posts/p/replies`, { body: "<p>x</p>", bodyFormat: "HTML", quotedReplyId: "q" }); });
+it("like, accept and report endpoints use encoded ids", () => {
+    CommunityService.likePost("a/b"); expect(axios.put).toHaveBeenLastCalledWith(`${R}/posts/a%2Fb/like`);
+    CommunityService.unlikeReply("r"); expect(axios.delete).toHaveBeenLastCalledWith(`${R}/replies/r/like`);
+    CommunityService.acceptReply("p", "r"); expect(axios.put).toHaveBeenLastCalledWith(`${R}/posts/p/accepted-reply`, { replyId: "r" });
+    CommunityService.unacceptReply("p"); expect(axios.delete).toHaveBeenLastCalledWith(`${R}/posts/p/accepted-reply`);
+    CommunityService.reportReply("r", { reason: "OTHER", note: "n" }); expect(axios.post).toHaveBeenLastCalledWith(`${R}/replies/r/report`, { reason: "OTHER", note: "n" });
+    CommunityService.myPosts("PENDING"); expect(axios.get).toHaveBeenLastCalledWith(`${R}/posts/mine`, { params: { page: 1, size: 20, status: "PENDING" } });
+});
