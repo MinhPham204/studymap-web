@@ -12,9 +12,11 @@ type ThreadEntryProps = {
     author?: string;
     date?: string;
     isAuthor?: boolean;
+    teacher?: boolean;
+    accepted?: boolean;
 };
 
-export default function ThreadEntry({ children, actions, label, variant = "reply", authorId = "", author = "", date = "", isAuthor }: ThreadEntryProps) {
+export default function ThreadEntry({ children, actions, label, variant = "reply", authorId = "", author = "", date = "", isAuthor, teacher, accepted }: ThreadEntryProps) {
     if (variant === "article") {
         return <article className="community-article" aria-label={label}>
             <div className="community-entry-content">{children}</div>
@@ -27,6 +29,8 @@ export default function ThreadEntry({ children, actions, label, variant = "reply
             <header className="community-reply-head">
                 <strong>{author}</strong>
                 {isAuthor && <span className="community-author-badge">Author</span>}
+                {teacher && <span className="community-teacher-badge">Teacher</span>}
+                {accepted && <span className="community-accepted-badge">Accepted answer</span>}
                 <time dateTime={date} title={formatCommunityDate(date)}>{relativeCommunityTime(date)}</time>
             </header>
             <div className="community-entry-content">{children}</div>

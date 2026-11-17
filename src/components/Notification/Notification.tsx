@@ -54,13 +54,24 @@ function mapChannelToType(channel: string): "info" | "success" | "warning" {
   }
 }
 
+// Persisted inbox rows do not carry the event type, so Community kinds fall back to their fixed titles.
+function mapCommunityType(eventType: string | undefined, title: string): "info" | "success" | "warning" {
+  if (eventType) return mapEventTypeToToastType(eventType);
+  if (/was rejected$/i.test(title)) return "warning";
+  if (/was (approved|accepted)$/i.test(title)) return "success";
+  return "info";
+}
+
 function mapEventTypeToToastType(
   eventType?: string,
 ): "info" | "success" | "warning" {
   switch (eventType) {
     case "ROADMAP_COMPLETED":
+    case "COMMUNITY_POST_APPROVED":
+    case "COMMUNITY_REPLY_ACCEPTED":
       return "success";
     case "AI_ROADMAP_GENERATION_FAILED":
+    case "COMMUNITY_POST_REJECTED":
       return "warning";
     default:
       return "info";
@@ -70,7 +81,9 @@ function mapEventTypeToToastType(
 function mapToNotificationItem(n: NotificationResponse): NotificationItem {
   return {
     id: n.id,
-    type: mapChannelToType(n.channel),
+    type: n.referenceType === "COMMUNITY_POST" || n.eventType?.startsWith("COMMUNITY_")
+      ? mapCommunityType(n.eventType, n.title)
+      : mapChannelToType(n.channel),
     title: n.title,
     message: n.content,
     time: getRelativeTime(n.createdAt),
@@ -92,6 +105,9 @@ function getNavigationRoute(
   }
   if (referenceType === "CLASS") {
     return `/classes/${encodeURIComponent(referenceId)}#announcements`;
+  }
+  if (referenceType === "COMMUNITY_POST") {
+    return `/community/posts/${encodeURIComponent(referenceId)}`;
   }
 
   return null;

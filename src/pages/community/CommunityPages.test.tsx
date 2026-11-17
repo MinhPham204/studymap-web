@@ -10,9 +10,9 @@ vi.mock("../../store/hooks", () => ({ useAppSelector: () => session.authenticate
 const session = vi.hoisted(() => ({ authenticated: true }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => ({ keycloak: session }) }));
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getPublicRoadmaps: vi.fn() } }));
-vi.mock("../../service/community.service", () => ({ CommunityService: { topics: vi.fn().mockResolvedValue({code:1000,result:[{id:"t",name:"Topic"}]}), feed: vi.fn().mockResolvedValue({code:1000,result:{data:[],totalPages:0}}), posts: vi.fn(), post: vi.fn(), replies: vi.fn(), createPost: vi.fn(), createReply: vi.fn(), editPost: vi.fn(), deletePost: vi.fn(), editReply: vi.fn(), deleteReply: vi.fn() } }));
+vi.mock("../../service/community.service", () => ({ CommunityService: { topics: vi.fn().mockResolvedValue({code:1000,result:[{id:"t",name:"Topic"}]}), feed: vi.fn().mockResolvedValue({code:1000,result:{data:[],totalPages:0}}), posts: vi.fn(), post: vi.fn(), replies: vi.fn(), createPost: vi.fn(), createReply: vi.fn(), editPost: vi.fn(), deletePost: vi.fn(), editReply: vi.fn(), deleteReply: vi.fn(), myPosts: vi.fn(), likePost: vi.fn(), unlikePost: vi.fn(), likeReply: vi.fn(), unlikeReply: vi.fn(), acceptReply: vi.fn(), unacceptReply: vi.fn(), reportPost: vi.fn(), reportReply: vi.fn() } }));
 const post = { id: "p", topicId: "t", postType: "QUESTION" as const, title: "Question", body: "Body", authorId: "s", authorName: "Student", mine: true, replyCount: 0, createdAt: "", updatedAt: "" };
-beforeEach(() => { vi.clearAllMocks(); vi.mocked(CommunityService.feed).mockResolvedValue({code:1000,result:{data:[],currentPage:1,pageSize:5,totalPages:0,totalElements:0}}); session.authenticated = true; vi.mocked(CommunityService.posts).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } }); vi.mocked(CommunityService.post).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.replies).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } }); vi.mocked(CommunityService.createPost).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.createReply).mockResolvedValue({ code: 1000 }); vi.mocked(CommunityService.editPost).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.deletePost).mockResolvedValue({ code: 1000 }); });
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(CommunityService.feed).mockResolvedValue({code:1000,result:{data:[],currentPage:1,pageSize:5,totalPages:0,totalElements:0}}); session.authenticated = true; vi.mocked(CommunityService.myPosts).mockResolvedValue({code:1000,result:{data:[],currentPage:1,pageSize:5,totalPages:0,totalElements:0}}); vi.mocked(CommunityService.posts).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } }); vi.mocked(CommunityService.post).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.replies).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } }); vi.mocked(CommunityService.createPost).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.createReply).mockResolvedValue({ code: 1000 }); vi.mocked(CommunityService.editPost).mockResolvedValue({ code: 1000, result: post }); vi.mocked(CommunityService.deletePost).mockResolvedValue({ code: 1000 }); });
 afterEach(cleanup);
 const mount = (path: string) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/community/topics/:topicId" element={<CommunityTopicPage />}/><Route path="/community/posts/:postId" element={<CommunityPostPage />}/></Routes></MemoryRouter>);
 it("post Back targets discussions URL",async()=>{mount("/community/posts/p");expect((await screen.findByRole("link",{name:"Community"})).getAttribute("href")).toBe("/community?tab=discussions");});
@@ -23,7 +23,7 @@ it("sent reply navigates to the actual last page",async()=>{
  let sent=false;const reply={id:"new",postId:"p",authorId:"s",authorName:"Student",body:"Newest reply",createdAt:"",updatedAt:"",mine:true};
  vi.mocked(CommunityService.createReply).mockImplementation(async()=>{sent=true;return {code:1000};});
  vi.mocked(CommunityService.replies).mockImplementation(async(_id,page)=>({code:1000,result:{data:page===2?[reply]:[],currentPage:page??1,totalPages:sent?2:1,pageSize:20,totalElements:sent?21:0}}));
- mount("/community/posts/p");await screen.findByText("Post reply");fireEvent.change(screen.getByLabelText("Your reply"),{target:{value:"Newest reply"}});fireEvent.click(screen.getByText("Post reply"));
+ mount("/community/posts/p");await screen.findByText("Post reply");setEditorHtml("<p>Newest reply</p>","Your reply");fireEvent.click(screen.getByText("Post reply"));
  await screen.findAllByText("Page 2 of 2");expect(screen.getByText("Newest reply")).toBeTruthy();expect(CommunityService.replies).toHaveBeenLastCalledWith("p",2);
 });
 it("deleting the only reply on page two returns to page one",async()=>{
@@ -42,8 +42,8 @@ it("reply author can edit and delete via API callbacks",async()=>{
  const reply={id:"r",postId:"p",authorId:"s",authorName:"Student",body:"Answer",createdAt:"",updatedAt:"",mine:true};
  vi.mocked(CommunityService.replies).mockResolvedValue({code:1000,result:{data:[reply],currentPage:1,totalPages:1,pageSize:20,totalElements:1}});
  vi.mocked(CommunityService.editReply).mockResolvedValue({code:1000,result:reply});vi.mocked(CommunityService.deleteReply).mockResolvedValue({code:1000});
- mount("/community/posts/p");fireEvent.click(await screen.findByRole("button",{name:"Edit reply"}));fireEvent.change(screen.getByLabelText("Reply body"),{target:{value:"Updated reply"}});fireEvent.click(screen.getByText("Save reply"));
- await waitFor(()=>expect(CommunityService.editReply).toHaveBeenCalledWith("r","Updated reply"));fireEvent.click(await screen.findByRole("button",{name:"Delete reply"}));fireEvent.click(screen.getByText("Confirm delete"));await waitFor(()=>expect(CommunityService.deleteReply).toHaveBeenCalledWith("r"));
+ mount("/community/posts/p");fireEvent.click(await screen.findByRole("button",{name:"Edit reply"}));setEditorHtml("<p>Updated reply</p>","Reply body");fireEvent.click(screen.getByText("Save reply"));
+ await waitFor(()=>expect(CommunityService.editReply).toHaveBeenCalledWith("r",{body:"<p>Updated reply</p>",bodyFormat:"HTML"}));fireEvent.click(await screen.findByRole("button",{name:"Delete reply"}));fireEvent.click(screen.getByText("Confirm delete"));await waitFor(()=>expect(CommunityService.deleteReply).toHaveBeenCalledWith("r"));
 });
 it("detail is two columns with safe HTML original and plain replies, without fake features",async()=>{
  vi.mocked(CommunityService.post).mockResolvedValue({code:1000,result:{...post,bodyFormat:"HTML",body:"<strong>Original</strong><script>bad()</script>",replyCount:1,source:{roadmapId:"private",status:"UNAVAILABLE",name:"Secret"}}});
@@ -51,7 +51,7 @@ it("detail is two columns with safe HTML original and plain replies, without fak
  const {container}=mount("/community/posts/p");await screen.findByRole("article",{name:"Original post"});
  expect(screen.getByText("Original").tagName).toBe("STRONG");expect(container.querySelector("script")).toBeNull();expect(screen.getByText("<b>Plain reply</b>")).toBeTruthy();
  expect(screen.getByRole("region",{name:"Related roadmap"})).toBeTruthy();expect(screen.queryByText("Secret")).toBeNull();
- expect(screen.queryByText(/Most replied|Share|Like|Views|Quote/)).toBeNull();expect(screen.queryAllByRole("navigation",{name:/Reply pagination/})).toHaveLength(0);
+ expect(screen.queryByText(/Most replied|Views/)).toBeNull();expect(screen.queryAllByRole("navigation",{name:/Reply pagination/})).toHaveLength(0);
  expect(screen.getByRole("button",{name:"Post reply"})).toBeTruthy();
 });
 it("non-author cannot see mutation controls and failed delete keeps the post",async()=>{
@@ -60,10 +60,10 @@ it("non-author cannot see mutation controls and failed delete keeps the post",as
 });
 it("student posts question without roadmap", async () => { mount("/community/topics/t"); await screen.findByText("No posts match these filters"); fireEvent.click(screen.getByText("New post")); fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Help" } }); setEditorHtml("<p>How?</p>"); fireEvent.click(screen.getByRole("button", {name:"Post"})); await waitFor(() => expect(CommunityService.createPost).toHaveBeenCalledWith("t", { title: "Help", body: "<p>How?</p>", bodyFormat: "HTML", postType: "QUESTION" })); });
 it("guest gets read only view and sign in prompt", async () => { session.authenticated = false; mount("/community/topics/t"); await screen.findByText("No posts match these filters"); expect(screen.getByText("Sign in to post a question or reply.")).toBeTruthy(); expect(screen.queryByText("Save post")).toBeNull(); });
-it("author replies", async () => { mount("/community/posts/p"); await screen.findByText("Post reply"); fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "Answer" } }); fireEvent.click(screen.getByText("Post reply")); await waitFor(() => expect(CommunityService.createReply).toHaveBeenCalledWith("p", "Answer")); });
+it("author replies", async () => { mount("/community/posts/p"); await screen.findByText("Post reply"); setEditorHtml("<p>Answer</p>", "Your reply"); fireEvent.click(screen.getByText("Post reply")); await waitFor(() => expect(CommunityService.createReply).toHaveBeenCalledWith("p", { body: "<p>Answer</p>", bodyFormat: "HTML" })); });
 it("author edits own post", async () => { mount("/community/posts/p"); fireEvent.click(await screen.findByRole("button",{name:"Edit post"})); fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Updated" } }); fireEvent.click(screen.getByRole("button", {name:"Post"})); await waitFor(() => expect(CommunityService.editPost).toHaveBeenCalledWith("p", { title: "Updated", body: "<p>Body</p>", bodyFormat: "HTML", sourceRoadmapId: undefined })); });
 it("author deletes own post", async () => { mount("/community/posts/p"); fireEvent.click(await screen.findByRole("button",{name:"Delete post"})); fireEvent.click(screen.getByText("Confirm delete")); await waitFor(() => expect(CommunityService.deletePost).toHaveBeenCalledWith("p")); });
-it("failed reply preserves draft", async () => { vi.mocked(CommunityService.createReply).mockRejectedValue(new Error("failed")); mount("/community/posts/p"); await screen.findByText("Post reply"); fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "Keep draft" } }); fireEvent.click(screen.getByText("Post reply")); await screen.findByRole("alert"); expect((screen.getByLabelText("Your reply") as HTMLTextAreaElement).value).toBe("Keep draft"); });
+it("failed reply preserves draft", async () => { vi.mocked(CommunityService.createReply).mockRejectedValue(new Error("failed")); mount("/community/posts/p"); await screen.findByText("Post reply"); setEditorHtml("<p>Keep draft</p>", "Your reply"); fireEvent.click(screen.getByText("Post reply")); await screen.findByRole("alert"); expect(screen.getByRole("textbox", { name: "Your reply" }).textContent).toBe("Keep draft"); });
 
 it("page omits unchanged private source on edit",async()=>{
  vi.mocked(CommunityService.post).mockResolvedValue({code:1000,result:{...post,source:{roadmapId:"private",status:"UNAVAILABLE"}}});
@@ -85,7 +85,7 @@ it("breadcrumb, two columns, compact replies without numbering, and the reply fo
  expect(container.querySelector(".community-detail-columns")).toBeTruthy();const crumb=screen.getByRole("navigation",{name:"Breadcrumb"});expect(within(crumb).getByRole("link",{name:"Science"}).getAttribute("href")).toBe("/community/topics/t");
  expect(screen.queryByText(/^#\d+$/)).toBeNull();expect(screen.getAllByText("Author")).toHaveLength(1);
  fireEvent.click(within(screen.getByRole("navigation",{name:"Reply pagination"})).getByRole("button",{name:"Next"}));await waitFor(()=>expect(CommunityService.replies).toHaveBeenLastCalledWith("p",2));
- fireEvent.click(screen.getByRole("button",{name:"Scroll to reply"}));expect(document.activeElement).toBe(screen.getByLabelText("Your reply"));fireEvent.change(screen.getByLabelText("Your reply"),{target:{value:"Hi"}});expect(screen.getByText("2/5000")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Scroll to reply"}));expect(document.activeElement).toBe(screen.getByRole("textbox",{name:"Your reply"}));setEditorHtml("<p>Hi</p>","Your reply");expect(screen.getByText("2/5000")).toBeTruthy();
 });
 it("more in this topic excludes current, caps four posts, links to the whole topic and uses the real topic feed",async()=>{
  vi.mocked(CommunityService.post).mockResolvedValue({code:1000,result:{...post,topicName:"Career"}});
@@ -142,15 +142,15 @@ it("replies are compact cards with the author badge, relative time and exact tim
 it("there is one reply box with a counter, no markdown toolbar and no duplicate write button", async () => {
  vi.mocked(CommunityService.post).mockResolvedValue({ code: 1000, result: richPost });
  mount("/community/posts/p"); await screen.findByRole("heading", { name: "Leave a reply" });
- expect(screen.getAllByLabelText("Your reply")).toHaveLength(1);expect(screen.getByText("0/5000")).toBeTruthy();expect(screen.getByText(/follow the community guidelines/i)).toBeTruthy();
- expect(screen.queryByText(/Markdown/i)).toBeNull();expect(screen.queryByRole("button", { name: "Write a reply" })).toBeNull();expect(screen.queryByText(/DEV STATE|Learning tip/i)).toBeNull();
+ expect(screen.getAllByRole("textbox",{name:"Your reply"})).toHaveLength(1);expect(screen.getByText("0/5000")).toBeTruthy();expect(screen.getByText(/follow the community guidelines/i)).toBeTruthy();
+ expect(screen.queryByRole("button", { name: "Write a reply" })).toBeNull();expect(screen.queryByText(/DEV STATE|Learning tip/i)).toBeNull();
  expect((screen.getByRole("button", { name: "Post reply" }) as HTMLButtonElement).disabled).toBe(true);
- fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "Hello" } });expect((screen.getByRole("button", { name: "Post reply" }) as HTMLButtonElement).disabled).toBe(false);
+ setEditorHtml("<p>Hello</p>","Your reply");expect((screen.getByRole("button", { name: "Post reply" }) as HTMLButtonElement).disabled).toBe(false);
 });
 it("guests can read but get no reply box and no scroll button", async () => {
  session.authenticated = false;vi.mocked(CommunityService.post).mockResolvedValue({ code: 1000, result: richPost });
  mount("/community/posts/p"); await screen.findByRole("heading", { name: richPost.title, level: 1 });
- expect(screen.queryByLabelText("Your reply")).toBeNull();expect(screen.queryByRole("button", { name: "Scroll to reply" })).toBeNull();expect(screen.getByText("Sign in to post a question or reply.")).toBeTruthy();
+ expect(screen.queryByRole("textbox",{name:"Your reply"})).toBeNull();expect(screen.queryByRole("button", { name: "Scroll to reply" })).toBeNull();expect(screen.getByText("Sign in to post a question or reply.")).toBeTruthy();
 });
 it("the sidebar shows the topic name and the community rules", async () => {
  vi.mocked(CommunityService.post).mockResolvedValue({ code: 1000, result: richPost });

@@ -2,10 +2,18 @@ import DOMPurify from "dompurify";
 import { API_BACKEND_CONFIG } from "../../constants/api-config";
 
 export const COMMUNITY_IMAGE = /^\/storage\/file\/[0-9a-fA-F]{24}\/access$/;
-export function sanitizeCommunityHtml(raw: string): string {
+export function sanitizeCommunityHtml(raw: string): string { return sanitizeWith(raw, true); }
+/** Reply policy: same as posts (uploaded Community images only); the image count limit is enforced by the editor and the server. */
+export function sanitizeCommunityReplyHtml(raw: string): string { return sanitizeWith(raw, true); }
+export function communityReplyTextLength(raw: string): number {
+    const doc = document.createElement("template");
+    doc.innerHTML = sanitizeCommunityReplyHtml(raw);
+    return (doc.content.textContent ?? "").length;
+}
+function sanitizeWith(raw: string, images: boolean): string {
     const input = document.createElement("template");
     input.innerHTML = raw;
-    input.content.querySelectorAll("img").forEach(img => { if (!validImage(img.getAttribute("src") ?? "")) img.remove(); });
+    input.content.querySelectorAll("img").forEach(img => { if (!images || !validImage(img.getAttribute("src") ?? "")) img.remove(); });
     const purify = DOMPurify(window);
     purify.addHook("afterSanitizeAttributes", node => {
         const allowed = node.tagName === "IMG" ? ["src", "alt"] : node.tagName === "A" ? ["href"] : [];
@@ -22,8 +30,8 @@ export function sanitizeCommunityHtml(raw: string): string {
         }
     });
     return purify.sanitize(input.innerHTML, {
-        ALLOWED_TAGS: ["p", "br", "strong", "em", "u", "ul", "ol", "li", "blockquote", "pre", "code", "a", "img"],
-        ALLOWED_ATTR: ["href", "src", "alt"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false,
+        ALLOWED_TAGS: ["p", "br", "strong", "em", "u", "ul", "ol", "li", "blockquote", "pre", "code", "a", ...(images ? ["img"] : [])],
+        ALLOWED_ATTR: images ? ["href", "src", "alt"] : ["href"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false,
     });
 }
 function validImage(src: string) { return COMMUNITY_IMAGE.exec(src)?.[0] === src; }

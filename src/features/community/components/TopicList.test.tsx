@@ -5,7 +5,7 @@ import TopicList from "./TopicList";
 import { CommunityService } from "../../../service/community.service";
 const state = vi.hoisted(() => ({ role: "STUDENT" }));
 vi.mock("../../../store/hooks", () => ({ useAppSelector: () => ({ role: state.role }) }));
-vi.mock("../../../service/community.service", () => ({ CommunityService: { topics: vi.fn(), createTopic: vi.fn(), feed: vi.fn().mockResolvedValue({code:1000,result:{data:[],totalPages:0}}) } }));
+vi.mock("../../../service/community.service", () => ({ CommunityService: { topics: vi.fn(), createTopic: vi.fn(), feed: vi.fn().mockResolvedValue({code:1000,result:{data:[],totalPages:0}}), myPosts: vi.fn().mockResolvedValue({code:1000,result:{data:[]}}) } }));
 beforeEach(() => { state.role = "STUDENT"; vi.mocked(CommunityService.topics).mockResolvedValue({ code: 1000, result: [] }); });
 afterEach(cleanup);
 it("student cannot create topics", async () => { render(<MemoryRouter><TopicList /></MemoryRouter>); await screen.findByText("No topics yet."); expect(screen.queryByText("New topic")).toBeNull(); });
