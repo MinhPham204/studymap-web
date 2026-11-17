@@ -64,6 +64,8 @@ export const storageService = {
     customName?: string,
     roadmapId?: string,
     roadmapAssetType?: string,
+    purpose?: string,
+    onProgress?: (percent: number) => void,
   ): Promise<ApiResponse<FileUploadResponse>> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -76,12 +78,22 @@ export const storageService = {
     if (roadmapAssetType) {
       formData.append('roadmapAssetType', roadmapAssetType);
     }
+    if (purpose) {
+      formData.append('purpose', purpose);
+    }
 
     return axiosInstance.post(`${CONTEXT_PATH}/file/upload`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
       timeout: 0,
+      ...(onProgress
+        ? {
+            onUploadProgress: (event: { loaded: number; total?: number }) => {
+              if (event.total) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+            },
+          }
+        : {}),
     });
   },
 

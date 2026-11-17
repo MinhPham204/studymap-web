@@ -7,12 +7,12 @@ import { CommunityService } from "../../../service/community.service";
 import type { CommunityPost } from "../../../types/dto/community";
 const session = vi.hoisted(() => ({ role: "STUDENT" }));
 vi.mock("../../../store/hooks", () => ({ useAppSelector: () => ({ role: session.role }) }));
-vi.mock("../../../service/community.service", () => ({ CommunityService: { topics: vi.fn(), feed: vi.fn(), createTopic: vi.fn(), createPost: vi.fn() } }));
+vi.mock("../../../service/community.service", () => ({ CommunityService: { topics: vi.fn(), feed: vi.fn(), createTopic: vi.fn(), createPost: vi.fn(), myPosts: vi.fn() } }));
 const post: CommunityPost = { id: "p", topicId: "t", topicName: "Topic", title: "<strong>Title</strong>", authorName: "<img src=x>", authorId: "u", postType: "QUESTION", body: "BODY MUST NOT RENDER<script>bad()</script>", bodyFormat: "HTML", createdAt: "2026-11-08T10:00:00", updatedAt: "", replyCount: 3, mine: false };
 const overall = (totalElements: number) => ({ code: 1000, result: { data: [post], currentPage: 1, pageSize: 1, totalPages: totalElements, totalElements } });
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const result = (posts: CommunityPost[] = [post]) => ({ code: 1000, result: { data: posts, currentPage: 1, pageSize: 20, totalPages: 3, totalElements: posts.length } });
-beforeEach(() => { vi.resetAllMocks(); session.role = "STUDENT";
+beforeEach(() => { vi.resetAllMocks(); session.role = "STUDENT"; vi.mocked(CommunityService.myPosts).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 5, totalPages: 0, totalElements: 0 } });
     vi.mocked(CommunityService.topics).mockResolvedValue({ code: 1000, result: [{ id: "t", name: "Topic" }] });
     vi.mocked(CommunityService.feed).mockImplementation(async args => args?.size === 1 ? overall(26) : result([post]));
 });
@@ -112,7 +112,7 @@ it("R8 number button requests chosen page and filter resets to one",async()=>{
 it("compact toolbar, guidelines and empty count contain only real content", async () => {
     vi.mocked(CommunityService.feed).mockImplementation(async args => args?.size === 1 ? overall(0) : ({code:1000,result:{data:[],currentPage:1,pageSize:20,totalPages:0,totalElements:0}}));
     const {container}=mount();await screen.findByText("Showing 0–0 of 0 discussions");
-    expect(screen.queryByRole("searchbox")).toBeNull();expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("searchbox",{name:"Search posts"})).toBeTruthy();expect(screen.queryByRole("combobox")).toBeNull();
     expect(container.querySelector(".community-filters")?.contains(screen.getByRole("button",{name:"New post"}))).toBe(true);
     expect(within(screen.getByRole("region",{name:"Discussion guidelines"})).getAllByRole("listitem")).toHaveLength(3);
 });
@@ -184,3 +184,10 @@ it("topic chips carry the topic colour dot and the type filter is a segmented co
     expect(within(group).getAllByRole("button").map(b => b.textContent)).toEqual(["All types", "Questions", "Posts"]);
 });
 
+it("marks a feed card with a clip icon only when the post has a clip", async () => {
+    vi.mocked(CommunityService.feed).mockResolvedValue(result([post, { ...post, id: "q", title: "With clip", video: { fileId: "6afb20925af6e80188a7f8b2", contentType: "video/mp4", size: 1, durationMillis: 1000 } }]));
+    mount();
+    const withClip = (await screen.findByRole("link", { name: "With clip" })).closest("article") as HTMLElement;
+    expect(within(withClip).getByText("Has a clip")).toBeTruthy();
+    expect(screen.getAllByText("Has a clip")).toHaveLength(1);
+});

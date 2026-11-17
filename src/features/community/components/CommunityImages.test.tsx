@@ -57,7 +57,7 @@ it("blocks pending/error uploads, retries only failed item, and never sends road
  expect(screen.getByText("Uploading...")).toBeTruthy();expect((screen.getByRole("button",{name:"Post"}) as HTMLButtonElement).disabled).toBe(true);
  await act(async()=>{reject(Error("offline"));});await screen.findByText(/Upload failed/);expect((screen.getByRole("button",{name:"Post"}) as HTMLButtonElement).disabled).toBe(true);
  fireEvent.click(screen.getByText("Retry"));await waitFor(()=>expect(screen.queryByText("Uploading...")).toBeNull());
- expect(storageService.upload).toHaveBeenCalledTimes(2);expect(vi.mocked(storageService.upload).mock.calls.every(args=>args.length===1)).toBe(true);
+ expect(storageService.upload).toHaveBeenCalledTimes(2);expect(vi.mocked(storageService.upload).mock.calls.every(args=>args.slice(1,4).every(value=>value===undefined)&&args[4]==="COMMUNITY")).toBe(true);
  expect(screen.getByRole("textbox",{name:"Content"}).querySelector("img")?.getAttribute("src")).toBe(`https://gateway.test${path}`);
  expect((screen.getByRole("button",{name:"Post"}) as HTMLButtonElement).disabled).toBe(false);
 });

@@ -22,7 +22,8 @@ const event: NotificationPushEvent = { notificationId: "n1", receiverId: "s1", t
 function Destination() { const location = useLocation(); return <h1>{location.pathname}{location.hash}</h1>; }
 function TestRouter() {
   return <MemoryRouter><Routes><Route path="/" element={<Notification />} />
-    <Route path="/classes/:classId" element={<Destination />} /></Routes></MemoryRouter>;
+    <Route path="/classes/:classId" element={<Destination />} />
+    <Route path="/community/posts/:postId" element={<Destination />} /></Routes></MemoryRouter>;
 }
 function open() { return render(<TestRouter />); }
 beforeEach(() => {
@@ -87,5 +88,61 @@ describe("class notification navigation", () => {
     await act(async () => { finish({ code: 1000, result: { content: [{ id: "old", title: "Previous user message", content: "Old content", sender: "roadmap-service", receiver: "s1", channel: "SYSTEM", read: false, readAt: null, createdAt: event.createdAt }], totalElements: 1, totalPages: 1, number: 0, size: 10, first: true, last: true } }); });
     expect(screen.queryByText("Previous user message")).toBeNull();
     expect(screen.queryByText(event.title)).toBeNull();
+  });
+});
+describe("community notifications", () => {
+  const community = (over: Partial<NotificationPushEvent> = {}): NotificationPushEvent => ({
+    notificationId: "c1", receiverId: "s1", title: "New reply on your post", content: "Binh replied to your post.",
+    eventType: "COMMUNITY_REPLY_ON_POST", createdAt: new Date().toISOString(), referenceId: "post 1", referenceType: "COMMUNITY_POST", ...over,
+  });
+  const persisted = (title: string) => ({ code: 1000, result: {
+    content: [{ id: "p1", title, content: "x", sender: "roadmap-service", receiver: "s1", channel: "SYSTEM", read: false, readAt: null,
+      createdAt: new Date().toISOString(), referenceId: "post-9", referenceType: "COMMUNITY_POST" }],
+    totalElements: 1, totalPages: 1, number: 0, size: 10, first: true, last: true,
+  } });
+  it("opens the post from a persisted inbox item and marks it read", async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(persisted("New reply on your post") as never);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByText("New reply on your post"));
+    await screen.findByRole("heading", { name: "/community/posts/post-9" });
+    expect(notificationService.markAsRead).toHaveBeenCalledWith("p1");
+  });
+  it("opens an encoded post route from a live event", async () => {
+    open();
+    await waitFor(() => expect(notificationService.getNotifications).toHaveBeenCalled());
+    await act(async () => { sse.onNotification?.(community()); });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByText("New reply on your post"));
+    await screen.findByRole("heading", { name: "/community/posts/post%201" });
+  });
+  it("shows rejection as a warning and approval as success, live and after reload", async () => {
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(persisted("Your post was rejected") as never);
+    const view = open();
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    await screen.findByText("Your post was rejected");
+    expect(document.querySelector(".bg-amber-500")).not.toBeNull();
+    cleanup();
+    vi.mocked(notificationService.getNotifications).mockResolvedValue(persisted("Your post was approved") as never);
+    render(<TestRouter />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    await screen.findByText("Your post was approved");
+    expect(document.querySelector(".bg-emerald-500")).not.toBeNull();
+    cleanup();
+    void view;
+    open();
+    await waitFor(() => expect(notificationService.getNotifications).toHaveBeenCalled());
+    await act(async () => { sse.onNotification?.(community({ notificationId: "c2", title: "Your edit was rejected", eventType: "COMMUNITY_POST_REJECTED" })); });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    await screen.findByText("Your edit was rejected");
+    expect(document.querySelector(".bg-amber-500")).not.toBeNull();
+  });
+  it("keeps roadmap and class notifications unchanged", async () => {
+    open();
+    await waitFor(() => expect(notificationService.getNotifications).toHaveBeenCalled());
+    await act(async () => { sse.onNotification?.(event); });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByText(event.title));
+    await screen.findByRole("heading", { name: "/classes/class-1#announcements" });
   });
 });

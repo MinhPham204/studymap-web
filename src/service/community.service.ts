@@ -4,10 +4,10 @@ import type { CommunityTopic, CommunityPost, CommunityReply, CommunityPostPayloa
 const ROOT = "/roadmap/learning/api/v1/community";
 const id = encodeURIComponent;
 export const CommunityService = {
-    feed: ({ topicId, type, sort = "recent", page = 1, size = 20 }: {
-        topicId?: string; type?: CommunityPostType; sort?: "recent" | "replies"; page?: number; size?: number;
+    feed: ({ topicId, type, sort = "recent", q, page = 1, size = 20 }: {
+        topicId?: string; type?: CommunityPostType; sort?: "recent" | "replies"; q?: string; page?: number; size?: number;
     } = {}): Promise<ApiResponse<PageResponse<CommunityPost[]>>> => axiosInstance.get(`${ROOT}/posts`, {
-        params: { page, size, sort, ...(topicId ? { topicId } : {}), ...(type ? { type } : {}) },
+        params: { page, size, sort, ...(topicId ? { topicId } : {}), ...(type ? { type } : {}), ...(q ? { q } : {}) },
     }),
     topics: (): Promise<ApiResponse<CommunityTopic[]>> => axiosInstance.get(`${ROOT}/topics`),
     createTopic: (payload: {

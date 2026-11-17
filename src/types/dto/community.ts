@@ -10,6 +10,12 @@ export interface CommunitySource {
     name?: string;
     description?: string;
 }
+export interface CommunityVideo {
+    fileId: string;
+    contentType: string;
+    size: number;
+    durationMillis: number;
+}
 export interface CommunityPost {
     id: string;
     topicId: string;
@@ -35,6 +41,7 @@ export interface CommunityPost {
     rejectionReason?: string | null;
     pendingRevision?: CommunityPendingRevision | null;
     acceptedReply?: CommunityReply | null;
+    video?: CommunityVideo | null;
 }
 export type CommunityAuthorRole = "TEACHER" | "STUDENT";
 export type CommunityModerationStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -49,6 +56,8 @@ export interface CommunityPendingRevision {
     submittedAt: string;
     status: CommunityModerationStatus;
     rejectionReason?: string | null;
+    video?: CommunityVideo | null;
+    videoChanged?: boolean;
 }
 export interface CommunityQuote {
     replyId: string;
@@ -91,4 +100,6 @@ export interface CommunityPostPayload {
     title: string;
     body: string;
     sourceRoadmapId?: string;
+    /** Absent keeps the current clip, "" removes it, an id sets it. */
+    videoFileId?: string;
 }
