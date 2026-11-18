@@ -35,6 +35,9 @@ export type SubmissionStatus =
  * Core Assignment interface
  */
 export interface Assignment {
+  logicalActivityId?: string;
+  effectiveStartAt?: string | null;
+  effectiveDeadlineAt?: string | null;
   id: string;
   roadmapId: string;
   allocationId?: string;
@@ -96,6 +99,9 @@ export interface AssignmentSubmissionFile {
  * Assignment submission types
  */
 export interface AssignmentSubmission {
+  logicalActivityId?: string;
+  effectiveDeadlineAt?: string | null;
+  late?: boolean | null;
   id: string;
   assignmentId: string;
   roadmapId?: string;
@@ -148,8 +154,9 @@ export interface AssignmentApiItem {
   roadmapId: string;
   allocationId?: string;
   roadmapVersionId?: string;
-  allocationId?: string;
-  roadmapVersionId?: string;
+  logicalActivityId?: string;
+  effectiveStartAt?: string | null;
+  effectiveDeadlineAt?: string | null;
   roadmapName?: string;
   teacherId: string;
   title: string;
@@ -220,6 +227,7 @@ export interface SubmitAssignmentRequest {
   textContent?: string;
   fileIds?: string[];
   allocationId?: string;
+  logicalActivityId?: string;
 }
 
 export interface AssignmentDetailResponse {
@@ -255,6 +263,8 @@ export interface AssignmentQueryParams {
  */
 export interface SubmissionQueryParams {
   assignmentId: string;
+  allocationId?: string;
+  logicalActivityId?: string;
   page?: number;
   size?: number;
   pageSize?: number;

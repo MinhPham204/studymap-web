@@ -53,10 +53,10 @@ export default function ClassRedoRequirementsPanel({ classId, allocationId, road
       title: `${item.assetType} · ${item.scope === "NODE" ? item.nodeId : "Roadmap"}`,
       source: "Published roadmap",
     })),
-    ...placements.filter((item) => item.active && item.events?.length).map((item) => {
+    ...placements.filter((item) => item.active && item.events?.length && item.assetType !== "FLASHCARD").map((item): Target => {
       const last = item.events?.at(-1);
       return { logicalActivityId: item.logicalActivityId, eventId: last?.requestId ?? "", assetId: item.assetId,
-        assetType: item.assetType, title: `${item.assetType} · ${item.scope === "NODE" ? item.nodeId : "Roadmap"}`,
+        assetType: item.assetType as "QUIZ" | "ASSIGNMENT", title: `${item.assetType} · ${item.scope === "NODE" ? item.nodeId : "Roadmap"}`,
         source: "Class-only activity" };
     }),
   ].filter((item) => item.eventId);

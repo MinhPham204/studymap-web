@@ -43,7 +43,7 @@ it('keeps the Quiz closed and names missing videos when the server rejects start
 
   expect(await screen.findByText(/Bài giảng mở đầu/)).toBeTruthy();
   expect(screen.getByText('no-attempt')).toBeTruthy();
-  expect(startQuizAttempt).toHaveBeenCalledWith('quiz-1', 'allocation-1');
+  expect(startQuizAttempt).toHaveBeenCalledWith('quiz-1', 'allocation-1', undefined);
   expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Bài giảng mở đầu'));
 });
 

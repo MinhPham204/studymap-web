@@ -25,6 +25,9 @@ function renderResult() {
 
 const result = {
   id: "result-1",
+  studentId: "student-1",
+  quizId: "quiz-1",
+  completionTime: "00:30",
   attemptNumber: 1,
   score: 100,
   isPassed: true,

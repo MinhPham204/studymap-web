@@ -6,7 +6,7 @@ import { IoChevronBack, IoChevronForward, IoCloseSharp } from "react-icons/io5";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAppSelector } from "../../../../../store/hooks";
-import type { NodeTracking, RoadmapPublishedResponse } from "../../../../../types/dto/roadmap.dto";
+import type { NodeTracking, RoadmapPublishedResponse, RoadmapActivityAttachment } from "../../../../../types/dto/roadmap.dto";
 import type { Resource } from "../../../../../types/Node";
 import type { GetQuizAttemptResponse, Quiz, QuizAttemptSummaryEntry, QuizFormData } from "../../../../../types/dto/quiz";
 import { RoadmapService } from "../../../../../service/roadmap.service";
@@ -14,7 +14,7 @@ import { getResourceHref, isResourcePreviewable } from "../../nodes/resource-lin
 import { QuizService } from "../../../../../service/quiz.service";
 import AssignmentService from "../../../../../service/assignment.service";
 import FlashcardService from "../../../../../service/flashcard.service";
-import { classroomService } from "../../../../classes/class.service";
+import { classroomService, type AllocationActivity } from "../../../../classes/class.service";
 import type { AssignmentListItem } from "../../../../../types/dto/assignment";
 import type { FlashcardSet } from "../../../../../types/dto/flashcard";
 import { CreateQuizModal } from "../../quizz/CreateQuizModal";
@@ -38,6 +38,13 @@ const ALLOWED_IFRAME_HOSTS = new Set([
 type ActivityFilter = "ALL" | "TO_DO" | "COMPLETED" | "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
 type ActivityCounts = { QUIZ: number; ASSIGNMENT: number; FLASHCARD: number };
 const EMPTY_ACTIVITY_COUNTS: ActivityCounts = { QUIZ: 0, ASSIGNMENT: 0, FLASHCARD: 0 };
+
+function atPositions<T extends { id: string; logicalActivityId?: string | null }>(rows: T[], positions: RoadmapActivityAttachment[], type: RoadmapActivityAttachment["assetType"]) {
+  return positions.filter(item => item.assetType === type).flatMap(item => {
+    const row = rows.find(value => value.id === item.assetId && (!value.logicalActivityId || value.logicalActivityId === item.logicalActivityId));
+    return row ? [{ ...row, logicalActivityId: item.logicalActivityId }] : [];
+  });
+}
 
 const sanitizeNodeContent = (content: string) => {
   const sanitized = DOMPurify.sanitize(content, {
@@ -140,6 +147,7 @@ function ContentView({
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [nodeQuizzes, setNodeQuizzes] = useState<Quiz[]>([]);
+  const [nodeLearningItems, setNodeLearningItems] = useState<AllocationActivity[]>([]);
   const [nodeAssignments, setNodeAssignments] = useState<AssignmentListItem[]>([]);
   const [nodeFlashcards, setNodeFlashcards] = useState<FlashcardSet[]>([]);
   const [publishedActivityCounts, setPublishedActivityCounts] = useState<ActivityCounts>(EMPTY_ACTIVITY_COUNTS);
@@ -168,6 +176,12 @@ function ContentView({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const allocationId = searchParams.get("allocationId") ?? undefined;
+  const scopeQuery = (logicalActivityId?: string) => allocationId ? `?allocationId=${encodeURIComponent(allocationId)}${logicalActivityId ? `&logicalActivityId=${encodeURIComponent(logicalActivityId)}` : ""}` : "";
+  const renderAllocationSchedule = (logicalActivityId?: string) => {
+    if (!allocationId || !logicalActivityId || historyReadOnly) return null;
+    const item = nodeLearningItems.find(value => value.logicalActivityId === logicalActivityId);
+    return <p className="mt-2 text-xs text-[var(--foreground-muted)]">{item ? `${item.required ? "Required" : "Optional"} · ${item.effectiveDeadlineAt ? `Due ${new Date(item.effectiveDeadlineAt).toLocaleString()}` : "No deadline"}` : "Schedule unavailable"}</p>;
+  };
   const classId = searchParams.get("classId") ?? undefined;
   const roadmapVersionId = searchParams.get("roadmapVersionId") ?? undefined;
   const [isResizing, setIsResizing] = useState(false);
@@ -199,12 +213,16 @@ function ContentView({
             ? classroomService.placements(classId, allocationId)
             : classroomService.studentPlacements(classId, allocationId)
           : Promise.resolve([]);
-        const [publishedResult, placementsResult] = await Promise.allSettled([publishedRequest, placementsRequest]);
+        const itemsRequest = !publishedPreview && !historyReadOnly && allocationId && classId
+          ? classroomService.learningItems(classId, allocationId) : Promise.resolve([]);
+        const [publishedResult, placementsResult, itemsResult] = await Promise.allSettled([publishedRequest, placementsRequest, itemsRequest]);
         if (publishedResult.status === "rejected") throw publishedResult.reason;
         const published = publishedResult.value;
         const placements = placementsResult.status === "fulfilled" ? placementsResult.value : [];
         const nextErrors = placementsResult.status === "rejected" ? ["class placements"] : [];
+        if (itemsResult.status === "rejected") nextErrors.push("class learning schedule");
         if (cancelled || !published) return;
+        setNodeLearningItems(itemsResult.status === "fulfilled" ? itemsResult.value : []);
 
         const isNodeAttachment = (activity: NonNullable<typeof published.attachments>[number]) =>
           activity.scope === "NODE" && activity.nodeId === id;
@@ -215,7 +233,7 @@ function ContentView({
           ...sharedActivities.filter((item) => !overriddenIds.has(item.logicalActivityId)),
           ...nodePlacements,
         ].filter((item, index, all) => all.findIndex((candidate) =>
-          candidate.assetType === item.assetType && candidate.assetId === item.assetId,
+          allocationId ? candidate.logicalActivityId === item.logicalActivityId : candidate.assetType === item.assetType && candidate.assetId === item.assetId,
         ) === index);
         setPublishedActivityCounts({
           QUIZ: effectiveNodeActivities.filter((item) => item.assetType === "QUIZ").length,
@@ -240,9 +258,12 @@ function ContentView({
           if (quizzes.some((result) => result.status === "rejected")) nextErrors.push("quizzes");
           if (assignments.some((result) => result.status === "rejected")) nextErrors.push("assignments");
           if (flashcards.some((result) => result.status === "rejected")) nextErrors.push("flashcards");
-          setNodeQuizzes(quizzes.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []));
-          setNodeAssignments(assignments.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []));
-          setNodeFlashcards(flashcards.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []));
+          const quizRows = quizzes.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
+          const assignmentRows = assignments.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
+          const flashcardRows = flashcards.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
+          setNodeQuizzes(allocationId ? atPositions(quizRows, effectiveNodeActivities, "QUIZ") : quizRows);
+          setNodeAssignments(allocationId ? atPositions(assignmentRows, effectiveNodeActivities, "ASSIGNMENT") : assignmentRows);
+          setNodeFlashcards(allocationId ? atPositions(flashcardRows, effectiveNodeActivities, "FLASHCARD") : flashcardRows);
         } else {
           const [quizResult, assignmentResult, flashcardResult] = await Promise.allSettled([
             quizIds.size ? QuizService.getQuizzesByNodeId(id, { roadmapId, allocationId, roadmapVersionId }) : Promise.resolve({ result: [] }),
@@ -250,12 +271,31 @@ function ContentView({
             flashcardIds.size ? FlashcardService.getAvailableSets() : Promise.resolve({ result: [] }),
           ]);
           if (cancelled) return;
-          if (quizResult.status === "fulfilled") setNodeQuizzes((quizResult.value.result ?? []).filter((quiz) => quizIds.has(quiz.id)));
+          if (quizResult.status === "fulfilled") {
+            const rows = (quizResult.value.result ?? []).filter(quiz => quizIds.has(quiz.id));
+            if (allocationId && !historyReadOnly) {
+              const scoped = await Promise.all(atPositions(rows, effectiveNodeActivities, "QUIZ").map(async quiz => {
+                try {
+                  const [history, active] = await Promise.all([QuizService.getStudentAttemptsForQuiz(quiz.id, allocationId, quiz.logicalActivityId),
+                    QuizService.getActiveQuizAttempt(quiz.id, allocationId, undefined, quiz.logicalActivityId)]);
+                  if (!Array.isArray(history.result) || !active.result) throw new Error("Quiz progress unavailable");
+                  const count = history.result?.length ?? 0;
+                  return { ...quiz, userStatus: undefined, scopedAttemptsCount: count,
+                    statusTakeQuiz: active.result.mode === "CONTINUE" ? "CONTINUE" as const : quiz.maxAttempts && count >= quiz.maxAttempts ? "EXHAUSTED" as const : "START" as const };
+                } catch { nextErrors.push("quiz progress"); return { ...quiz, userStatus: undefined, statusTakeQuiz: undefined }; }
+              }));
+              if (cancelled) return;
+              setNodeQuizzes(scoped);
+            } else setNodeQuizzes(rows);
+          }
           else nextErrors.push("quizzes");
-          if (assignmentResult.status === "fulfilled") setNodeAssignments(AssignmentService.mapAssignments(assignmentResult.value.result?.data ?? [])
-            .filter((assignment) => assignmentIds.has(assignment.id)));
+          if (assignmentResult.status === "fulfilled") {
+            const rows = AssignmentService.mapAssignments(assignmentResult.value.result?.data ?? []).filter(assignment => assignmentIds.has(assignment.id));
+            setNodeAssignments(allocationId && !historyReadOnly ? atPositions(rows, effectiveNodeActivities, "ASSIGNMENT") : rows);
+          }
           else nextErrors.push("assignments");
-          if (flashcardResult.status === "fulfilled") setNodeFlashcards((flashcardResult.value.result ?? []).filter((set) => flashcardIds.has(set.id)));
+          if (flashcardResult.status === "fulfilled") setNodeFlashcards((flashcardResult.value.result ?? []).filter(set => flashcardIds.has(set.id)
+            && (allocationId ? set.allocationId === allocationId && effectiveNodeActivities.some(item => item.logicalActivityId === set.logicalActivityId) : !set.allocationId)));
           else nextErrors.push("flashcards");
         }
         setActivityErrors(nextErrors);
@@ -354,7 +394,7 @@ function ContentView({
   const handleOpenFlashcards = async (set: FlashcardSet) => {
     if (activityPreviewOnly) return;
     try {
-      const response = await FlashcardService.startSession(set.id);
+      const response = await (allocationId ? FlashcardService.startSession(set.id, allocationId, set.logicalActivityId ?? undefined) : FlashcardService.startSession(set.id));
       if (response.result) navigate(`/flashcards/study/${response.result.id}`);
     } catch {
       toast.error("This flashcard set is not available yet.");
@@ -378,6 +418,22 @@ function ContentView({
           throw new Error("Quiz list unavailable");
         }
         records = response.result;
+      }
+      if (request !== quizRequest.current) return;
+      if (allocationId && !historyReadOnly) {
+        records = await Promise.all(nodeLearningItems.filter(item => item.assetType === "QUIZ" && item.nodeId === id).flatMap(item => {
+          const quiz = records.find(row => row.id === item.assetId);
+          return quiz ? [{ ...quiz, logicalActivityId: item.logicalActivityId }] : [];
+        }).map(async quiz => {
+          const [history, active] = await Promise.all([
+            QuizService.getStudentAttemptsForQuiz(quiz.id, allocationId, quiz.logicalActivityId),
+            QuizService.getActiveQuizAttempt(quiz.id, allocationId, undefined, quiz.logicalActivityId),
+          ]);
+          if (!Array.isArray(history.result) || !active.result) throw new Error("Quiz progress unavailable");
+          const count = history.result.length;
+          return { ...quiz, userStatus: undefined, scopedAttemptsCount: count,
+            statusTakeQuiz: active.result.mode === "CONTINUE" ? "CONTINUE" as const : quiz.maxAttempts && count >= quiz.maxAttempts ? "EXHAUSTED" as const : "START" as const };
+        }));
       }
       if (request !== quizRequest.current) return;
       setNodeQuizzes(records);
@@ -513,6 +569,9 @@ function ContentView({
                       : historyReadOnly
                       ? "This previous Published version is read-only. Return to the currently assigned version to update progress or start learning activities."
                       : "Live preview mode lets community visitors inspect the roadmap structure and read node content without learner or teacher tools."}
+                    {historyReadOnly && <button type="button"
+                      className="mt-2 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-700"
+                      onClick={() => void handleOpenQuizList()}>View existing quiz attempts</button>}
                   </div>
                 ) : (
                   <div className="ml-node-toolbar flex flex-wrap items-center gap-2">
@@ -675,9 +734,9 @@ function ContentView({
                     <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-violet-700 shadow-sm"><FaQuestionCircle /></span><span><span className="block font-bold text-ink-900">Quizzes</span><span className="text-xs text-ink-500">{activityPreviewOnly ? `${publishedActivityCounts.QUIZ} attached to this node` : `${completedQuizCount} of ${publishedActivityCounts.QUIZ} passed`}</span></span></span><span className="flex items-center gap-2"><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-800 shadow-sm">{activityPreviewOnly ? publishedActivityCounts.QUIZ : `${completedQuizCount}/${publishedActivityCounts.QUIZ}`}</span><IoChevronForward className="h-4 w-4 text-ink-400 transition-transform group-open/section:rotate-90" /></span>
                   </summary>
                   <div className="grid gap-3 border-t border-violet-100 p-3 sm:grid-cols-2 sm:p-4">
-                    {visibleQuizzes.map((quiz) => { const passed = Boolean(quiz.userStatus?.isPassed); const quizStatus = activityPreviewOnly ? "Published" : passed ? "Passed" : quiz.statusTakeQuiz === "CONTINUE" ? "In progress" : (quiz.userStatus?.attemptsCount ?? 0) > 0 ? "Attempted" : "Not started"; return <article key={`quiz-${quiz.id}`} className="group rounded-2xl border border-violet-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md">
+                    {visibleQuizzes.map((quiz) => { const passed = Boolean(quiz.userStatus?.isPassed); const quizStatus = activityPreviewOnly ? "Published" : passed ? "Passed" : quiz.statusTakeQuiz === "CONTINUE" ? "In progress" : (quiz.scopedAttemptsCount ?? quiz.userStatus?.attemptsCount ?? 0) > 0 ? "Attempted" : "Not started"; return <article key={`quiz-${quiz.logicalActivityId ?? quiz.id}`} className="group rounded-2xl border border-violet-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md">
                       <div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700 transition-colors group-hover:bg-violet-100"><FaQuestionCircle /></span><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${passed && !activityPreviewOnly ? "bg-emerald-50 text-emerald-800" : "bg-violet-50 text-violet-800"}`}>{quizStatus}</span></div><h4 className="mt-4 font-semibold text-ink-900">{quiz.title}</h4><p className="mt-1 text-sm text-ink-500">{quiz.questionCount} question{quiz.questionCount === 1 ? "" : "s"}{quiz.durationMinutes ? ` · ${quiz.durationMinutes} min` : ""}</p>
-                      {!activityPreviewOnly && <button type="button" disabled={quiz.statusTakeQuiz === "EXHAUSTED"} onClick={() => navigate(`/quizzes/${quiz.id}/attempt${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}` : ""}`)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-violet-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:bg-ink-300"><FaPlay className="h-3 w-3" />{quiz.statusTakeQuiz === "CONTINUE" ? "Continue quiz" : quiz.statusTakeQuiz === "EXHAUSTED" ? "No attempts left" : passed ? "Review quiz" : "Start quiz"}</button>}
+                      {renderAllocationSchedule(quiz.logicalActivityId)}{!activityPreviewOnly && <button type="button" disabled={quiz.statusTakeQuiz === "EXHAUSTED"} onClick={() => navigate(`/quizzes/${quiz.id}/attempt${scopeQuery(quiz.logicalActivityId)}`)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-violet-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:bg-ink-300"><FaPlay className="h-3 w-3" />{quiz.statusTakeQuiz === "CONTINUE" ? "Continue quiz" : quiz.statusTakeQuiz === "EXHAUSTED" ? "No attempts left" : passed ? "Review quiz" : "Start quiz"}</button>}
                     </article>; })}
                   </div>
                 </details>}
@@ -687,9 +746,9 @@ function ContentView({
                     <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm"><FaClipboardCheck /></span><span><span className="block font-bold text-ink-900">Assignments</span><span className="text-xs text-ink-500">{activityPreviewOnly ? `${publishedActivityCounts.ASSIGNMENT} attached to this node` : `${submittedAssignmentCount} of ${publishedActivityCounts.ASSIGNMENT} submitted`}</span></span></span><span className="flex items-center gap-2"><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-800 shadow-sm">{activityPreviewOnly ? publishedActivityCounts.ASSIGNMENT : `${submittedAssignmentCount}/${publishedActivityCounts.ASSIGNMENT}`}</span><IoChevronForward className="h-4 w-4 text-ink-400 transition-transform group-open/section:rotate-90" /></span>
                   </summary>
                   <div className="grid gap-3 border-t border-emerald-100 p-3 sm:grid-cols-2 sm:p-4">
-                    {visibleAssignments.map((assignment) => { const submitted = Boolean(assignment.submissionId); const submissionStatus = assignment.submissionStatus?.toUpperCase(); const statusLabel = activityPreviewOnly ? "Published" : !submitted ? "Not submitted" : submissionStatus === "GRADED" ? "Graded" : submissionStatus === "RETURNED" ? "Returned" : submissionStatus === "REJECTED" ? "Needs attention" : "Submitted"; return <article key={`assignment-${assignment.id}`} className="group rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+                    {visibleAssignments.map((assignment) => { const submitted = Boolean(assignment.submissionId); const submissionStatus = assignment.submissionStatus?.toUpperCase(); const statusLabel = activityPreviewOnly ? "Published" : !submitted ? "Not submitted" : submissionStatus === "GRADED" ? "Graded" : submissionStatus === "RETURNED" ? "Returned" : submissionStatus === "REJECTED" ? "Needs attention" : "Submitted"; return <article key={`assignment-${assignment.logicalActivityId ?? assignment.id}`} className="group rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
                       <div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-100"><FaClipboardCheck /></span><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${submitted && !activityPreviewOnly ? "bg-emerald-50 text-emerald-800" : "bg-ink-50 text-ink-600"}`}>{statusLabel}</span></div><h4 className="mt-4 font-semibold text-ink-900">{assignment.title}</h4><p className="mt-1 line-clamp-2 text-sm text-ink-500">{assignment.description || (assignment.type === "file" ? "Submit a file for this node." : "Submit your response for this node.")}</p>
-                      {!activityPreviewOnly && <button type="button" onClick={() => navigate(`/roadmap/${roadmapId}/assignments/${assignment.id}/submit${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}` : ""}`, { state: { returnTo: `${location.pathname}${location.search}` } })} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"><FaClipboardCheck className="h-3.5 w-3.5" />{assignment.submissionId ? "Open submission" : "Submit assignment"}</button>}
+                      {renderAllocationSchedule(assignment.logicalActivityId)}{!activityPreviewOnly && <button type="button" onClick={() => navigate(`/roadmap/${roadmapId}/assignments/${assignment.id}/submit${scopeQuery(assignment.logicalActivityId)}`, { state: { returnTo: `${location.pathname}${location.search}` } })} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"><FaClipboardCheck className="h-3.5 w-3.5" />{assignment.submissionId ? "Open submission" : "Submit assignment"}</button>}
                     </article>; })}
                   </div>
                 </details>}
@@ -699,7 +758,7 @@ function ContentView({
                     <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm"><FaBookOpen /></span><span><span className="block font-bold text-ink-900">Flashcards</span><span className="text-xs text-ink-500">Optional study support · excluded from progress</span></span></span><span className="flex items-center gap-2"><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-800 shadow-sm">{nodeFlashcards.length} support</span><IoChevronForward className="h-4 w-4 text-ink-400 transition-transform group-open/section:rotate-90" /></span>
                   </summary>
                   <div className="grid gap-3 border-t border-sky-100 p-3 sm:grid-cols-2 sm:p-4">
-                    {visibleFlashcards.map((set) => <article key={`flashcard-${set.id}`} className="group rounded-2xl border border-sky-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+                    {visibleFlashcards.map((set) => <article key={`flashcard-${set.logicalActivityId ?? set.id}`} className="group rounded-2xl border border-sky-100 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
                       <div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 transition-colors group-hover:bg-sky-100"><FaBookOpen /></span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">Study support</span></div><h4 className="mt-4 font-semibold text-ink-900">{set.title}</h4><p className="mt-1 text-sm text-ink-500">{set.cardCount > 0 ? `${set.cardCount} cards · Does not affect node progress` : "No cards yet · Ask your teacher to add study content."}</p>
                       {!activityPreviewOnly && <button type="button" disabled={set.cardCount === 0} onClick={() => void handleOpenFlashcards(set)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-sky-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:bg-ink-300 disabled:text-ink-600 disabled:shadow-none"><FaBookOpen className="h-3.5 w-3.5" />{set.cardCount > 0 ? "Open flashcards" : "No cards available"}</button>}
                     </article>)}
@@ -835,7 +894,7 @@ function ContentView({
                               <button
                                 onClick={() => {
                                   setIsQuizListOpen(false);
-                                  navigate(`/quizzes/${quiz.id}/attempt${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}` : ""}`);
+                                  navigate(`/quizzes/${quiz.id}/attempt${scopeQuery(quiz.logicalActivityId)}`);
                                 }}
                                 className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
                               >

@@ -61,7 +61,7 @@ export default function StudentFlashcardsPage() {
         navigate(`/flashcards/study/${set.progress.activeSessionId}`);
         return;
       }
-      const response = await FlashcardService.startSession(set.id);
+      const response = await (set.allocationId ? FlashcardService.startSession(set.id, set.allocationId, set.logicalActivityId ?? undefined) : FlashcardService.startSession(set.id));
       if (response.result) navigate(`/flashcards/study/${response.result.id}`);
     } catch {
       toast.error("This flashcard set is not available yet.");
@@ -110,9 +110,10 @@ export default function StudentFlashcardsPage() {
             {filteredSets.map((set) => {
               const progress = set.progress;
               const percent = set.cardCount ? Math.round(((progress?.reviewedCards ?? 0) / set.cardCount) * 100) : 0;
-              return <article key={set.id} className="flex min-h-72 flex-col border border-stone-200 bg-white p-5 transition-colors hover:border-blue-300">
+              return <article key={`${set.allocationId ?? "self"}:${set.logicalActivityId ?? set.id}`} className="flex min-h-72 flex-col border border-stone-200 bg-white p-5 transition-colors hover:border-blue-300">
                 <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-blue-700">{set.roadmapName || "Roadmap"}</span><span className="text-xs text-stone-500">{set.cardCount} cards</span></div>
                 <h2 className="mt-5 text-xl font-semibold">{set.title}</h2><p className="mt-2 line-clamp-3 text-sm leading-6 text-stone-600">{set.description || "Review this topic with a focused flashcard set."}</p>
+                {set.allocationId && <p className="mt-2 text-sm text-[var(--foreground-muted)]">{set.className || "Class learning"} · {set.effectiveDeadlineAt ? `Due ${new Date(set.effectiveDeadlineAt).toLocaleString()}` : "No deadline"}</p>}
                 <div className="mt-auto pt-6"><div className="mb-2 flex justify-between text-xs text-stone-500"><span>{progress?.reviewedCards ?? 0}/{set.cardCount} reviewed</span><span>{percent}%</span></div><div className="h-1.5 bg-stone-100"><div className="h-full bg-blue-700 transition-all" style={{ width: `${percent}%` }} /></div><button onClick={() => void begin(set)} className="mt-5 w-full rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">{progress?.activeSessionId ? "Continue studying" : progress?.completed ? "Study again" : "Start studying"}</button></div>
               </article>;
             })}

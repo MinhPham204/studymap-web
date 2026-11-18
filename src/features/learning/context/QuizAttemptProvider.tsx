@@ -88,6 +88,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
   const { quizId } = useParams<{ quizId: string }>();
   const [searchParams] = useSearchParams();
   const allocationId = searchParams.get("allocationId") ?? undefined;
+  const logicalActivityId = searchParams.get("logicalActivityId") ?? undefined;
   const resumeAttemptId = searchParams.get("attemptId") ?? undefined;
 
   const [attemptState, setAttemptState] = useState<Partial<QuizAttemptStatus>>({
@@ -299,7 +300,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
       }
 
       // Step 1: Check for an active (in-progress) attempt
-      const activeResponse = await QuizService.getActiveQuizAttempt(quizId, allocationId);
+      const activeResponse = await QuizService.getActiveQuizAttempt(quizId, allocationId, undefined, logicalActivityId);
       const activeData = activeResponse.result;
 
       if (activeData?.mode === "CONTINUE" && activeData.QuizAttemptStatus) {
@@ -314,7 +315,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
         // ── START a new attempt ──
         console.log("[API] No active attempt found, starting new…");
 
-        const startResponse = await QuizService.startQuizAttempt(quizId, allocationId);
+        const startResponse = await QuizService.startQuizAttempt(quizId, allocationId, logicalActivityId);
         const attemptData = startResponse.result;
 
         if (!attemptData || !attemptData.attemptId) {
@@ -337,7 +338,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [quizId, allocationId, resumeAttemptId]);
+  }, [quizId, allocationId, logicalActivityId, resumeAttemptId]);
 
   // Start a new quiz attempt via API
   const startNewQuiz = useCallback(async () => {
@@ -350,7 +351,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
     setIsLoading(true);
 
     try {
-      const startResponse = await QuizService.startQuizAttempt(quizId, allocationId);
+      const startResponse = await QuizService.startQuizAttempt(quizId, allocationId, logicalActivityId);
       const attemptData = startResponse.result;
 
       if (!attemptData || !attemptData.attemptId) {
@@ -370,7 +371,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [quizId, allocationId]);
+  }, [quizId, allocationId, logicalActivityId]);
 
   // Initialize on mount
   useEffect(() => {

@@ -69,8 +69,8 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
     try {
       const created = await classroomService.addPlacement(classId, allocationId, {
         requestId: placementRequestId.current,
-        scope, nodeId: scope === "NODE" ? nodeId : null, assetType: asset.type, assetId: asset.id,
-        position: placements.filter((item) => item.scope === scope && item.nodeId === (scope === "NODE" ? nodeId : null)).length,
+        scope: asset.type === "QUIZ" ? "NODE" : "ROADMAP", nodeId: asset.type === "QUIZ" ? nodeId : null, assetType: asset.type, assetId: asset.id,
+        position: placements.filter((item) => item.assetType === asset.type && item.nodeId === (asset.type === "QUIZ" ? nodeId : null)).length,
       });
       setPlacements((current) => [...current, created]);
       placementRequestId.current = null;

@@ -10,12 +10,13 @@ import { RoadmapService } from "../../service/roadmap.service";
 const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { realm_access: { roles: ["TEACHER"] } } } }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => auth }));
 vi.mock("../../features/classes/class.service", () => ({
-  classroomService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn(), allocations: vi.fn(), createAllocation: vi.fn(), publishedAllocation: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), redoRequirements: vi.fn(), requestRedo: vi.fn() },
+  classroomService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn(), allocations: vi.fn(), createAllocation: vi.fn(), publishedAllocation: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), redoRequirements: vi.fn(), requestRedo: vi.fn(), learningItems: vi.fn() },
   classError: (e: Error) => e.message,
 }));
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
 vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
+vi.mock("../../service/content-library.service", () => ({ ContentLibraryService: { list: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 
 const classroom: Classroom = {
   classId: "class-1", name: "Java A", description: "Learn together", ownerId: "teacher-1", owner: true,
@@ -39,6 +40,7 @@ beforeEach(() => {
   vi.mocked(classroomService.announcements).mockResolvedValue([]);
   vi.mocked(classroomService.allocations).mockResolvedValue([]);
   vi.mocked(classroomService.placements).mockResolvedValue([]);
+  vi.mocked(classroomService.learningItems).mockResolvedValue([]);
   vi.mocked(classroomService.changeHistory).mockResolvedValue([]);
   vi.mocked(classroomService.redoRequirements).mockResolvedValue([]);
   vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [] } } as never);
@@ -47,6 +49,51 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("class management", () => {
+  it("does not request Published for known drafts and explains an existing unpublished allocation", async () => {
+    vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [
+      { id: "draft-roadmap", name: "Unpublished course", ownerId: "teacher-1", hasPublished: false },
+      { id: "published-roadmap", name: "Published course", hasPublished: true },
+    ] } } as never);
+    vi.mocked(classroomService.allocations).mockResolvedValue([
+      { allocationId: "allocation-1", classId: "class-1", roadmapId: "draft-roadmap", assignedBy: "teacher-1", createdAt: "", updatedAt: "" },
+    ]);
+    open("/classes/class-1");
+    await screen.findByText("No Published content");
+    expect(screen.getByText(/Ask its owner to open the editor and publish it/)).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Unpublished course" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Published course" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toBe("/roadmap/draft-roadmap");
+    expect(screen.queryByRole("link", { name: "Open editor to publish" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.queryByRole("button", { name: "Save schedule" })).toBeNull();
+    expect(RoadmapService.getCurrentPublishedRoadmap).not.toHaveBeenCalled();
+    expect(classroomService.learningItems).not.toHaveBeenCalled();
+  });
+
+  it("loads Published once for repeated allocations and handles a missing snapshot", async () => {
+    vi.mocked(classroomService.allocations).mockResolvedValue(["one", "two"].map(allocationId => ({
+      allocationId, classId: "class-1", roadmapId: "missing", assignedBy: "teacher-1", createdAt: "", updatedAt: "",
+    })));
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockRejectedValue({ response: { status: 404 } });
+    open("/classes/class-1");
+    await screen.findAllByText("No Published content");
+    expect(RoadmapService.getCurrentPublishedRoadmap).toHaveBeenCalledTimes(1);
+  });
+
+  it("assigns a Published roadmap to the selected group and retains errors on failure", async () => {
+    const group = { groupId: "group-1", classId: "class-1", name: "Group one", members: [], createdAt: "", updatedAt: "" };
+    vi.mocked(classroomService.groups).mockResolvedValue([group]);
+    vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [{ id: "roadmap-1" }] } } as never);
+    vi.mocked(classroomService.createAllocation).mockRejectedValueOnce(new Error("Allocation failed"));
+    open("/classes/class-1");
+    await screen.findByRole("option", { name: "Java basics" });
+    fireEvent.change(screen.getByLabelText("Published roadmap"), { target: { value: "roadmap-1" } });
+    fireEvent.change(screen.getByLabelText("Assign to"), { target: { value: "group-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assign roadmap" }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Allocation failed");
+    expect(classroomService.createAllocation).toHaveBeenCalledWith("class-1", "roadmap-1", "group-1");
+    expect((screen.getByLabelText("Published roadmap") as HTMLSelectElement).value).toBe("roadmap-1");
+  });
   it("creates a class and opens the persisted detail", async () => {
     vi.mocked(classroomService.create).mockResolvedValue(classroom);
     open("/classes");
@@ -144,6 +191,14 @@ describe("class management", () => {
     expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toContain("allocationId=allocation-1");
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getByRole("button", { name: "Hide details" })).toBeTruthy();
+  });
+
+  it("shows the assigned group name for each group allocation", async () => {
+    vi.mocked(classroomService.groups).mockResolvedValue([{ groupId: "group-1", classId: "class-1", name: "Nhóm Alpha", members: [], createdAt: "", updatedAt: "" }]);
+    vi.mocked(classroomService.allocations).mockResolvedValue([{ allocationId: "allocation-1", classId: "class-1", roadmapId: "roadmap-1", groupId: "group-1", assignedBy: "teacher-1", createdAt: "", updatedAt: "" }]);
+    open("/classes/class-1");
+    expect(await screen.findByText("Nhóm Alpha", { selector: "p" })).toBeTruthy();
+    expect(screen.queryByText("Whole class", { selector: "p" })).toBeNull();
   });
 
   it("expands allocation details independently and preserves both IDs in links", async () => {

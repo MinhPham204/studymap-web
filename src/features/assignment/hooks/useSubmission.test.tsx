@@ -5,7 +5,7 @@ import { storageService } from "../../../service/storage.service";
 import { useSubmission } from "./useSubmission";
 
 describe("useSubmission file retry", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it("reuses an uploaded file ID when the submission request is retried", async () => {
     const upload = vi.spyOn(storageService, "upload").mockResolvedValue({

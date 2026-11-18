@@ -17,6 +17,12 @@ export interface FlashcardSessionSummary {
 }
 
 export interface FlashcardSet {
+  logicalActivityId?: string | null;
+  allocationId?: string | null;
+  classId?: string | null;
+  className?: string | null;
+  effectiveStartAt?: string | null;
+  effectiveDeadlineAt?: string | null;
   knowledgeCheckPublicationId?: string | null;
   id: string;
   title: string;
@@ -41,6 +47,12 @@ export interface FlashcardProgress {
 }
 
 export interface FlashcardSession {
+  logicalActivityId?: string | null;
+  allocationId?: string | null;
+  classId?: string | null;
+  roadmapId?: string | null;
+  effectiveDeadlineAt?: string | null;
+  late?: boolean | null;
   id: string;
   setId: string;
   studentId: string;

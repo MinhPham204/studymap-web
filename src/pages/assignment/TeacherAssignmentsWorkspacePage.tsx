@@ -321,7 +321,7 @@ export default function TeacherAssignmentsWorkspacePage() {
 
                 return (
                   <motion.div
-                    key={assignment.id}
+                    key={assignment.logicalActivityId ?? assignment.id}
                     variants={fadeUp}
                     initial="hidden"
                     animate="show"
@@ -368,7 +368,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submissions`)}
+                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submissions${assignment.allocationId ? `?allocationId=${encodeURIComponent(assignment.allocationId)}&logicalActivityId=${encodeURIComponent(assignment.logicalActivityId || "")}` : ""}`)}
                               className="group/btn inline-flex items-center justify-between gap-2 rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 active:scale-[0.98]"
                             >
                               Review

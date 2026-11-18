@@ -14,6 +14,7 @@ import { sanitizeSubmissionHtml } from "../utils/sanitizeSubmissionHtml";
 interface TextSubmissionProps {
   assignmentId: string;
   allocationId?: string;
+  logicalActivityId?: string;
   assignmentTitle: string;
   onSubmitSuccess?: () => void;
   onCancel: () => void;
@@ -34,6 +35,7 @@ const formatDate = (dateStr: string) =>
 export default function TextSubmission({
   assignmentId,
   allocationId,
+  logicalActivityId,
   assignmentTitle,
   onSubmitSuccess,
   onCancel,
@@ -49,6 +51,7 @@ export default function TextSubmission({
   const { submitText, isSubmitting, mySubmission, fetchMySubmission } = useSubmission({
     assignmentId,
     allocationId,
+    logicalActivityId,
     onSuccess: () => { setIsSubmitted(true); onSubmitSuccess?.(); },
     onError: (err) => setError(err.message),
   });

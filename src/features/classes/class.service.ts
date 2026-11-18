@@ -21,7 +21,10 @@ export type ClassAnnouncement = {
   createdAt: string; pendingNotifications?: number;
 };
 export type AnnouncementInput = { requestId: string; title: string; body: string; groupId: string | null };
-export type ClassRoadmapAllocation = { allocationId: string; classId: string; roadmapId: string; roadmapVersionId?: string | null; assignedBy: string; createdAt: string; updatedAt: string };
+export type ActivityRequirement = { logicalActivityId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; required: boolean };
+export type AllocationSchedule = { startAt: string | null; deadlineAt: string | null; nodeDeadlines: Record<string, string>; activityDeadlines?: Record<string, string> };
+export type AllocationActivity = ActivityRequirement & { placementId?: string | null; nodeId?: string | null; title: string; effectiveStartAt?: string | null; effectiveDeadlineAt?: string | null };
+export type ClassRoadmapAllocation = { allocationId: string; classId: string; roadmapId: string; roadmapVersionId?: string | null; assignedBy: string; createdAt: string; updatedAt: string; groupId?: string | null; requirements?: ActivityRequirement[]; startAt?: string | null; deadlineAt?: string | null; nodeDeadlines?: Record<string, string>; activityDeadlines?: Record<string, string> };
 export type ClassActivityPlacement = { id: string; logicalActivityId: string; allocationId: string; roadmapId: string; scope: "ROADMAP" | "NODE"; nodeId?: string | null; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; position: number; active: boolean; requiredVideoResourceIds?: string[]; overridesSharedActivity?: boolean; events?: Array<{ requestId: string; oldAssetId?: string; newAssetId?: string; createdAt?: string; deliveryStatus?: string }> };
 export type RedoRequirement = { id: string; allocationId: string; roadmapId: string; logicalActivityId: string; changeEventId: string; studentId: string; assetId: string; assetType: "QUIZ" | "ASSIGNMENT"; requestedBy: string; reason: string; createdAt: string; status: "PENDING" | "COMPLETED"; notificationStatus: string };
 export type ActivityResultHistoryItem = { resultId: string; assetType: "QUIZ" | "ASSIGNMENT"; assetId?: string | null; title?: string | null; status?: string | null; score?: string | null; round?: number | null; recordedAt?: string | null };
@@ -67,9 +70,15 @@ export const classroomService = {
   retryAnnouncement: (classId: string, announcementId: string) =>
     result<ClassAnnouncement>(axiosInstance.post(`${path}/${id(classId)}/announcements/${id(announcementId)}/retry`)),
   allocations: (classId: string) => result<ClassRoadmapAllocation[]>(axiosInstance.get(`${path}/${id(classId)}/allocations`)),
-  createAllocation: (classId: string, roadmapId: string) => result<ClassRoadmapAllocation>(axiosInstance.post(`${path}/${id(classId)}/allocations`, { roadmapId })),
+  createAllocation: (classId: string, roadmapId: string, groupId?: string | null) => result<ClassRoadmapAllocation>(axiosInstance.post(`${path}/${id(classId)}/allocations`, { roadmapId, ...(groupId ? { groupId } : {}) })),
+  setRequirements: (classId: string, allocationId: string, requirements: ActivityRequirement[]) =>
+    result<ClassRoadmapAllocation>(axiosInstance.put(`${path}/${id(classId)}/allocations/${id(allocationId)}/requirements`, { requirements })),
+  setSchedule: (classId: string, allocationId: string, input: AllocationSchedule) =>
+    result<ClassRoadmapAllocation>(axiosInstance.put(`${path}/${id(classId)}/allocations/${id(allocationId)}/schedule`, input)),
   publishedAllocation: (classId: string, allocationId: string) =>
     result<PublishedClassAllocation>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/published`)),
+  learningItems: (classId: string, allocationId: string) =>
+    result<AllocationActivity[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/learning-items`)),
   placements: (classId: string, allocationId: string) =>
     result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/teacher`)),
   studentPlacements: (classId: string, allocationId: string) =>
