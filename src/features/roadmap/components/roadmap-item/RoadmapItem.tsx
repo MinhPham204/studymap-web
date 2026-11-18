@@ -118,6 +118,8 @@ function RoadmapItem({
           </button>
         </h3>
 
+        {variant === "shared" && <span className="mt-2 text-xs text-[var(--foreground-muted)]">{roadmap.allocationId ? "Assigned" : "Shared"}</span>}
+        {roadmap.publishedAvailable === false && <p role="status">Published unavailable</p>}
         {roadmap.description ? (
           <p
             className={`mt-2 text-sm text-[var(--foreground-muted)] ${
