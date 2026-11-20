@@ -40,7 +40,7 @@ const fadeUp = {
   show: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: i * 0.07 },
+    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1] as const, delay: i * 0.07 },
   }),
 };
 
@@ -296,7 +296,7 @@ export default function StudentAssignmentsWorkspacePage() {
 
                 return (
                   <motion.article
-                    key={assignment.id}
+                    key={assignment.logicalActivityId ?? assignment.id}
                     variants={fadeUp}
                     initial="hidden"
                     animate="show"
@@ -369,7 +369,7 @@ export default function StudentAssignmentsWorkspacePage() {
                             <button
                               type="button"
                               disabled={isHistoryView && !assignment.submissionId}
-                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submit${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}${isHistoryView ? `&roadmapVersionId=${encodeURIComponent(roadmapVersionId || "")}&historyReadOnly=${historySubmissionEditable ? "false" : "true"}` : ""}` : ""}`, { state: { returnTo: location.pathname + location.search } })}
+                              onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submit${allocationId ? `?allocationId=${encodeURIComponent(allocationId)}${assignment.logicalActivityId ? `&logicalActivityId=${encodeURIComponent(assignment.logicalActivityId)}` : ""}${isHistoryView ? `&roadmapVersionId=${encodeURIComponent(roadmapVersionId || "")}&historyReadOnly=${historySubmissionEditable ? "false" : "true"}` : ""}` : ""}`, { state: { returnTo: location.pathname + location.search } })}
                               className="group/btn inline-flex items-center justify-between rounded-full bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {primaryActionLabel}

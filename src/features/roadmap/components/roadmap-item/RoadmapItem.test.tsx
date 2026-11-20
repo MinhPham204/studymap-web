@@ -22,6 +22,26 @@ const roadmap = {
 };
 
 describe("RoadmapItem navigation", () => {
+  it("keeps directly shared roadmaps outside class learning scope", () => {
+    render(<RoadmapItem roadmap={roadmap} variant="shared" />);
+    fireEvent.click(screen.getByRole("button", { name: "Algorithms" }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");
+    expect(screen.getByText("Shared")).toBeTruthy();
+  });
+
+  it("opens the allocation route when its cached Published summary is unavailable", () => {
+    render(<RoadmapItem roadmap={{ ...roadmap, classId: "class-1", allocationId: "allocation-1", publishedAvailable: false }} variant="shared" />);
+    expect(screen.getByText("Published unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Algorithms" }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1?classId=class-1&allocationId=allocation-1");
+  });
+
+  it("opens assigned roadmaps in their own class and allocation context", () => {
+    render(<RoadmapItem roadmap={{ ...roadmap, classId: "class /A", className: "Class A", allocationId: "allocation:1" }} variant="shared" />);
+    expect(screen.getByText(/Class A/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Algorithms" }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1?classId=class%20%2FA&allocationId=allocation%3A1");
+  });
   it("opens the published view when reopening a newly created roadmap", () => {
     navigate.mockClear();
     render(<RoadmapItem roadmap={roadmap} variant="owned" />);
@@ -31,7 +51,7 @@ describe("RoadmapItem navigation", () => {
   });
 });
 
-beforeEach(()=>vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); });
 afterEach(cleanup);
 it.each(["owned","shared"] as const)("%s card opens the published view",variant=>{render(<RoadmapItem roadmap={roadmap} variant={variant}/>);fireEvent.click(screen.getByText(roadmap.name));expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");});
 it("public preview callback takes precedence over navigation",()=>{const preview=vi.fn();render(<RoadmapItem roadmap={roadmap} variant="shared" onClick={preview}/>);fireEvent.click(screen.getByText(roadmap.name));expect(preview).toHaveBeenCalledWith(roadmap);expect(navigate).not.toHaveBeenCalled();});

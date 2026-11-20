@@ -105,7 +105,7 @@ export default function RoadmapContentDemoPage() {
   return <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
     <div className="mx-auto flex min-h-screen max-w-[1500px] flex-col lg:flex-row">
       <aside className="w-full shrink-0 border-b border-gray-200 bg-white lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="border-b border-gray-100 px-6 py-6"><p className="text-lg font-black tracking-tight">MeMap</p><p className="text-xs text-gray-500">Roadmap content · Demo</p></div>
+        <div className="border-b border-gray-100 px-6 py-6"><p className="text-lg font-black tracking-tight">StudyMap</p><p className="text-xs text-gray-500">Roadmap content · Demo</p></div>
         <nav aria-label="Điều hướng demo" className="flex gap-1 overflow-x-auto p-3 lg:flex-col lg:p-4">{tabs.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`flex min-w-max items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${tab === id ? "bg-blue-50 font-bold text-blue-700" : "text-gray-600 hover:bg-gray-50"}`}><Icon size={18} />{label}</button>)}</nav>
         <p className="hidden px-5 pt-6 text-xs leading-relaxed text-gray-500 lg:block">Mock data chỉ lưu trong phiên trình duyệt. Tải lại trang để khởi động lại demo.</p>
       </aside>

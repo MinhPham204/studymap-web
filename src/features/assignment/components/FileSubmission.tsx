@@ -6,6 +6,7 @@ import { useSubmission } from "../hooks/useSubmission";
 interface FileSubmissionProps {
   assignmentId: string;
   allocationId?: string;
+  logicalActivityId?: string;
   assignmentTitle?: string;
   onSubmitSuccess?: () => void;
   onCancel: () => void;
@@ -58,6 +59,7 @@ const FileIcon = ({ type, className = "" }: { type: string; className?: string }
 export default function FileSubmission({
   assignmentId,
   allocationId,
+  logicalActivityId,
   assignmentTitle,
   onSubmitSuccess,
   onCancel,
@@ -97,6 +99,7 @@ export default function FileSubmission({
   const { submitFile, isSubmitting, uploadProgress, mySubmission, fetchMySubmission } = useSubmission({
     assignmentId,
     allocationId,
+    logicalActivityId,
     onSuccess: () => { setIsSuccess(true); onSubmitSuccess?.(); },
     onError: (err) => setError(err.message),
   });

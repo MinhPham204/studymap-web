@@ -23,6 +23,10 @@ export type RoadmapResponse = {
   progress?: RoadmapProgress | null;
   updatedAt?: string | null;
   hasPublished?: boolean;
+  classId?: string;
+  className?: string;
+  allocationId?: string;
+  publishedAvailable?: boolean;
 };
 
 export type RoadmapPreviewNode = {

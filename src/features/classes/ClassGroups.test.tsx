@@ -69,9 +69,13 @@ describe("class study groups", () => {
   it("shows students their groups without management controls", async () => {
     render(<ClassGroups classId="c1" owner={false} students={students} />);
     await screen.findByRole("heading", { name: "Team One" });
-    expect(screen.getByRole("heading", { name: "My study groups" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /My study groups/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Create group" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit group|Delete group/ })).toBeNull();
+    const group = screen.getByRole("heading", { name: "Team One" }).closest("li")!;
+    expect(group.querySelector("img")).toBeNull();
+    expect(within(group).queryByText("SO")).toBeNull();
+    expect(within(group).getByText("Student One")).toBeTruthy();
   });
 
   it("shows an empty student group list", async () => {
@@ -100,7 +104,7 @@ describe("class study groups", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save group" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Student is no longer in the class");
     expect((screen.getByLabelText("Group name") as HTMLInputElement).value).toBe("Retry name");
-    expect(screen.getByRole("heading", { name: "Team One" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Team One", hidden: true })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save group" }));
     await screen.findByRole("heading", { name: "Retry name" });
     expect(screen.queryByRole("alert")).toBeNull();
@@ -112,7 +116,7 @@ describe("class study groups", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete group Team One" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm delete group" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Service unavailable");
-    expect(screen.getByRole("heading", { name: "Team One" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Team One", hidden: true })).toBeTruthy();
   });
 
   it("reloads groups after a class roster change and removes departed students from selection", async () => {
@@ -165,5 +169,40 @@ describe("class study groups", () => {
     await screen.findByRole("heading", { name: "Second class team" });
     finish([team]);
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Team One" })).toBeNull());
+  });
+
+  it("expands all group members with their full names", async () => {
+    const members = Array.from({ length: 7 }, (_, index) => ({ ...students[0], userId: "member-" + index, displayName: "Member " + index }));
+    vi.mocked(classroomService.groups).mockResolvedValue([{ ...team, members }]);
+    render(<ClassGroups classId="c1" owner={false} students={members}/>);
+    fireEvent.click(await screen.findByRole("button", { name: "+2 more" }));
+    expect(screen.getByText("Member 6")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.queryByText("Member 6")).toBeNull();
+  });
+
+  it("supports Escape and restores focus after closing the editor", async () => {
+    render(<ClassGroups classId="c1" owner students={students}/>);
+    await screen.findByRole("heading", { name: "Team One" });
+    const trigger = screen.getByRole("button", { name: "Create group" });
+    trigger.focus(); fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Create group" });
+    expect(document.activeElement).toBe(screen.getByLabelText("Group name"));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+    expect(classroomService.createGroup).not.toHaveBeenCalled();
+  });
+
+  it("keeps the group and confirmation open for a rejected response code", async () => {
+    vi.mocked(classroomService.deleteGroup).mockResolvedValue({ code: 4000, message: "Group cannot be deleted" });
+    render(<ClassGroups classId="c1" owner students={students}/>);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete group Team One" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete group" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Group cannot be deleted");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel delete group" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("heading", { name: "Team One" })).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-# MeMap — Tra cứu palette frontend
+# StudyMap — Tra cứu palette frontend
 
 Nguồn thực thi: [src/index.css](../src/index.css). Hướng dẫn dùng và bảng semantic light/dark chuẩn ở [DESIGN.md](../DESIGN.md#2-màu-và-theme-hiện-có). Trang này không khai báo một hệ màu riêng và không cho phép đổi giao diện ngoài task.
 

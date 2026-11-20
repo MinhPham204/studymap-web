@@ -1,3 +1,4 @@
+import { getNavigationRoute } from "./notification-navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { FaBell } from "react-icons/fa";
@@ -90,27 +91,8 @@ function mapToNotificationItem(n: NotificationResponse): NotificationItem {
     read: n.read,
     referenceId: n.referenceId,
     referenceType: n.referenceType,
-    eventType: n.eventType,
+    eventType: "eventType" in n ? String(n.eventType) : undefined,
   };
-}
-
-function getNavigationRoute(
-  referenceType?: string,
-  referenceId?: string,
-): string | null {
-  if (!referenceId || !referenceType) return null;
-
-  if (referenceType === "ROADMAP") {
-    return `/roadmap/${referenceId}`;
-  }
-  if (referenceType === "CLASS") {
-    return `/classes/${encodeURIComponent(referenceId)}#announcements`;
-  }
-  if (referenceType === "COMMUNITY_POST") {
-    return `/community/posts/${encodeURIComponent(referenceId)}`;
-  }
-
-  return null;
 }
 
 const typeIcon = {
@@ -230,7 +212,10 @@ function Notification() {
     }
 
     const route = getNavigationRoute(event.referenceType, event.referenceId);
-    toast(event.title, {
+    toast(<div className="flex flex-col gap-1">
+      <span className="font-semibold text-sm">{event.title}</span>
+      {event.content ? <span className="text-xs leading-5 text-ink-600">{event.content}</span> : null}
+    </div>, {
       toastId: event.notificationId,
       type: toastType,
       containerId: REALTIME_NOTIFICATION_TOAST_CONTAINER_ID,
@@ -239,14 +224,6 @@ function Notification() {
       pauseOnHover: true,
       closeOnClick: false,
       draggable: true,
-      render: (
-        <div className="flex flex-col gap-1">
-          <span className="font-semibold text-sm">{event.title}</span>
-          {event.content ? (
-            <span className="text-xs leading-5 text-ink-600">{event.content}</span>
-          ) : null}
-        </div>
-      ),
       onClick: () => {
         void markAsRead(event.notificationId);
         if (route) {

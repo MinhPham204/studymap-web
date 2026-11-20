@@ -52,7 +52,9 @@ function RoadmapItem({
       return;
     }
 
-    navigate(`/roadmap/${item.id}`);
+    const classContext = item.classId && item.allocationId
+      ? `?classId=${encodeURIComponent(item.classId)}&allocationId=${encodeURIComponent(item.allocationId)}` : "";
+    navigate(`/roadmap/${encodeURIComponent(item.id)}${classContext}`);
   };
 
   const graph = useMemo(() => getRoadmapPreviewGraph(roadmap), [roadmap]);
@@ -89,6 +91,9 @@ function RoadmapItem({
       </div>
 
       <div className={`flex min-w-0 flex-1 flex-col p-5 ${featured ? "md:p-8" : ""}`}>
+        {roadmap.allocationId && <p className="mb-2 text-xs font-semibold text-[var(--foreground-muted)]">
+          Class · {roadmap.className || "Assigned roadmap"}
+        </p>}
         <p
           data-testid="category-label"
           className="text-[11px] font-bold uppercase tracking-[0.08em]"
@@ -113,6 +118,8 @@ function RoadmapItem({
           </button>
         </h3>
 
+        {variant === "shared" && <span className="mt-2 text-xs text-[var(--foreground-muted)]">{roadmap.allocationId ? "Assigned" : "Shared"}</span>}
+        {roadmap.publishedAvailable === false && <p role="status">Published unavailable</p>}
         {roadmap.description ? (
           <p
             className={`mt-2 text-sm text-[var(--foreground-muted)] ${

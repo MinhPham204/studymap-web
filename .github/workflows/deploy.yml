@@ -1,4 +1,4 @@
-name: Deploy Memap Frontend
+name: Deploy StudyMap Frontend
 
 on:
   push:

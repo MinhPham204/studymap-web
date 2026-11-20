@@ -21,7 +21,7 @@ This document describes the frontend screens based on the demo implementation.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  🟣 Memap     [Home] [Learning] [Analytics]           👤 Admin  │
+│  🟣 StudyMap     [Home] [Learning] [Analytics]           👤 Admin  │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  📚 Learning Center                        [+ Create Quiz]      │
@@ -166,7 +166,7 @@ This document describes the frontend screens based on the demo implementation.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  🎓 Memap Student                     Alex Student • Level 5    │
+│  🎓 StudyMap Student                     Alex Student • Level 5    │
 │                                              1,200 XP           │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │

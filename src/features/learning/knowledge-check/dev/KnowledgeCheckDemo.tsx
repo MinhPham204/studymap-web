@@ -10,7 +10,7 @@ export default function KnowledgeCheckDemo() {
   const [message, setMessage] = useState("");
   const button = "rounded border border-[var(--border)] px-3 py-2";
   return <main className="mx-auto max-w-4xl space-y-4 p-4 text-[var(--foreground)]">
-    <h1 className="text-2xl">MeMap — kiểm thử giao diện B1</h1>
+    <h1 className="text-2xl">StudyMap — kiểm thử giao diện B1</h1>
     <p>DEMO: dữ liệu giả trong bộ nhớ; không DB, đăng nhập hoặc AI provider. Reload trang sẽ xóa dữ liệu. Đây không phải kiểm chứng tích hợp thật.</p>
     <label>Nguồn <select aria-label="Nguồn demo" value={source.versionId ?? ""} onChange={(e) => {
       if (window.confirm("Đổi nguồn sẽ đóng các chỉnh sửa chưa lưu. Tiếp tục?")) setSource(versions.find((v) => v.versionId === e.target.value) ?? memory.draftSource());

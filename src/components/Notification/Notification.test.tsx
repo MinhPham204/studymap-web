@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Notification from "./Notification";
+import { getNavigationRoute } from "./notification-navigation";
 import { notificationService } from "../../service/notification.service";
 import type { NotificationPushEvent } from "../../service/notification-sse.service";
 
@@ -19,7 +20,7 @@ vi.mock("../../service/notification.service", () => ({ notificationService: {
 vi.mock("react-toastify", () => ({ Bounce: {}, ToastContainer: () => null, toast: vi.fn() }));
 
 const event: NotificationPushEvent = { notificationId: "n1", receiverId: "s1", title: "New class announcement", content: "Open your class to read the announcement.", eventType: "CLASS_ANNOUNCEMENT", createdAt: "2026-10-22T00:00:00Z", referenceType: "CLASS", referenceId: "class-1" };
-function Destination() { const location = useLocation(); return <h1>{location.pathname}{location.hash}</h1>; }
+function Destination() { const location = useLocation(); return <h1>{location.pathname}{location.search}{location.hash}</h1>; }
 function TestRouter() {
   return <MemoryRouter><Routes><Route path="/" element={<Notification />} />
     <Route path="/classes/:classId" element={<Destination />} />
@@ -35,6 +36,13 @@ beforeEach(() => {
   } });
   vi.mocked(notificationService.markAsRead).mockResolvedValue({ code: 1000 });
 });
+
+it("keeps all allocation identifiers in an encoded notification link", () => {
+  expect(getNavigationRoute("CLASS_ALLOCATION", JSON.stringify({ classId: "class /A", allocationId: "allocation:1", roadmapId: "roadmap/B" })))
+    .toBe("/roadmap/roadmap%2FB?classId=class%20%2FA&allocationId=allocation%3A1");
+  expect(getNavigationRoute("CLASS_ALLOCATION", "not-json")).toBeNull();
+  expect(getNavigationRoute("CLASS_ALLOCATION", JSON.stringify({ roadmapId: "roadmap" }))).toBeNull();
+});
 afterEach(cleanup);
 describe("class notification navigation", () => {
   it("opens the authorized class announcements route from a persisted inbox item", async () => {
@@ -45,7 +53,7 @@ describe("class notification navigation", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     fireEvent.click(await screen.findByText(event.title));
-    await screen.findByRole("heading", { name: "/classes/class-1#announcements" });
+    await screen.findByRole("heading", { name: "/classes/class-1?section=announcements" });
     expect(notificationService.markAsRead).toHaveBeenCalledWith("n1");
   });
   it("opens a class from a new SSE event and does not duplicate an event", async () => {
@@ -55,7 +63,7 @@ describe("class notification navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     expect(await screen.findAllByText(event.title)).toHaveLength(1);
     fireEvent.click(screen.getByText(event.title));
-    await screen.findByRole("heading", { name: "/classes/class-1#announcements" });
+    await screen.findByRole("heading", { name: "/classes/class-1?section=announcements" });
   });
   it("ignores SSE events for a different authenticated user", async () => {
     open();
@@ -143,6 +151,6 @@ describe("community notifications", () => {
     await act(async () => { sse.onNotification?.(event); });
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     fireEvent.click(await screen.findByText(event.title));
-    await screen.findByRole("heading", { name: "/classes/class-1#announcements" });
+    await screen.findByRole("heading", { name: "/classes/class-1?section=announcements" });
   });
 });

@@ -68,12 +68,16 @@ const mapSubmitAssignmentPayload = (
     Boolean(fileId?.trim()),
   ),
   allocationId: data.allocationId,
+  logicalActivityId: data.logicalActivityId,
 });
 
 const mapAssignment = (assignment: AssignmentApiItem): AssignmentListItem => ({
   id: assignment.id,
   roadmapId: assignment.roadmapId,
   allocationId: assignment.allocationId,
+  logicalActivityId: assignment.logicalActivityId,
+  effectiveStartAt: assignment.effectiveStartAt,
+  effectiveDeadlineAt: assignment.effectiveDeadlineAt,
   roadmapVersionId: assignment.roadmapVersionId,
   roadmapName: assignment.roadmapName,
   title: assignment.title,
@@ -222,21 +226,22 @@ export const AssignmentService = {
   getMySubmission: (
     assignmentId: string,
     allocationId?: string,
+    logicalActivityId?: string,
   ): Promise<ApiResponse<AssignmentSubmissionApiItem>> => {
     const url = `${CONTEXT_PATH}/api/assignment/${assignmentId}/my-submission`;
-    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
+    return axiosInstance.get(url, { params: allocationId ? { allocationId, logicalActivityId } : undefined });
   },
 
   getAssignmentSubmissions: (
     assignmentId: string,
-    params: Pick<SubmissionQueryParams, 'page' | 'size' | 'pageSize'> = {},
+    params: Pick<SubmissionQueryParams, 'page' | 'size' | 'pageSize' | 'allocationId' | 'logicalActivityId'> = {},
   ): Promise<ApiResponse<PageResponse<AssignmentSubmissionApiItem[]>>> => {
     const page = params.page ?? 1;
     const size = params.size ?? params.pageSize ?? 10;
     const url = `${CONTEXT_PATH}/api/assignment/${assignmentId}/submissions`;
 
     return axiosInstance.get(url, {
-      params: { page, size },
+      params: { page, size, allocationId: params.allocationId, logicalActivityId: params.logicalActivityId },
     });
   },
 

@@ -1,4 +1,12 @@
-import type { JobStepDto, StepStatus } from "../../../types/dto/generation.dto";
+import type { JobStepDto, StepStatus } from "../../types/dto/generation.dto";
+
+interface StepTimelineProps {
+  steps: JobStepDto[];
+  jobId: string;
+  onRetryStep: (stepId: string) => void;
+  onDismissStep: (stepId: string) => void;
+  retryingStepId: string | null;
+}
 
 const STEP_LABELS: Record<string, string> = {
   RESEARCH: "Research",

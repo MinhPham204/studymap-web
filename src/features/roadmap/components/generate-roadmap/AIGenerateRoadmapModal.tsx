@@ -165,6 +165,7 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
   };
 
   useEffect(() => {
+    if (!isOpen) return;
     const getRoadmapCategories = async () => {
       try {
         const response = await RoadmapService.getRoadmapCategories();
@@ -174,7 +175,7 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
       }
     };
     getRoadmapCategories();
-  }, []);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

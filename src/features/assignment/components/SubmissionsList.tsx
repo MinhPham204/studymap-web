@@ -13,6 +13,8 @@ import { useSubmission } from "../hooks/useSubmission";
 
 interface SubmissionsListProps {
   assignmentId: string;
+  allocationId?: string;
+  logicalActivityId?: string;
   assignmentTitle: string;
   onClose: () => void;
   mode?: "modal" | "page";
@@ -88,12 +90,14 @@ const fadeUp = {
   show: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1], delay: i * 0.06 },
+    transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] as const, delay: i * 0.06 },
   }),
 };
 
 export default function SubmissionsList({
   assignmentId,
+  allocationId,
+  logicalActivityId,
   assignmentTitle,
   onClose,
   mode = "modal",
@@ -110,6 +114,8 @@ export default function SubmissionsList({
 
   const { submissions, isLoading, pagination, fetchSubmissions } = useSubmission({
     assignmentId,
+    allocationId,
+    logicalActivityId,
     onSuccess: () => {},
     onError: (err) => console.error("Failed to fetch submissions:", err),
   });
@@ -190,6 +196,7 @@ export default function SubmissionsList({
         gradeNum,
         feedbackInput,
       );
+      if (!response.result) throw new Error("Missing graded submission response");
       const updatedSubmission = AssignmentService.mapSubmission(response.result);
       setSelectedSubmission(updatedSubmission);
       await fetchSubmissions({ assignmentId, page, size: 10 });
@@ -400,7 +407,7 @@ export default function SubmissionsList({
               initial={{ opacity: 0, scale: 0.97, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
-              transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+              transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] as const }}
               className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl border border-black/[0.1] bg-white shadow-[0_32px_80px_rgba(0,0,0,0.22)]"
             >
               {/* Review panel header */}

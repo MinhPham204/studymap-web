@@ -192,14 +192,14 @@ export const QuizService = {
     return axiosInstance.post(url, data);
   },
 
-  getAttemptCount: (quizId: string, allocationId?: string): Promise<number> => {
+  getAttemptCount: (quizId: string, allocationId?: string, logicalActivityId?: string): Promise<number> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/count`;
-    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
+    return axiosInstance.get(url, { params: allocationId ? { allocationId, logicalActivityId } : undefined });
   },
 
-  getStudentAttemptsForQuiz: (quizId: string, allocationId?: string): Promise<ApiResponse<QuizAttemptSummaryEntry[]>> => {
+  getStudentAttemptsForQuiz: (quizId: string, allocationId?: string, logicalActivityId?: string): Promise<ApiResponse<QuizAttemptSummaryEntry[]>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/my`;
-    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
+    return axiosInstance.get(url, { params: allocationId ? { allocationId, logicalActivityId } : undefined });
   },
 
   getTeacherQuizAttempts: (
@@ -236,9 +236,10 @@ export const QuizService = {
     quizId: string,
     allocationId?: string,
     roadmapVersionId?: string,
+    logicalActivityId?: string,
   ): Promise<ApiResponse<GetQuizAttemptResponse>> => {
     const url = `${CONTEXT_PATH}/api/v1/quiz-attempts/active`;
-    const params = { quizId, allocationId, roadmapVersionId };
+    const params = { quizId, allocationId, roadmapVersionId, logicalActivityId };
     return axiosInstance.get(url, { params });
   },
 
@@ -248,9 +249,10 @@ export const QuizService = {
   startQuizAttempt: (
     quizId: string,
     allocationId?: string,
+    logicalActivityId?: string,
   ): Promise<ApiResponse<QuizAttemptStatus>> => {
     const url = `${CONTEXT_PATH}/api/v1/quizzes/${quizId}/attempts/start`;
-    return axiosInstance.post(url, undefined, { params: allocationId ? { allocationId } : undefined });
+    return axiosInstance.post(url, undefined, { params: allocationId ? { allocationId, logicalActivityId } : undefined });
   },
 
   // Get attempt status (questions + state)

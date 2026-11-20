@@ -10,6 +10,7 @@ import { storageService } from '../../../service/storage.service';
 interface UseSubmissionOptions {
   assignmentId: string;
   allocationId?: string;
+  logicalActivityId?: string;
   onSuccess?: () => void;
   onError?: (error: Error) => void;
 }
@@ -40,6 +41,7 @@ const toError = (err: unknown, fallbackMessage: string): Error => {
 export function useSubmission({
   assignmentId,
   allocationId,
+  logicalActivityId,
   onSuccess,
   onError,
 }: UseSubmissionOptions) {
@@ -83,6 +85,8 @@ export function useSubmission({
           {
             page,
             size,
+            allocationId,
+            logicalActivityId,
           },
         );
 
@@ -117,7 +121,7 @@ export function useSubmission({
         setIsLoading(false);
       }
     },
-    [assignmentId],
+    [assignmentId, allocationId, logicalActivityId],
   );
 
   // Fetch my submission (student view)
@@ -130,7 +134,7 @@ export function useSubmission({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await AssignmentService.getMySubmission(assignmentId, allocationId);
+      const response = await AssignmentService.getMySubmission(assignmentId, allocationId, logicalActivityId);
       const submission = response.result
         ? AssignmentService.mapSubmission(response.result)
         : null;
@@ -150,7 +154,7 @@ export function useSubmission({
     } finally {
       setIsLoading(false);
     }
-  }, [allocationId, assignmentId]);
+  }, [allocationId, assignmentId, logicalActivityId]);
 
   // Submit text content
   const submitText = useCallback(
@@ -172,9 +176,11 @@ export function useSubmission({
           {
             textContent: trimmedContent,
             allocationId,
+            logicalActivityId,
           },
         );
 
+        if (!response.result) throw new Error("Submission was not returned by the server.");
         const newSubmission = AssignmentService.mapSubmission(response.result);
         setMySubmission(newSubmission);
         onSuccessRef.current?.();
@@ -188,7 +194,7 @@ export function useSubmission({
         setIsSubmitting(false);
       }
     },
-    [allocationId, assignmentId],
+    [allocationId, assignmentId, logicalActivityId],
   );
 
   // Submit one or more files
@@ -209,7 +215,7 @@ export function useSubmission({
         const uploadedFileIds: string[] = [];
 
         for (const [index, file] of files.entries()) {
-          const fileKey = `${assignmentId}:${allocationId ?? "shared"}:${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+          const fileKey = `${assignmentId}:${allocationId ?? "shared"}:${logicalActivityId ?? "legacy"}:${file.name}:${file.size}:${file.lastModified}:${file.type}`;
           let fileId = uploadedEvidenceByFileKey.current.get(fileKey);
           if (!fileId) {
             const uploadResponse = await storageService.upload(file);
@@ -228,9 +234,11 @@ export function useSubmission({
           {
             fileIds: uploadedFileIds,
             allocationId,
+            logicalActivityId,
           },
         );
 
+        if (!response.result) throw new Error("Submission was not returned by the server.");
         const newSubmission = AssignmentService.mapSubmission(response.result);
         uploadedEvidenceByFileKey.current.clear();
         setUploadProgress(100);
@@ -247,7 +255,7 @@ export function useSubmission({
         setUploadProgress(0);
       }
     },
-    [allocationId, assignmentId],
+    [allocationId, assignmentId, logicalActivityId],
   );
 
   // Delete my submission

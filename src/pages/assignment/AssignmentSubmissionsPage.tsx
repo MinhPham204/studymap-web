@@ -16,7 +16,7 @@ const fadeUp = {
   show: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: i * 0.08 },
+    transition: { duration: 0.6, ease: [0.32, 0.72, 0, 1] as const, delay: i * 0.08 },
   }),
 };
 
@@ -32,6 +32,8 @@ export default function AssignmentSubmissionsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const searchParams = new URLSearchParams(location.search);
+  const allocationId = searchParams.get("allocationId") || undefined;
+  const logicalActivityId = searchParams.get("logicalActivityId") || undefined;
   const assignmentTitle =
     assignment?.title || state?.assignmentTitle || searchParams.get("title") || "Submissions";
   const returnTo =
@@ -50,6 +52,20 @@ export default function AssignmentSubmissionsPage() {
     const fetchAssignment = async () => {
       try {
         setIsLoading(true);
+        if (allocationId) {
+          const matches: AssignmentListItem[] = [];
+          let page = 1;
+          let totalPages = 1;
+          do {
+            const response = await AssignmentService.getTeacherWorkspace({ roadmapId, allocationId, page, size: 100 });
+            if (!response.result) throw new Error("Class assignment could not be loaded.");
+            matches.push(...AssignmentService.mapAssignments(response.result.data).filter(item => item.id === assignmentId && (!logicalActivityId || item.logicalActivityId === logicalActivityId)));
+            totalPages = response.result.totalPages;
+            page++;
+          } while (page <= totalPages && !(logicalActivityId && matches.length));
+          setAssignment(matches.length === 1 ? matches[0] : null);
+          return;
+        }
         const response = await AssignmentService.getAssignment(assignmentId);
         setAssignment(
           response.result ? AssignmentService.mapAssignment(response.result) : null,
@@ -62,7 +78,7 @@ export default function AssignmentSubmissionsPage() {
       }
     };
     void fetchAssignment();
-  }, [assignmentId]);
+  }, [assignmentId, allocationId, logicalActivityId, roadmapId]);
 
   if (!assignmentId) {
     return <Navigate to={returnTo} replace />;
@@ -166,6 +182,8 @@ export default function AssignmentSubmissionsPage() {
         >
           <SubmissionsList
             assignmentId={assignmentId}
+            allocationId={allocationId}
+            logicalActivityId={logicalActivityId}
             assignmentTitle={assignmentTitle}
             onClose={() => navigate(returnTo)}
             mode="page"

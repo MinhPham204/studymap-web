@@ -28,10 +28,10 @@ function Footer() {
           <Link to="/" className="inline-flex items-center gap-3">
             <img
               src="/images/logo-icon.png"
-              alt="Memap logo"
+              alt="StudyMap logo"
               className="w-10 h-10"
             />
-            <span className="text-xl font-bold text-ink-900">Memap</span>
+            <span className="text-xl font-bold text-ink-900">StudyMap</span>
           </Link>
           <p className="mt-4 text-sm leading-7 text-ink-500">
             Build structured learning paths, run quizzes, review progress, and
@@ -76,7 +76,7 @@ function Footer() {
       <div className="border-t border-ink-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-5 text-sm text-ink-500 md:flex-row md:items-center md:justify-between lg:px-12">
           <div className="flex flex-wrap items-center gap-4">
-            <p>&copy; 2026 Memap</p>
+            <p>&copy; 2026 StudyMap</p>
             <Link to="/about" className="transition-colors hover:text-primary-600">
               About
             </Link>

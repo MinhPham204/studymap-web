@@ -47,6 +47,8 @@ export interface QuizUserStatus {
 
 // Quiz Types
 export interface Quiz {
+  logicalActivityId?: string;
+  scopedAttemptsCount?: number;
   knowledgeCheckPublicationId?: string;
   id: string;
   title: string;

@@ -20,7 +20,7 @@ const fadeUp = {
   show: (delay = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay },
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const, delay },
   }),
 };
 
@@ -39,6 +39,8 @@ export default function AssignmentSubmissionPage() {
     () => new URLSearchParams(location.search),
     [location.search],
   );
+  const requestedAllocationId = searchParams.get("allocationId") || undefined;
+  const requestedLogicalId = searchParams.get("logicalActivityId") || undefined;
 
   useEffect(() => {
     if (!assignmentId) {
@@ -49,6 +51,20 @@ export default function AssignmentSubmissionPage() {
     const fetchAssignment = async () => {
       try {
         setIsLoading(true);
+        if (requestedAllocationId && !searchParams.get("roadmapVersionId")) {
+          const matches: AssignmentListItem[] = [];
+          let page = 1;
+          let totalPages = 1;
+          do {
+            const response = await AssignmentService.getStudentWorkspace({ roadmapId, allocationId: requestedAllocationId, page, size: 100 });
+            if (!response.result) throw new Error("Assignment scope could not be loaded.");
+            matches.push(...AssignmentService.mapAssignments(response.result.data).filter(item => item.id === assignmentId && (!requestedLogicalId || item.logicalActivityId === requestedLogicalId)));
+            totalPages = response.result.totalPages;
+            page++;
+          } while (page <= totalPages && !(requestedLogicalId && matches.length));
+          setAssignment(matches.length === 1 ? matches[0] : null);
+          return;
+        }
         const response = await AssignmentService.getAssignment(assignmentId);
         setAssignment(
           response.result ? AssignmentService.mapAssignment(response.result) : null,
@@ -62,7 +78,7 @@ export default function AssignmentSubmissionPage() {
     };
 
     void fetchAssignment();
-  }, [assignmentId]);
+  }, [assignmentId, roadmapId, requestedAllocationId, requestedLogicalId, searchParams]);
 
   const assignmentTitle =
     assignment?.title ||
@@ -86,6 +102,7 @@ export default function AssignmentSubmissionPage() {
   const deadlineDate = assignmentEndDate ? new Date(assignmentEndDate) : null;
   const historyReadOnly = searchParams.get("historyReadOnly") === "true";
   const allocationId = searchParams.get("allocationId") || assignment?.allocationId || undefined;
+  const logicalActivityId = requestedLogicalId || assignment?.logicalActivityId;
   const isEditable =
     !historyReadOnly && (
     assignment?.canEditSubmission ??
@@ -193,6 +210,7 @@ export default function AssignmentSubmissionPage() {
               <FileSubmission
                 assignmentId={assignmentId}
                 allocationId={allocationId}
+                logicalActivityId={logicalActivityId}
                 assignmentTitle={assignmentTitle}
                 onSubmitSuccess={() => {}}
                 onCancel={() => navigate(returnTo)}
@@ -203,6 +221,7 @@ export default function AssignmentSubmissionPage() {
               <TextSubmission
                 assignmentId={assignmentId}
                 allocationId={allocationId}
+                logicalActivityId={logicalActivityId}
                 assignmentTitle={assignmentTitle}
                 onSubmitSuccess={() => {}}
                 onCancel={() => navigate(returnTo)}

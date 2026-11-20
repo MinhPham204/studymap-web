@@ -10,7 +10,7 @@ import { TimeElapsed } from "../../components/generation/TimeElapsed";
 import { Spinner } from "../../components/generation/Spinner";
 import StepTimeline from "../../components/generation/StepTimeline";
 import { setSteps } from "../../store/slices/generation/generationSlice";
-import type { RootState, AppDispatch } from "../../store";
+import type { RootState, AppDispatch } from "../../store/store";
 import { GenerationJobStatus } from "../../types/dto/generation.dto";
 
 const MAX_RETRIES = 3;

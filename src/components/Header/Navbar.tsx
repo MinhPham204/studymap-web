@@ -30,7 +30,8 @@ function Navbar({ compact = false }: NavbarProps) {
   const isTeacher = profile?.role === USER_ROLES.TEACHER;
   const visibleNavItems = useMemo(
     () => navItems
-      .filter((item) => (!item.teacherOnly || isTeacher) && !(isTeacher && item.to === "/my-learning"))
+      .filter((item) => (!item.teacherOnly || isTeacher)
+        && !(isTeacher && (item.to === "/my-learning" || item.to === "/flashcards")))
       .map((item) => item.roleAware
         ? { ...item, to: isTeacher ? "/flashcards/teacher" : "/flashcards/student" }
         : item),
@@ -46,7 +47,7 @@ function Navbar({ compact = false }: NavbarProps) {
   const location = useLocation();
   const primaryNavItems = useMemo(
     () => compact
-      ? visibleNavItems.filter((item) => compactPrimaryRoutes.has(item.to))
+      ? visibleNavItems.filter((item) => compactPrimaryRoutes.has(item.to) || item.to.startsWith("/flashcards/"))
       : visibleNavItems,
     [compact, visibleNavItems],
   );

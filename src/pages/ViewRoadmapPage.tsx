@@ -35,7 +35,9 @@ import {
 } from "../features/roadmap/utils/convert-data";
 import { exportRoadmapElementToPdf } from "../features/roadmap/utils/export-roadmap-pdf";
 import { RoadmapService } from "../service/roadmap.service";
+import { loadRoadmapView } from "../features/roadmap/loadRoadmapView";
 import { classroomService } from "../features/classes/class.service";
+import { loadAllocationTracking } from "../features/classes/allocationTracking";
 import { userService } from "../service/user.service";
 import {
   getMockCommunityOwnerById,
@@ -155,6 +157,8 @@ function ViewRoadmapPage() {
   const query = new URLSearchParams(location.search);
   const allocationId = query.get("allocationId") || undefined;
   const classId = query.get("classId") || undefined;
+  const requestedTopic = allocationId && classId ? query.get("nodeId") : null;
+  const openedTopic = useRef<string | null>(null);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const roadmapExportRef = useRef<HTMLDivElement | null>(null);
@@ -183,6 +187,15 @@ function ViewRoadmapPage() {
     };
   }, [openAction]);
 
+  useEffect(() => {
+    if (!requestedTopic || !showContent || roadmap?.id !== id || !nodes.some(node => node.id === requestedTopic)) return;
+    if (openedTopic.current === location.key) return;
+    openedTopic.current = location.key;
+    const request = { nodeId: requestedTopic, nonce: Date.now() };
+    setFocusRequest(request);
+    setContinueRequest(request);
+  }, [requestedTopic, showContent, roadmap?.id, id, nodes, location.key]);
+
   const loadRoadmapForView = useCallback(async () => {
     if (allocationId && classId) {
       const { published } = await classroomService.publishedAllocation(classId, allocationId);
@@ -206,31 +219,7 @@ function ViewRoadmapPage() {
       return RoadmapService.getPublicRoadmapById(id || "");
     }
 
-    // The legacy roadmap endpoint supplies access-checked metadata, while
-    // learner-facing content must come from an immutable Published snapshot.
-    const publishedResponse = await RoadmapService.getCurrentPublishedRoadmap(id || "");
-    const published = publishedResponse.result;
-    const roadmapResponse = await RoadmapService.getRoadmapById(id || "");
-    const roadmap = roadmapResponse.result;
-    if (!published || !roadmap) throw new Error("The Published roadmap could not be loaded.");
-    const legacyTrackingByNode = new Map(
-      (roadmap.nodes || []).map((node) => [node.nodeId, node.trackingStatus]),
-    );
-
-    return {
-      ...roadmapResponse,
-      result: {
-        ...roadmap,
-        name: published.name,
-        description: published.description,
-        nodes: (published.nodes || []).map((node) => ({
-          ...node,
-          trackingStatus: legacyTrackingByNode.get(node.nodeId) ?? node.trackingStatus,
-        })),
-        edges: published.edges || [],
-        category: published.category,
-      },
-    };
+    return loadRoadmapView(id || "");
   }, [allocationId, classId, id, isCommunityPreview]);
 
   const {
@@ -1053,9 +1042,7 @@ function ViewRoadmapPage() {
       const result = (await loadRoadmapForView()).result;
       if (!result) return;
 
-      const tracking = allocationId
-        ? (await RoadmapService.getTracking(id || "", allocationId)).result?.nodeTrackingStatus
-        : undefined;
+      const tracking = allocationId && classId ? await loadAllocationTracking(classId, allocationId, id || "") : undefined;
       const trackingByNode = new Map((tracking || []).map(item => [item.nodeId, item.trackingStatus]));
       const mappedNodes = convertToTopics(result.nodes || []).map(node => ({
         ...node,
@@ -1081,9 +1068,7 @@ function ViewRoadmapPage() {
       .then(async (res) => {
         if (!res?.result) return;
 
-        const tracking = allocationId
-          ? (await RoadmapService.getTracking(id || "", allocationId)).result?.nodeTrackingStatus
-          : undefined;
+        const tracking = allocationId && classId ? await loadAllocationTracking(classId, allocationId, id || "") : undefined;
         const trackingByNode = new Map((tracking || []).map(item => [item.nodeId, item.trackingStatus]));
         const mappedNodes = convertToTopics(res?.result?.nodes || []).map(node => ({
           ...node,

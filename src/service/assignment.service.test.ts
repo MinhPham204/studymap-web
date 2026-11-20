@@ -3,7 +3,7 @@ import AssignmentService from "./assignment.service";
 import axiosInstance from "./axios-instance";
 
 describe("Assignment asset scheduling payload", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it("omits Start and End for newly created assets", async () => {
     const post = vi.spyOn(axiosInstance, "post").mockResolvedValue({ data: { result: { id: "assignment-1" } } });
