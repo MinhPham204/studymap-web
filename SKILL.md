@@ -1,12 +1,12 @@
 ---
 name: memap-frontend-design
 description: >
-  Apply MeMap frontend visual conventions when planning, building or reviewing
+  Apply StudyMap frontend visual conventions when planning, building or reviewing
   its UI: use existing theme tokens, typography and phase-specific states.
-  For MeMap/StudyMap app screens; does not authorize a redesign or feature implementation.
+  For StudyMap app screens; does not authorize a redesign or feature implementation.
 ---
 
-# MeMap frontend design
+# StudyMap frontend design
 
 Read [AGENTS.md](AGENTS.md) for working rules and [DESIGN.md](DESIGN.md) for the maintained design reference. Read only the relevant component/source and task/change; do not copy a second palette into this skill.
 

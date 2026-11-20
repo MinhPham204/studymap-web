@@ -13,7 +13,7 @@ vi.mock("../features/billing/usePaymentOrderLookup", () => ({ usePaymentOrderLoo
 vi.mock("../service/payment.service", () => ({ PaymentService: { cancelPaymentOrder: vi.fn() } }));
 
 const order = (status: string) => ({
-  id: "order-1", orderCode: 123, orderType: "PRO_PERIOD", productCode: "PRO_MONTHLY", displayName: "MeMap Pro",
+  id: "order-1", orderCode: 123, orderType: "PRO_PERIOD", productCode: "PRO_MONTHLY", displayName: "StudyMap Pro",
   amountVnd: 99000, currency: "VND", status, checkoutUrl: null, linkExpiresAt: null, createdAt: "2026-12-01T00:00:00Z",
 });
 

@@ -1,9 +1,9 @@
 ---
-description: 'Use when styling or reviewing MeMap colors and light/dark theme. Follow DESIGN.md and src/index.css; preserve legacy/user content outside the requested change.'
+description: 'Use when styling or reviewing StudyMap colors and light/dark theme. Follow DESIGN.md and src/index.css; preserve legacy/user content outside the requested change.'
 applyTo: ['src/**/*.tsx', 'src/**/*.css', 'src/**/*.ts']
 ---
 
-# MeMap — hướng dẫn màu
+# StudyMap — hướng dẫn màu
 
 Đọc `AGENTS.md`, `DESIGN.md` mục màu/theme và `docs/palette.md` trước khi thay màu trong một task UI. Nguồn token thực thi là `src/index.css`; không dùng một bảng màu độc lập trong instruction này.
 

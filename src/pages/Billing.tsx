@@ -364,7 +364,7 @@ export default function Billing() {
           <div className="grid gap-10 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
             <div>
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-primary-100 backdrop-blur">
-                <Sparkles className="h-4 w-4" /> MeMap plans
+                <Sparkles className="h-4 w-4" /> StudyMap plans
               </div>
               <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
                 Learn <span className="text-cyan-300">your way.</span>

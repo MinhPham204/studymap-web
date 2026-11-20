@@ -5,11 +5,25 @@ import type { RoadmapPublishedResponse } from "../../types/dto/roadmap.dto";
 
 export type ClassStudent = { userId: string; displayName: string; joinedAt: string };
 export type Classroom = {
-  classId: string; name: string; description: string; ownerId: string;
+  classId: string; name: string; description: string; ownerId: string; bannerId?: string | null;
   owner: boolean; studentCount: number; joinCode?: string;
   createdAt: string; updatedAt: string; students?: ClassStudent[];
+  teacherProfile?: { displayName: string; avatarUrl?: string };
+  studentProfiles?: Record<string, { displayName: string; avatarUrl?: string | null }>;
+  academicTerm?: string | null; enrollmentOpen?: boolean; settingsRevision?: number; joinedAt?: string | null;
 };
-export type ClassInput = { name: string; description: string };
+export type ClassProgress = { scope: "CLASS" | "PERSONAL"; completed: number; total: number; calculatedAt: string };
+export type UpcomingClassItem = {
+  classId: string; className: string; roadmapId: string; allocationId: string;
+  assignmentId: string; logicalActivityId: string; title: string; dueAt: string; status: string;
+};
+export type ClassesUpcoming = { items: UpcomingClassItem[]; nextByClass: Record<string, UpcomingClassItem> };
+export type RecentClassItem = {
+  type: "ROADMAP_ASSIGNED" | "RESOURCE_PUBLISHED"; classId: string; className: string;
+  roadmapId: string; allocationId: string; title: string; occurredAt: string;
+  nodeId?: string; resourceId?: string;
+};
+export type ClassInput = { name: string; description: string; bannerId?: string; academicTerm?: string | null; requestId?: string; expectedRevision?: number };
 export type Invitation = { name: string; description: string; joined: boolean };
 export type ClassGroup = {
   groupId: string; classId: string; name: string; members: ClassStudent[];
@@ -19,8 +33,14 @@ export type GroupInput = { name: string; studentIds: string[] };
 export type ClassAnnouncement = {
   announcementId: string; classId: string; groupId?: string | null; title: string; body: string;
   createdAt: string; pendingNotifications?: number;
+  revision?: number; pinned?: boolean; updatedAt?: string | null;
+  bodyFormat?: "PLAIN_TEXT" | "MARKDOWN"; bodySource?: string;
+  author?: { displayName: string; avatarUrl?: string | null };
+  audience?: { type: "WHOLE_CLASS" | "GROUP"; groupId?: string | null; displayName: string };
 };
-export type AnnouncementInput = { requestId: string; title: string; body: string; groupId: string | null };
+export type AnnouncementInput = { requestId: string; title: string; body: string; groupId: string | null; bodyFormat?: "PLAIN_TEXT" | "MARKDOWN" };
+export type AnnouncementEdit = Omit<AnnouncementInput, "groupId"> & { expectedRevision: number; notifyStudents: boolean };
+export type AnnouncementPage = { items: ClassAnnouncement[]; nextCursor?: string | null };
 export type ActivityRequirement = { logicalActivityId: string; assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD"; assetId: string; required: boolean };
 export type AllocationSchedule = { startAt: string | null; deadlineAt: string | null; nodeDeadlines: Record<string, string>; activityDeadlines?: Record<string, string> };
 export type AllocationActivity = ActivityRequirement & { placementId?: string | null; nodeId?: string | null; title: string; effectiveStartAt?: string | null; effectiveDeadlineAt?: string | null };
@@ -48,10 +68,19 @@ export function classError(error: unknown): string {
 }
 
 export const classroomService = {
+  progress: () => result<Record<string, ClassProgress>>(axiosInstance.get(`${path}/dashboard/progress`)),
+  upcoming: () => result<ClassesUpcoming>(axiosInstance.get(`${path}/dashboard/upcoming`)),
+  recentContent: () => result<RecentClassItem[]>(axiosInstance.get(`${path}/dashboard/recent-content`)),
   list: () => result<Classroom[]>(axiosInstance.get(path)),
   get: (classId: string) => result<Classroom>(axiosInstance.get(`${path}/${id(classId)}`)),
   create: (input: ClassInput) => result<Classroom>(axiosInstance.post(path, input)),
   edit: (classId: string, input: ClassInput) => result<Classroom>(axiosInstance.put(`${path}/${id(classId)}`, input)),
+  rotateInvitation: (classId: string, input: { requestId: string; expectedRevision: number }) =>
+    result<Classroom>(axiosInstance.post(`${path}/${id(classId)}/invitations/rotate`, input)),
+  setEnrollment: (classId: string, input: { requestId: string; expectedRevision: number; enrollmentOpen: boolean }) =>
+    result<Classroom>(axiosInstance.patch(`${path}/${id(classId)}/enrollment`, input)),
+  exportLog: (classId: string, from: string, to: string) =>
+    axiosInstance.get<Blob, Blob>(`${path}/${id(classId)}/audit/export`, { params: { from, to }, responseType: "blob" }),
   preview: (code: string) => result<Invitation>(axiosInstance.post(`${path}/invitations/preview`, { code })),
   join: (code: string) => result<Classroom>(axiosInstance.post(`${path}/join`, { code })),
   leave: (classId: string): Promise<ApiResponse<void>> => axiosInstance.delete(`${path}/${id(classId)}/membership`),
@@ -65,6 +94,14 @@ export const classroomService = {
   deleteGroup: (classId: string, groupId: string): Promise<ApiResponse<void>> =>
     axiosInstance.delete(`${path}/${id(classId)}/groups/${id(groupId)}`),
   announcements: (classId: string) => result<ClassAnnouncement[]>(axiosInstance.get(`${path}/${id(classId)}/announcements`)),
+  announcementPage: (classId: string, filter: { audience: string; groupId?: string; cursor?: string; limit?: number }) =>
+    result<AnnouncementPage>(axiosInstance.get(`${path}/${id(classId)}/announcements/page`, { params: filter })),
+  editAnnouncement: (classId: string, announcementId: string, input: AnnouncementEdit) =>
+    result<ClassAnnouncement>(axiosInstance.put(`${path}/${id(classId)}/announcements/${id(announcementId)}`, input)),
+  pinAnnouncement: (classId: string, announcementId: string, input: { requestId: string; expectedRevision: number; pinned: boolean }) =>
+    result<ClassAnnouncement>(axiosInstance.patch(`${path}/${id(classId)}/announcements/${id(announcementId)}/pin`, input)),
+  deleteAnnouncement: (classId: string, announcementId: string, input: { requestId: string; expectedRevision: number }): Promise<ApiResponse<void>> =>
+    axiosInstance.delete(`${path}/${id(classId)}/announcements/${id(announcementId)}`, { params: input }),
   announce: (classId: string, input: AnnouncementInput) =>
     result<ClassAnnouncement>(axiosInstance.post(`${path}/${id(classId)}/announcements`, input)),
   retryAnnouncement: (classId: string, announcementId: string) =>

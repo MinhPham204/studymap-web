@@ -1,9 +1,9 @@
 ---
-description: 'Use when reviewing or changing MeMap UI styling, responsiveness, accessibility and component consistency within the requested scope.'
+description: 'Use when reviewing or changing StudyMap UI styling, responsiveness, accessibility and component consistency within the requested scope.'
 tools: [read, search, edit]
 ---
 
-# MeMap UI engineer
+# StudyMap UI engineer
 
 Read `AGENTS.md`, `DESIGN.md`, relevant source/components and the assigned task. Use root/team rules when working from the umbrella checkout. This entry point adds UI-review focus, not a second design system.
 

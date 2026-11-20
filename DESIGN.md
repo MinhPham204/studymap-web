@@ -1,6 +1,6 @@
-# MeMap — Hướng dẫn thiết kế frontend
+# StudyMap — Hướng dẫn thiết kế frontend
 
-Cập nhật: 21/10/2026. Phạm vi: ứng dụng học tập MeMap/StudyMap cho giáo viên và học sinh, gồm editor, reader, lớp học, assessment, My Learning, báo cáo và Community. Đây là tài liệu thiết kế; cập nhật tài liệu không cho phép đổi giao diện hoặc coi các tính năng phase tương lai đã được triển khai.
+Cập nhật: 21/10/2026. Phạm vi: ứng dụng học tập StudyMap cho giáo viên và học sinh, gồm editor, reader, lớp học, assessment, My Learning, báo cáo và Community. Đây là tài liệu thiết kế; cập nhật tài liệu không cho phép đổi giao diện hoặc coi các tính năng phase tương lai đã được triển khai.
 
 ## 1. Nguồn và thứ tự áp dụng
 
@@ -8,7 +8,7 @@ Cập nhật: 21/10/2026. Phạm vi: ứng dụng học tập MeMap/StudyMap cho
 - Hành vi nghiệp vụ: yêu cầu đã xác nhận, [DECISIONS](../docs/implementation-plan/DECISIONS.md), specs của change và [ACCEPTANCE](../docs/implementation-plan/ACCEPTANCE.md). Thiết kế không tự chốt ngưỡng đạt, cách đo video, khóa sau hạn hoặc kế thừa kết quả.
 - Tài liệu này là đầu mối hướng dẫn visual. Màu/font đang tồn tại kiểm tra ở [src/index.css](src/index.css); [docs/palette.md](docs/palette.md) là bản tra cứu màu. Các instruction/skill chỉ dẫn đến các nguồn này, không duy trì palette/font khác.
 - [src/App.css](src/App.css) còn biến legacy; [tailwind.config.js](tailwind.config.js) còn khai báo font cũ. Không tự nhập lại cấu hình cũ, thêm font hoặc sửa CSS để khớp một tài liệu lỗi thời.
-- Khi nguồn khác nhau, ghi rõ khác biệt và phạm vi cần quyết định; giữ giao diện đang có trong task chỉ sửa tài liệu. Không áp dụng một bộ thiết kế marketing của sản phẩm khác lên MeMap.
+- Khi nguồn khác nhau, ghi rõ khác biệt và phạm vi cần quyết định; giữ giao diện đang có trong task chỉ sửa tài liệu. Không áp dụng một bộ thiết kế marketing của sản phẩm khác lên StudyMap.
 
 ## 2. Màu và theme hiện có
 

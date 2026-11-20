@@ -1,5 +1,5 @@
 import { useKeycloak } from "../../lib/keycloak-provider";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BsPerson } from "react-icons/bs";
 import { FaBars } from "react-icons/fa";
 import { GiNetworkBars } from "react-icons/gi";
@@ -13,10 +13,13 @@ import LeftMenu from "./LeftMenu";
 import Navbar from "./Navbar";
 
 type MainHeaderProps = {
-  variant?: "default" | "compact";
+  variant?: "default" | "compact" | "classes";
+  children?: ReactNode;
 };
 
-function MainHeader({ variant = "default" }: MainHeaderProps) {
+function MainHeader({ variant = "default", children }: MainHeaderProps) {
+  const classesHeader = variant === "classes";
+  const compact = variant !== "default";
   const [openAccount, setOpenAccount] = useState(false);
   const [openLeftMenu, setOpenLeftMenu] = useState(false);
   const profile = useAppSelector((state) => state.auth.user.profile);
@@ -65,10 +68,11 @@ function MainHeader({ variant = "default" }: MainHeaderProps) {
       },
     },
   ];
+
   return (
     <div className={`relative z-50 flex items-center justify-between ${
-      variant === "compact"
-        ? "gap-3 px-4 py-2.5 sm:px-6 lg:px-6 xl:px-10"
+      compact
+        ? classesHeader ? "gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 sm:px-6" : "gap-3 px-4 py-2.5 sm:px-6 lg:px-6 xl:px-10"
         : "lg:px-30 pt-10 p-4"
     }`}>
       {isLogout && (
@@ -87,27 +91,27 @@ function MainHeader({ variant = "default" }: MainHeaderProps) {
       )}
       {/* Logo */}
       <div
-        className={`flex shrink-0 cursor-pointer items-center ${variant === "compact" ? "gap-2" : "gap-3"}`}
+        className={`flex shrink-0 cursor-pointer items-center ${compact ? "gap-2" : "gap-3"}`}
         onClick={() => {
           navigate("/");
         }}
       >
-        <img src="/images/logo-icon.png" className={variant === "compact" ? "h-auto w-6" : "w-[28px] h-auto"} />
-        <span className={`font-bold text-black ${variant === "compact" ? "text-lg" : "text-xl"}`}>Memap</span>
+        <img src="/images/logo-icon.png" className={compact ? "h-auto w-6" : "w-[28px] h-auto"} />
+        <span className={`font-bold text-black ${compact ? "text-lg" : "text-xl"}`}>StudyMap</span>
       </div>
 
-      {/* Navbar - chỉ hiện trên lg */}
+      {classesHeader ? children :
       <div className="relative hidden lg:block z-100">
-        <Navbar compact={variant === "compact"} />
-      </div>
+        <Navbar compact={compact} />
+      </div>}
 
       {/* Bell + Avatar trên lg */}
       {profile ? (
-        <div className={`relative hidden items-center lg:flex ${variant === "compact" ? "gap-1.5" : "gap-2"}`}>
+        <div className={`relative hidden items-center lg:flex ${compact ? "gap-1.5" : "gap-2"}`}>
           <Notification />
 
           <img
-            className={`cursor-pointer rounded-full ${variant === "compact" ? "h-8 w-8" : "w-[38px] h-[38px]"}`}
+            className={`cursor-pointer rounded-full ${compact ? "h-8 w-8" : "w-[38px] h-[38px]"}`}
             src={profile?.avatar || "/images/avatar.jpg"}
             alt="avatar"
             onClick={() => setOpenAccount(!openAccount)}
@@ -119,7 +123,7 @@ function MainHeader({ variant = "default" }: MainHeaderProps) {
           )}
         </div>
       ) : (
-        <div className={`relative hidden items-center lg:flex ${variant === "compact" ? "gap-1.5" : "gap-2"}`}>
+        <div className={`relative hidden items-center lg:flex ${compact ? "gap-1.5" : "gap-2"}`}>
           <button
             className="cursor-pointer rounded-full border border-ink-300 bg-white px-4 py-2 text-sm font-medium text-ink-800 transition-colors duration-200 hover:border-primary-600 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/20"
             onClick={handleLogin}

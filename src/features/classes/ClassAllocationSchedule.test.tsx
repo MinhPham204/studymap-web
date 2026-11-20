@@ -24,6 +24,7 @@ it("keeps deadlines and requirements independent when one asset appears twice", 
   fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
   await waitFor(() => expect(setSchedule).toHaveBeenCalledWith("class", "allocation", expect.objectContaining({ activityDeadlines: { two: "2030-01-05T00:00:00Z" } })));
   await screen.findByText("Schedule saved.");
+  fireEvent.click(screen.getByText("Learning requirements", { selector: "summary span" }));
   fireEvent.click(screen.getAllByRole("checkbox")[1]);
   fireEvent.click(screen.getByRole("button", { name: "Save requirements" }));
   await waitFor(() => expect(setRequirements).toHaveBeenCalledWith("class", "allocation", [
@@ -67,10 +68,49 @@ it("retains unsaved dates and reports a failed request", async () => {
   expect(onSaved).not.toHaveBeenCalled();
 });
 
-it("shows learner dates and deadline fallback without teacher controls", () => {
+it("shows learner dates and deadline fallback without teacher controls", async () => {
   render(<ClassAllocationSchedule allocation={allocation} owner={false} onSaved={vi.fn()}/>);
   expect(screen.getByRole("region", { name: "Learning schedule" })).toBeTruthy();
   expect(screen.getByText(/Topic deadlines override/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save schedule" })).toBeNull();
-  expect(published).not.toHaveBeenCalled();
+  await waitFor(() => expect(learningItems).toHaveBeenCalledWith("class", "allocation"));
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("blocks writes after a load failure and supports retry", async () => {
+  learningItems.mockRejectedValueOnce(new Error("Activities unavailable"));
+  render(<ClassAllocationSchedule allocation={allocation} owner onSaved={vi.fn()}/>);
+  await screen.findByText("Activities unavailable");
+  expect((screen.getByRole("button", { name: "Save schedule" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Reload topics" }));
+  await screen.findByLabelText("Deadline: Topic one");
+  await waitFor(() => expect((screen.getByRole("button", { name: "Save schedule" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(setSchedule).not.toHaveBeenCalled();
+});
+
+it("retains requirement changes and reports a rejected save", async () => {
+  learningItems.mockResolvedValue([{ logicalActivityId: "quiz", nodeId: "node", assetId: "asset", assetType: "QUIZ", title: "Review", required: false }]);
+  setRequirements.mockRejectedValue(new Error("Requirements rejected"));
+  const saved = vi.fn();
+  render(<ClassAllocationSchedule allocation={allocation} owner onSaved={saved}/>);
+  await screen.findByLabelText("Deadline: Topic one");
+  fireEvent.click(screen.getByText("Learning requirements", { selector: "summary span" }));
+  const checkbox = await screen.findByRole("checkbox");
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole("button", { name: "Save requirements" }));
+  expect(await screen.findByText("Requirements rejected")).toBeTruthy();
+  expect((checkbox as HTMLInputElement).checked).toBe(true);
+  expect(screen.queryByText("Requirements saved.")).toBeNull();
+  expect(saved).not.toHaveBeenCalled();
+});
+
+it("shows effective learner deadlines and requirements without management controls", async () => {
+  learningItems.mockResolvedValue([{ logicalActivityId: "quiz", nodeId: "node", assetId: "asset", assetType: "QUIZ", title: "Read-only review", required: true, effectiveDeadlineAt: "2030-01-04T00:00:00Z" }]);
+  render(<ClassAllocationSchedule allocation={allocation} owner={false} onSaved={vi.fn()}/>);
+  await screen.findAllByText("Read-only review");
+  fireEvent.click(screen.getByText("Learning requirements", { selector: "summary" }));
+  expect(await screen.findByText("Required")).toBeTruthy();
+  expect(screen.getByText(/Due:/).textContent).toContain(new Date("2030-01-04T00:00:00Z").toLocaleString());
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
 });

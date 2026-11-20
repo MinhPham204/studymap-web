@@ -42,7 +42,7 @@ function Subscription() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className={`rounded-2xl p-3 ${isPro ? "bg-primary-50 text-primary-700" : "bg-ink-100 text-ink-600"}`}>{isPro ? <Sparkles className="h-5 w-5" /> : <BadgeCheck className="h-5 w-5" />}</div>
-              <div><p className="text-lg font-bold">{plan?.displayName ?? (isPro ? "MeMap PRO" : "MeMap FREE")}</p><p className="text-sm text-ink-500">{isPro ? "Đang sử dụng" : "Gói miễn phí"}</p></div>
+              <div><p className="text-lg font-bold">{plan?.displayName ?? (isPro ? "StudyMap PRO" : "StudyMap FREE")}</p><p className="text-sm text-ink-500">{isPro ? "Đang sử dụng" : "Gói miễn phí"}</p></div>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-semibold ${subscription.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-ink-100 text-ink-600"}`}>{subscription.status === "ACTIVE" ? "Đang hoạt động" : subscription.status}</span>
           </div>

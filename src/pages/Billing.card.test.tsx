@@ -25,7 +25,7 @@ vi.mock("../service/payment.service", () => ({
 }));
 
 const plan = (code: string, planType: string, amountVnd: number, paymentChannels?: string[]) => ({
-  code, displayName: code === "PRO_MONTHLY" ? "MeMap Pro" : code === "PREMIUM_MONTHLY" ? "MeMap Premium" : "Free",
+  code, displayName: code === "PRO_MONTHLY" ? "StudyMap Pro" : code === "PREMIUM_MONTHLY" ? "StudyMap Premium" : "Free",
   planType, amountVnd, periodUnit: "MONTH", periodCount: 1, creditsPerPeriod: 500, storageGb: 20, maxRoadmaps: 50,
   ...(paymentChannels ? { paymentChannels } : {}),
 });
@@ -40,7 +40,7 @@ const cardSubscription = (overrides: Record<string, unknown> = {}) => ({
   currentPeriodEnd: "2027-01-01T00:00:00Z", ...overrides,
 });
 const quote = {
-  currentPlanCode: "PRO_MONTHLY", targetPlanCode: "PREMIUM_MONTHLY", targetPlanName: "MeMap Premium",
+  currentPlanCode: "PRO_MONTHLY", targetPlanCode: "PREMIUM_MONTHLY", targetPlanName: "StudyMap Premium",
   sourcePeriodId: "p1", listPriceVnd: 180000, creditUnusedValueVnd: 24750, uploadUnusedValueVnd: 14850,
   roadmapUnusedValueVnd: 9900, discountVnd: 49500, payableVnd: 130500,
   newPeriodStart: "2026-12-10T00:00:00Z", newPeriodEnd: "2027-01-10T00:00:00Z",
