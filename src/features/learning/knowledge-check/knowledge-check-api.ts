@@ -11,7 +11,7 @@ const base = "/roadmap/api/v1/knowledge-check";
 // Generation can outlive the shared client's 15s default; backend provider transport times out at 60s.
 const generationOptions = { timeout: 75_000 };
 const reasons: KnowledgeCheckErrorCode[] = ["SOURCE_EMPTY", "SOURCE_CHANGED", "SOURCE_UNAVAILABLE", "FORBIDDEN", "INVALID_CONTENT",
-  "INVALID_AI_RESPONSE", "AI_TIMEOUT", "AI_UNAVAILABLE", "STORE_FAILED", "CONFLICT", "DRAFT_REPLACED"];
+  "INVALID_AI_RESPONSE", "AI_TIMEOUT", "AI_UNAVAILABLE", "INSUFFICIENT_CREDITS", "STORE_FAILED", "CONFLICT", "DRAFT_REPLACED"];
 async function call<T>(work: () => Promise<Envelope<T>>): Promise<T> {
   try {
     const response = await work();

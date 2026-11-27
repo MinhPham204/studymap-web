@@ -11,9 +11,14 @@ describe("node conversational chat HTTP budget", () => {
     await AIService.process(request);
     expect(axiosInstance.post).toHaveBeenCalledWith("/ai/ai", request, { timeout: 120_000 });
   });
-  it("retains existing HTTP options for node generation and other chat scopes", async () => {
+  it("waits long enough for a node draft, which is billed even if the browser gives up", async () => {
+    const request: AIRequest = { scope: EAIScope.NODE, mode: EAIMode.GENERATE, userPrompt: "Generate" };
+    await AIService.process(request);
+    expect(axiosInstance.post).toHaveBeenCalledWith("/ai/ai", request, { timeout: 120_000 });
+  });
+  it("retains existing HTTP options for the other requests", async () => {
     for (const request of [
-      { scope: EAIScope.NODE, mode: EAIMode.GENERATE, userPrompt: "Generate" },
+      { scope: EAIScope.ROADMAP, mode: EAIMode.GENERATE, userPrompt: "Roadmap job, answered at once" },
       { scope: EAIScope.ROADMAP, mode: EAIMode.CHAT, userPrompt: "Roadmap question" },
     ]) {
       await AIService.process(request);
