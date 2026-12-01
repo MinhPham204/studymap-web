@@ -14,6 +14,7 @@ import Access from "../../features/roadmap/components/access/Access";
 import EditRoadmapInfoModal from "../../features/roadmap/components/form/EditRoadmapInfoModal";
 import type { PlacementImpact, PlacementResolution, RoadmapAttachmentConflict, RoadmapInfo, RoadmapResponse } from "../../types/dto/roadmap.dto";
 import { useHocuspocusContext } from "../../features/roadmap/context/HocuspocusContext";
+import { useIsRoadmapOwner } from "../../features/roadmap/hooks/useIsRoadmapOwner";
 import { RoadmapService } from "../../service/roadmap.service";
 import { classroomService } from "../../features/classes/class.service";
 import {
@@ -45,6 +46,7 @@ function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderPro
   const [attachmentChoices, setAttachmentChoices] = useState<Record<string, "KEEP_PUBLISHED" | "USE_DRAFT">>({});
   const publishRequestId = useRef("");
   const importInputRef = useRef<HTMLInputElement>(null);
+  const isOwner = useIsRoadmapOwner(roadmap.ownerId);
 
   const { provider, nodesMap, edgesMap, roadmapInfoMap, persistenceStatus } =
     useHocuspocusContext();
@@ -371,13 +373,15 @@ function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderPro
           {persistenceStatus === "error" && "Draft save failed"}
           {persistenceStatus === "saved" && "Draft saved"}
         </div>
-        <button
+        {isOwner ? <button
           onClick={handlePublish}
           disabled={isPublishing}
           className="px-4 py-2 rounded-lg bg-primary-700 text-white text-sm font-medium hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPublishing ? "Publishing…" : "Publish"}
-        </button>
+        </button> : roadmap.ownerId ? <p className="rounded-full border border-ink-200 bg-ink-50 px-3 py-2 text-xs font-semibold text-ink-600">
+          Only the roadmap owner can publish
+        </p> : null}
       </div>
       {pendingPublish && <div className="fixed inset-0 z-[250] flex items-center justify-center bg-black/50 px-4" role="presentation">
         <section role="dialog" aria-modal="true" aria-labelledby="publish-redo-title" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-ink-200 bg-white p-5 shadow-xl">
