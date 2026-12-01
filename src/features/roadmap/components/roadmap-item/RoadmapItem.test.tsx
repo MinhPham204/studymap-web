@@ -203,3 +203,95 @@ describe("RoadmapItem category colour and detail", () => {
     expect(ring[1].getAttribute("stroke")).toMatch(/^#/);
   });
 });
+
+describe("RoadmapItem shared sources", () => {
+  const past = "2026-01-05T08:00:00Z";
+  const future = "2999-01-05T08:00:00Z";
+  const classSource = (allocationId: string, className: string, done: number, extra = {}) => ({
+    kind: "CLASS" as const, classId: `class-${allocationId}`, className, allocationId,
+    publishedAvailable: true, progress: { done, total: 8 }, ...extra,
+  });
+  const direct = { kind: "DIRECT" as const, publishedAvailable: true, progress: { done: 1, total: 8 } };
+  const grouped = {
+    ...roadmap, nodes: null as never,
+    sources: [classSource("a", "Alpha class", 3, { deadlineAt: past }), classSource("b", "Beta class", 0, { groupName: "Team A" }), direct],
+  };
+
+  it("keeps one title and offers each source as its own row with separate progress", () => {
+    render(<RoadmapItem roadmap={grouped} variant="shared" />);
+
+    expect(screen.getAllByText("Algorithms")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Algorithms" })).toBeNull();
+    expect(screen.getByText("3/8")).toBeTruthy();
+    expect(screen.getByText("0/8")).toBeTruthy();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.getByText(/^Due .*2026/)).toBeTruthy();
+    expect(screen.getByText("Beta class · Team A")).toBeTruthy();
+    expect(screen.queryByText("Shared directly")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Beta class/ }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1?classId=class-b&allocationId=b");
+  });
+
+  it("folds extra rows behind a button that reports its state and opens a direct share without class context", () => {
+    render(<RoadmapItem roadmap={grouped} variant="shared" />);
+    const more = screen.getByRole("button", { name: "+1 more" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(more);
+
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Shared directly/ }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");
+  });
+
+  it("does not open a row before its start date and flags unavailable content on its row only", () => {
+    render(<RoadmapItem variant="shared" roadmap={{ ...roadmap, sources: [
+      classSource("a", "Alpha class", 0, { startAt: future }),
+      classSource("b", "Beta class", 0, { publishedAvailable: false, progress: null }),
+    ] }} />);
+
+    expect(screen.getByText(/^Starts .*2999/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Alpha class/ })).toBeNull();
+    expect(screen.getByText("Published unavailable")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Beta class/ })).toBeTruthy();
+  });
+
+  it("opens a card with one class source from its title and shows that source", () => {
+    render(<RoadmapItem variant="shared" roadmap={{ ...roadmap, sources: [classSource("a", "Alpha class", 2, { deadlineAt: past })] }} />);
+
+    expect(screen.getByText("Class · Alpha class")).toBeTruthy();
+    expect(screen.getByText("Assigned")).toBeTruthy();
+    expect(screen.getByText("2/8")).toBeTruthy();
+    expect(screen.getByText(/^Due /)).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Algorithms" }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1?classId=class-a&allocationId=a");
+  });
+
+  it("does not open a card whose only assignment has not started", () => {
+    render(<RoadmapItem variant="shared" roadmap={{ ...roadmap, sources: [classSource("a", "Alpha class", 0, { startAt: future })] }} />);
+
+    expect(screen.queryByRole("button", { name: "Algorithms" })).toBeNull();
+    fireEvent.click(screen.getByText("Algorithms"));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByText(/^Starts /)).toBeTruthy();
+  });
+
+  it("labels a lone direct share and keeps it outside class scope", () => {
+    render(<RoadmapItem variant="shared" roadmap={{ ...roadmap, sources: [direct] }} />);
+
+    expect(screen.getByText("Shared directly")).toBeTruthy();
+    expect(screen.queryByText(/^Class ·/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Algorithms" }));
+    expect(navigate).toHaveBeenCalledWith("/roadmap/roadmap-1");
+  });
+
+  it.each([[null], [[]]])("counts topics from the preview when the list sends no nodes (%j)", (nodes) => {
+    const preview = { nodes: Array.from({ length: 8 }, (_, i) => ({ id: `n${i}`, label: `N${i}`, x: 0, y: i * 60, width: 100, height: 40 })), edges: [] };
+    render(<RoadmapItem variant="shared" roadmap={{ ...roadmap, nodes: nodes as never, preview }} />);
+
+    expect(screen.getByText("8 topics")).toBeTruthy();
+    expect(screen.queryByText("0 topics")).toBeNull();
+  });
+});
