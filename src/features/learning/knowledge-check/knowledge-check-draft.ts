@@ -34,7 +34,7 @@ export interface KnowledgeCheckDraftClient {
   delete(id: string, source: KnowledgeCheckSource): Promise<void>;
 }
 export type KnowledgeCheckErrorCode = "SOURCE_EMPTY" | "SOURCE_CHANGED" | "SOURCE_UNAVAILABLE" | "FORBIDDEN" | "INVALID_CONTENT"
-  | "INVALID_AI_RESPONSE" | "AI_TIMEOUT" | "AI_UNAVAILABLE" | "STORE_FAILED" | "CONFLICT" | "DRAFT_REPLACED" | "UNKNOWN";
+  | "INVALID_AI_RESPONSE" | "AI_TIMEOUT" | "AI_UNAVAILABLE" | "INSUFFICIENT_CREDITS" | "STORE_FAILED" | "CONFLICT" | "DRAFT_REPLACED" | "UNKNOWN";
 export class KnowledgeCheckClientError extends Error {
   readonly code: KnowledgeCheckErrorCode;
   constructor(code: KnowledgeCheckErrorCode) { super(code); this.code = code; }

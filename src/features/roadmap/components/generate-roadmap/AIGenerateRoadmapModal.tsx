@@ -11,6 +11,8 @@ import type { RoadmapCategory } from "../../../../types/dto/roadmap.dto";
 import { AIService } from "../../../../service/ai.service";
 import { EAIMode, EAIScope } from "../../../../types/dto/ai.dto";
 import type { GenerationJobResponse } from "../../../../types/dto/generation.dto";
+import { creditErrorMessage, isInsufficientCredits } from "../../../ai-credit/ai-credit";
+import { AiCostHint, InsufficientCreditsNotice } from "../../../ai-credit/AiCreditNotices";
 
 interface AIGenerateRoadmapModalProps {
   isOpen: boolean;
@@ -52,6 +54,8 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
   const [jobStatus, setJobStatus] = useState<string>("PENDING");
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Refusal shown in the form itself; the typed topic and options stay as they were.
+  const [submitError, setSubmitError] = useState<{ message: string; insufficient: boolean } | null>(null);
   const [topic, setTopic] = useState("");
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -79,6 +83,7 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
     setJobStatus("PENDING");
     setProgress(0);
     setErrorMessage(null);
+    setSubmitError(null);
     reset();
   };
 
@@ -135,6 +140,7 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
   }, [isOpen]);
 
   const onSubmit = async (data: GenerateRoadmapFormData) => {
+    setSubmitError(null);
     try {
       setTopic(data.topic.trim());
       const response = await AIService.process({
@@ -157,6 +163,10 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
     } catch (err) {
       console.error("Error submitting roadmap generation:", err);
       setErrorMessage("Request failed. Please try again.");
+      setSubmitError({
+        message: creditErrorMessage(err) ?? "Request failed. Please try again.",
+        insufficient: isInsufficientCredits(err),
+      });
     }
   };
 
@@ -324,8 +334,19 @@ function AIGenerateRoadmapModal({ isOpen, onClose, defaultTopic = "" }: AIGenera
                 </div>
               </form>
 
+              {submitError && (
+                submitError.insufficient ? (
+                  <InsufficientCreditsNotice message={submitError.message} className="mx-6 mb-4" />
+                ) : (
+                  <div role="alert" className="mx-6 mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {submitError.message}
+                  </div>
+                )
+              )}
+
               {/* Footer */}
               <div className="px-6 py-4 bg-ink-50 border-t border-ink-100 flex items-center justify-end gap-3">
+                <AiCostHint operation="roadmap-generate" className="mr-auto" />
                 <button
                   type="button"
                   onClick={handleClose}

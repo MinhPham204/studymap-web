@@ -10,6 +10,7 @@ import {
 } from "../../../../../types/dto/ai.dto";
 import { toast } from "react-toastify";
 import DOMPurify from "dompurify";
+import { aiCreditApi, chatLimitReached, formatResetTime, type ChatQuota } from "../../../../ai-credit/ai-credit";
 
 type Message = {
   id: string;
@@ -33,6 +34,8 @@ export default function AIChatPanel({
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // Questions left today, from the server. null until known or when the daily limit is off.
+  const [quota, setQuota] = useState<ChatQuota | null>(null);
   const [session, setSession] = useState<{
     id: string;
     nodeId: string;
@@ -62,6 +65,26 @@ export default function AIChatPanel({
       inputRef.current.focus();
     }
   }, [isOpen]);
+
+  // The daily budget belongs to the user, so it is read once per opening, independent of the node.
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await aiCreditApi.getChatQuota();
+        const next = response?.result;
+        if (!cancelled && next && next.limit >= 0) setQuota(next);
+      } catch {
+        // The counter is a convenience; chatting works without it.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen]);
+
+  // Out of questions until the reset time; after it the server decides again.
+  const outOfQuestions = !!quota && quota.limit >= 0 && quota.remaining <= 0
+    && (!quota.resetAt || Date.parse(quota.resetAt) > Date.now());
 
   // Fetch chat session when panel opens
   useEffect(() => {
@@ -134,7 +157,7 @@ export default function AIChatPanel({
   }, [isOpen, roadmapId, nodeId]);
 
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading || !roadmapId || !nodeId) return;
+    if (!inputValue.trim() || isLoading || outOfQuestions || !roadmapId || !nodeId) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -194,6 +217,7 @@ export default function AIChatPanel({
         const dataResponse = response.result?.data as
           | NodeChatResponse
           | undefined;
+        if (dataResponse?.quota && dataResponse.quota.limit >= 0) setQuota(dataResponse.quota);
         if (dataResponse?.messageResponse?.content) {
           aiResponse.content = dataResponse.messageResponse.content;
         } else {
@@ -204,6 +228,14 @@ export default function AIChatPanel({
       }
     } catch (error) {
       if (!isCurrentContext()) return;
+      const limit = chatLimitReached(error);
+      if (limit) {
+        // Not an error of the chat: today's budget is spent. Keep the history, give the question back to the user.
+        setQuota({ limit: limit.limit, remaining: 0, resetAt: limit.resetAt });
+        setMessages((prev) => prev.filter((message) => message.id !== userMessage.id));
+        setInputValue(userMessage.content);
+        return;
+      }
       console.error("Error:", error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -299,6 +331,15 @@ export default function AIChatPanel({
 
           {/* Input */}
           <div className="p-2 border-t border-ink-200 bg-white">
+            {outOfQuestions ? (
+              <p role="status" className="px-1 pb-2 text-[11px] text-ink-700" data-testid="chat-quota-exhausted">
+                You have used all {quota?.limit} questions for today. You can ask again at {formatResetTime(quota?.resetAt)}.
+              </p>
+            ) : quota && quota.limit >= 0 ? (
+              <p className="px-1 pb-1 text-[11px] text-ink-500" data-testid="chat-quota">
+                {quota.remaining} of {quota.limit} questions left today
+              </p>
+            ) : null}
             <div className="flex items-center gap-2">
               <input
                 ref={inputRef}
@@ -308,11 +349,11 @@ export default function AIChatPanel({
                 onKeyPress={handleKeyPress}
                 placeholder="Ask a question..."
                 className="flex-1 px-3 py-1.5 border border-ink-300 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-xs"
-                disabled={isLoading}
+                disabled={isLoading || outOfQuestions}
               />
               <button
                 onClick={handleSendMessage}
-                disabled={!inputValue.trim() || isLoading}
+                disabled={!inputValue.trim() || isLoading || outOfQuestions}
                 className="p-1.5 border border-ink-900 text-ink-900 rounded-full hover:bg-ink-900 hover:text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <IoSend className="w-3.5 h-3.5" />
