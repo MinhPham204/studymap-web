@@ -23,6 +23,7 @@ import Access from "../features/roadmap/components/access/Access";
 import RoadmapResourcesPanel from "../features/roadmap/components/resources/RoadmapResourcesPanel";
 import LearningKitPanel from "../features/roadmap/components/resources/LearningKitPanel";
 import { useComments } from "../features/roadmap/hooks/useComments";
+import { useIsRoadmapOwner } from "../features/roadmap/hooks/useIsRoadmapOwner";
 import {
   useFocusMode,
   type PomodoroPhase,
@@ -423,6 +424,7 @@ function ViewRoadmapPage() {
   };
 
   const userRole = useAppSelector((state) => state.auth.user.profile?.role);
+  const isRoadmapOwner = useIsRoadmapOwner(roadmap?.ownerId);
   const resourcesAction = {
     icon: <HiOutlineDocumentText className="w-[14px] h-[14px]" />,
     label: "Resources",
@@ -1367,6 +1369,8 @@ function ViewRoadmapPage() {
             classId={classId}
             allocationId={allocationId}
             isTeacher={userRole === "TEACHER"}
+            // In a class view `ownerId` is rebuilt from the last publisher, so it cannot prove ownership.
+            canManagePublished={!(classId && allocationId) && isRoadmapOwner}
             onClose={() => setShowLearningKit(false)}
             onNavigateToNode={(nodeId) => {
               setShowLearningKit(false);
