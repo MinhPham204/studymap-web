@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import { FaLock, FaBookmark, FaRegBookmark, FaFlag, FaRegFlag, FaEdit, FaTrash, FaBook, FaLink } from "react-icons/fa";
+import { FaBookmark, FaRegBookmark, FaFlag, FaRegFlag, FaEdit, FaTrash, FaBook, FaLink } from "react-icons/fa";
+import PageHeader from "../components/PageHeader/PageHeader";
 import { communityDate } from "../features/community/community-display";
 import { Link } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
@@ -66,7 +67,7 @@ function MyLearningBody() {
   const labels={AVAILABLE:"",CHANGED:"Source changed",NODE_REMOVED:"Node removed",ACCESS_LOST:"Access lost",ROADMAP_UNAVAILABLE:"Roadmap unavailable"};
   const explanations={AVAILABLE:"",CHANGED:"This content has changed since you saved it.",NODE_REMOVED:"This node is no longer in the roadmap.",ACCESS_LOST:"You no longer have access to this roadmap.",ROADMAP_UNAVAILABLE:"This roadmap is no longer available."};
   return <main className="my-learning ml-page">
-    <header className="ml-intro"><h1>My Learning</h1><p className="ml-muted"><FaLock aria-hidden="true"/> Your private bookmarks, review list and notes.</p></header>
+    <PageHeader eyebrow="Private study space" title="My Learning" description="Your private bookmarks, review list and notes."/>
     <div className="ml-toolbar"><label><span className="ml-sr-only">Search saved items</span><input placeholder="Search saved items" maxLength={100} value={search} onChange={event=>setSearch(event.target.value)}/></label><div role="group" aria-label="Saved item filters" className="ml-filters">{([['ALL','All'],['BOOKMARKED','Bookmarks'],['NEEDS_REVIEW','Needs review'],['NOTES','Notes']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(1);}}>{label}</button>)}</div></div>
     {loading?<div role="status" aria-label="Loading saved items" className="ml-skeleton"/>:error?<div role="alert" className="ml-empty">Could not load saved items.<button onClick={()=>setRevision(v=>v+1)}>Try again</button></div>:items.length===0?<section className="ml-empty">{filter==='ALL'&&!query&&!search?<><h2>No saved items yet</h2><p>Bookmark a lesson, mark it for review, or write a private note while studying.</p><Link className="ml-primary" to="/dashboard#public-roadmaps">Explore roadmaps</Link></>:<><h2>No matching items</h2><p>{search?'No saved items match “'+search+'”.':'Try another filter.'}</p><button onClick={()=>{setSearch('');setQuery('');setFilter('ALL');setPage(1);}}>Clear filters</button></>}</section>:<>
       <ul className="ml-items">{items.map(item=>{
