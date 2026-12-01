@@ -1,12 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FaRegCompass } from "react-icons/fa";
-import { HiEllipsisHorizontal, HiOutlineHome, HiOutlineUsers } from "react-icons/hi2";
+import { HiChevronDown, HiEllipsisHorizontal, HiOutlineHome, HiOutlineUsers } from "react-icons/hi2";
 import { IoCardOutline, IoInformationCircleOutline, IoLayersOutline } from "react-icons/io5";
 import { MdOutlineMap } from "react-icons/md";
 import { USER_ROLES } from "../../constants/app-config";
 import { useAppSelector } from "../../store/hooks";
 import { isNavigationItemActive } from "./navigation";
+import { getMainNavItems } from "./nav-items";
 
 const navItems = [
   { to: "/", label: "Home", icon: HiOutlineHome },
@@ -24,7 +25,8 @@ const compactPrimaryRoutes = new Set(["/", "/dashboard", "/classes", "/community
 
 type NavbarProps = { compact?: boolean };
 
-function Navbar({ compact = false }: NavbarProps) {
+/** Pill navbar used by the compact header (editor, published preview). */
+function CompactNavbar({ compact = true }: NavbarProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const profile = useAppSelector((state) => state.auth.user.profile);
   const isTeacher = profile?.role === USER_ROLES.TEACHER;
@@ -172,6 +174,107 @@ function Navbar({ compact = false }: NavbarProps) {
       />
     </div>
   );
+}
+
+/** Flat navbar for the default header: primary links plus a "More" menu. */
+function MainNavLinks() {
+  const profile = useAppSelector((state) => state.auth.user.profile);
+  const isTeacher = profile?.role === USER_ROLES.TEACHER;
+  const location = useLocation();
+  const items = useMemo(() => getMainNavItems(isTeacher), [isTeacher]);
+  const primary = items.filter((item) => !item.secondary);
+  const secondary = items.filter((item) => item.secondary);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreIsActive = secondary.some((item) => isNavigationItemActive(item.to, location.pathname));
+
+  useEffect(() => setMoreOpen(false), [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) setMoreOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
+
+  const linkClass = (active: boolean) =>
+    `inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${
+      active
+        ? "bg-primary-50 text-primary-700"
+        : "text-[var(--foreground-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+    }`;
+
+  return (
+    <nav aria-label="Main" className="flex items-center gap-1">
+      {primary.map((item) => {
+        const active = isNavigationItemActive(item.to, location.pathname);
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? "page" : undefined}
+            className={linkClass(active)}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+
+      {secondary.length > 0 && (
+        <div ref={moreRef} className="relative">
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-haspopup="true"
+            onClick={() => setMoreOpen((open) => !open)}
+            className={`${linkClass(moreIsActive)} gap-1`}
+          >
+            More
+            <HiChevronDown
+              aria-hidden="true"
+              className={`h-4 w-4 transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          {moreOpen && (
+            <div className="absolute right-0 top-full z-[110] mt-2 min-w-52 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-1.5 shadow-xl">
+              {secondary.map((item) => {
+                const active = isNavigationItemActive(item.to, location.pathname);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMoreOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${
+                      active
+                        ? "bg-primary-50 font-semibold text-primary-700"
+                        : "text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                    }`}
+                  >
+                    <item.icon aria-hidden="true" className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+function Navbar({ compact = false }: NavbarProps) {
+  return compact ? <CompactNavbar compact /> : <MainNavLinks />;
 }
 
 export default Navbar;
