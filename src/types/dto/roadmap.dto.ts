@@ -59,7 +59,7 @@ export type RoadmapDraftResponse = RoadmapResponse & {
   latestRoadmapVersionId?: string | null;
   checkpointId?: string | null;
   checkpointSequence: number;
-  updatedAt?: string;
+  updatedAt?: string | null;
   attachments?: RoadmapActivityAttachment[];
 };
 

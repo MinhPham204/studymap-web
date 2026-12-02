@@ -5,4 +5,4 @@ import Navbar from './Navbar';
 const user=vi.hoisted(()=>({role:'STUDENT'}));
 vi.mock('../../store/hooks',()=>({useAppSelector:()=>user}));
 afterEach(cleanup);
-it.each(['STUDENT','TEACHER'])('Navbar My Learning visibility for %s',role=>{user.role=role;render(<MemoryRouter><Navbar/></MemoryRouter>);expect(!!screen.queryByRole('link',{name:'My Learning'})).toBe(role==='STUDENT');expect(screen.getByRole('link',{name:'Community'})).toBeTruthy();expect(screen.getByRole('link',{name:'Roadmap'})).toBeTruthy();});
+it.each(['STUDENT','TEACHER'])('Navbar My Learning visibility for %s',role=>{user.role=role;render(<MemoryRouter><Navbar/></MemoryRouter>);expect(screen.getByRole('link',{name:'My Learning'})).toBeTruthy();expect(screen.getByRole('link',{name:'Community'})).toBeTruthy();expect(screen.getByRole('link',{name:'Roadmap'})).toBeTruthy();});

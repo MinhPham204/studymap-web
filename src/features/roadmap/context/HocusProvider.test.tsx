@@ -1,10 +1,10 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { HocusProvider } from "./HocusProvider";
 import { useHocuspocusContext } from "./HocuspocusContext";
 
-type ProviderEvent = { payload: string } | undefined;
+type ProviderEvent = { payload: string } | { status: "connecting" | "connected" | "disconnected" } | undefined;
 type ProviderEventHandler = (event?: ProviderEvent) => void;
 type TestProvider = {
   document: Y.Doc;
@@ -27,8 +27,8 @@ vi.mock("../../../lib/keycloak-provider", () => ({
 }));
 
 function StatusProbe() {
-  const { persistenceStatus } = useHocuspocusContext();
-  return <div role="status">{persistenceStatus}</div>;
+  const { persistenceStatus, connectionStatus, hasPendingLocalChanges } = useHocuspocusContext();
+  return <div role="status">{persistenceStatus}|{connectionStatus}|{hasPendingLocalChanges ? "pending" : "clean"}</div>;
 }
 
 function encodeBase64(bytes: Uint8Array) {
@@ -55,12 +55,14 @@ describe("HocusProvider durable Draft status", () => {
     providerState.provider = provider;
     render(<HocusProvider roadmapId="roadmap-1"><StatusProbe /></HocusProvider>);
 
-    expect(screen.getByRole("status").textContent).toBe("saving");
+    expect(screen.getByRole("status").textContent).toBe("unconfirmed|connecting|clean");
     act(() => providerState.events.get("synced")?.());
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("saved"));
+    expect(screen.getByRole("status").textContent).toBe("unconfirmed|connecting|clean");
+    act(() => providerState.events.get("status")?.({ status: "connected" }));
+    expect(screen.getByRole("status").textContent).toBe("unconfirmed|connected|clean");
 
     act(() => document.getMap("nodes").set("node-1", { label: "Local edit" }));
-    expect(screen.getByRole("status").textContent).toBe("saving");
+    expect(screen.getByRole("status").textContent).toBe("saving|connected|pending");
     const stateVector = encodeBase64(Y.encodeStateVector(document));
     act(() => providerState.events.get("stateless")?.({
       payload: JSON.stringify({
@@ -71,7 +73,7 @@ describe("HocusProvider durable Draft status", () => {
       }),
     }));
 
-    expect(screen.getByRole("status").textContent).toBe("saved");
+    expect(screen.getByRole("status").textContent).toBe("saved|connected|clean");
   });
 
   it("keeps a newer local edit pending and displays persistence errors", () => {
@@ -88,11 +90,11 @@ describe("HocusProvider durable Draft status", () => {
     act(() => providerState.events.get("stateless")?.({
       payload: JSON.stringify({ type: "checkpoint_saved", stateVector: "stale-vector" }),
     }));
-    expect(screen.getByRole("status").textContent).toBe("saving");
+    expect(screen.getByRole("status").textContent).toBe("saving|connecting|pending");
 
     act(() => providerState.events.get("stateless")?.({
       payload: JSON.stringify({ type: "checkpoint_failed" }),
     }));
-    expect(screen.getByRole("status").textContent).toBe("error");
+    expect(screen.getByRole("status").textContent).toBe("error|connecting|pending");
   });
 });

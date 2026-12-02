@@ -1,5 +1,6 @@
 import type { ApiResponse } from '../types/dto/api-response.dto';
 import axiosInstance from './axios-instance';
+import { API_BACKEND_CONFIG } from '../constants/api-config';
 
 const CONTEXT_PATH = '/storage';
 
@@ -155,6 +156,16 @@ export const storageService = {
   getAccessUrl: (fileId: string): string => {
     return `${CONTEXT_PATH}/file/${fileId}/access`;
   },
+
+  getDirectAccessUrl: (fileId: string): string => {
+    const baseUrl = (API_BACKEND_CONFIG.BASE_URL ?? '').replace(/\/$/, '');
+    return `${baseUrl}${storageService.getAccessUrl(encodeURIComponent(fileId))}`;
+  },
+
+  issueMediaCookie: (fileId: string): Promise<void> =>
+    axiosInstance.post(`${CONTEXT_PATH}/file/${encodeURIComponent(fileId)}/media-cookie`, undefined, {
+      withCredentials: true,
+    }),
 
   getMyRoadmapStorageSummary: (): Promise<
     ApiResponse<RoadmapStorageUsageSummary>

@@ -31,6 +31,15 @@ interface QuizFormProps {
   isLoading?: boolean;
 }
 
+interface QuizFormValues {
+  title: string;
+  description: string;
+  roadmapId: string;
+  startDate: string;
+  endDate: string;
+  visible: boolean;
+}
+
 export default function QuizForm({
   quiz,
   onSubmit,
@@ -42,12 +51,12 @@ export default function QuizForm({
 
   const validationSchema = yup.object().shape({
     title: yup.string().required("Title is required"),
-    description: yup.string().optional(),
+    description: yup.string().defined(),
     roadmapId: yup.string().required("Roadmap is required"),
-    startDate: yup.string().optional(),
+    startDate: yup.string().defined(),
     endDate: yup
       .string()
-      .optional()
+      .defined()
       .test(
         "is-after-start",
         "End time must be after start time",
@@ -57,7 +66,7 @@ export default function QuizForm({
           return new Date(endDate) > new Date(startDate);
         },
       ),
-    visible: yup.boolean().optional(),
+    visible: yup.boolean().defined(),
   });
 
   const {
@@ -66,7 +75,7 @@ export default function QuizForm({
     control,
     formState: { errors },
     reset,
-  } = useForm<QuizFormData>({
+  } = useForm<QuizFormValues>({
     defaultValues: {
       title: "",
       description: "",
@@ -91,7 +100,7 @@ export default function QuizForm({
     }
   }, [quiz, reset]);
 
-  const handleFormSubmit = async (data: QuizFormData) => {
+  const handleFormSubmit = async (data: QuizFormValues) => {
     await onSubmit({
       ...data,
       startDate: data.startDate || undefined,
@@ -113,7 +122,7 @@ export default function QuizForm({
         <div className="relative max-h-[80vh] overflow-y-auto">
           <form onSubmit={handleSubmit(handleFormSubmit)} className="p-6 space-y-4">
             {/* Title */}
-            <StandardInput<QuizFormData>
+            <StandardInput<QuizFormValues>
               id="title"
               label="Quiz Title"
               control={control}
@@ -142,7 +151,7 @@ export default function QuizForm({
             </div>
             <div className="grid grid-cols-2 gap-4">
               {/* Roadmap Select */}
-              <ComboBoxForm<QuizFormData>
+            <ComboBoxForm<QuizFormValues>
                 id="roadmapId"
                 label="Roadmap"
                 control={control}
@@ -154,14 +163,14 @@ export default function QuizForm({
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <StandardInput<QuizFormData>
+              <StandardInput<QuizFormValues>
                 id="startDate"
                 label="Start Time"
                 type="datetime-local"
                 control={control}
               />
 
-              <StandardInput<QuizFormData>
+              <StandardInput<QuizFormValues>
                 id="endDate"
                 label="End Time"
                 type="datetime-local"

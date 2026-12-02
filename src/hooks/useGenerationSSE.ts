@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import keycloak from "../service/keycloak";
 import { API_BACKEND_CONFIG } from "../constants/api-config";
 import { GenerationJobService } from "../service/generation.service";
-import type { JobStatusResponse, GenerationJobStatus } from "../types/dto/generation.dto";
+import { GenerationJobStatus, type JobStatusResponse } from "../types/dto/generation.dto";
 
 export type SSEStep = "catchup" | "research" | "structure" | "layout" | "content" | "complete" | "failed" | null;
 export type SSEStatus = "CONNECTING" | "PROCESSING" | "COMPLETED" | "FAILED" | "POLLING";
@@ -79,7 +79,7 @@ export function useGenerationSSE(jobId: string | null) {
           return;
         }
 
-        if (job.status === "COMPLETED" || job.status === GenerationJobStatus.COMPLETED) {
+        if (job.status === GenerationJobStatus.COMPLETED) {
           setState({
             step: "complete",
             pct: 100,
@@ -89,7 +89,7 @@ export function useGenerationSSE(jobId: string | null) {
             loading: false,
           });
           stopPolling();
-        } else if (job.status === "FAILED" || job.status === GenerationJobStatus.FAILED) {
+        } else if (job.status === GenerationJobStatus.FAILED) {
           setState({
             step: "failed",
             pct: job.progress,

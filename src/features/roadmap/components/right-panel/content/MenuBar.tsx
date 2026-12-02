@@ -65,7 +65,21 @@ const highlightColors = [
   },
 ];
 
-function Menubar({ editor }: { editor: Editor }) {
+type StructureTemplate = "overview" | "keyPoints" | "example" | "summary";
+
+function Menubar({
+  editor,
+  workspaceMode = false,
+  onInsertStructure,
+  onImportFile,
+  isImporting = false,
+}: {
+  editor: Editor;
+  workspaceMode?: boolean;
+  onInsertStructure?: (template: StructureTemplate) => void;
+  onImportFile?: () => void;
+  isImporting?: boolean;
+}) {
   const editorState = useEditorState({
     editor,
     selector: (ctx) => ({
@@ -154,8 +168,8 @@ function Menubar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={workspaceMode ? "node-workspace-toolbar shrink-0" : "space-y-3 rounded-xl border border-ink-200 bg-ink-50 p-3"}>
+      <div className={workspaceMode ? "flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto py-1 scrollbar-hide" : "flex flex-wrap items-center gap-2"}>
         <div className="flex items-center gap-0.5 rounded-lg bg-white p-1 shadow-sm">
           <button
             className="tiptap-button"
@@ -174,6 +188,24 @@ function Menubar({ editor }: { editor: Editor }) {
             {Icons.Editor.Redo}
           </button>
         </div>
+
+        {workspaceMode && (
+          <select
+            aria-label="Insert Structure"
+            defaultValue=""
+            onChange={(event) => {
+              if (event.target.value) onInsertStructure?.(event.target.value as StructureTemplate);
+              event.currentTarget.value = "";
+            }}
+            className="h-9 shrink-0 rounded-lg border border-ink-200 bg-white px-2 text-sm font-medium text-ink-700 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+          >
+            <option value="" disabled>Insert Structure</option>
+            <option value="overview">Overview</option>
+            <option value="keyPoints">Key points</option>
+            <option value="example">Example</option>
+            <option value="summary">Summary</option>
+          </select>
+        )}
 
         <div className="relative">
           <button
@@ -214,7 +246,6 @@ function Menubar({ editor }: { editor: Editor }) {
                   setOpenHeading(false);
                 }}
               >
-                <span>{Icons.Editor.Paragraph}</span>
                 <span>Paragraph</span>
               </button>
             </div>
@@ -336,31 +367,35 @@ function Menubar({ editor }: { editor: Editor }) {
           <span>Link</span>
         </button>
 
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600"
-          onClick={() => setAddImage(true)}
-        >
-          {Icons.Editor.AddImage}
-          <span>Image</span>
-        </button>
+        {!workspaceMode && (
+          <>
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600"
+              onClick={() => setAddImage(true)}
+            >
+              {Icons.Editor.AddImage}
+              <span>Image</span>
+            </button>
 
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600"
-          onClick={() => setAddYoutube(true)}
-        >
-          <PiYoutubeLogo className="h-4 w-4" />
-          <span>YouTube</span>
-        </button>
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600"
+              onClick={() => setAddYoutube(true)}
+            >
+              <PiYoutubeLogo className="h-4 w-4" />
+              <span>YouTube</span>
+            </button>
+          </>
+        )}
 
-        <div className="rounded-lg border border-ink-200 bg-white px-1 shadow-sm">
+        {!workspaceMode && <div className="rounded-lg border border-ink-200 bg-white px-1 shadow-sm">
           <AddVideo editor={editor} />
-        </div>
+        </div>}
 
         <button
           type="button"
-          className="rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600"
+          className="shrink-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition-colors hover:border-primary-300 hover:text-primary-600"
           onClick={() => {
             setShowAdvanced((prev) => !prev);
             setOpenHighlight(false);
@@ -368,6 +403,20 @@ function Menubar({ editor }: { editor: Editor }) {
         >
           {showAdvanced ? "Less tools" : "More tools"}
         </button>
+
+        {workspaceMode && (
+          <>
+            <div className="min-w-2 flex-1" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onImportFile}
+              disabled={isImporting}
+              className="shrink-0 rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isImporting ? "Importing…" : "Import file"}
+            </button>
+          </>
+        )}
       </div>
 
       {openLinkEditor && (
@@ -401,6 +450,18 @@ function Menubar({ editor }: { editor: Editor }) {
 
       {showAdvanced && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-white p-2">
+          {workspaceMode && (
+            <>
+              <button type="button" className="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-700 hover:bg-primary-50" onClick={() => setAddImage(true)}>
+                {Icons.Editor.AddImage}<span>Image</span>
+              </button>
+              <button type="button" className="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-700 hover:bg-primary-50" onClick={() => setAddYoutube(true)}>
+                <PiYoutubeLogo className="h-4 w-4" /><span>YouTube</span>
+              </button>
+              <div className="rounded-lg border border-ink-200 px-1"><AddVideo editor={editor} /></div>
+              <span className="tiptap-separator" />
+            </>
+          )}
           <div className="relative">
             <button
               type="button"

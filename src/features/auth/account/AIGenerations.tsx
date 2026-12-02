@@ -64,8 +64,9 @@ function AIGenerations() {
     setLoadingSteps(prev => new Set(prev).add(jobId));
     try {
       const response = await GenerationJobService.getJobStatus(jobId);
-      if (response.result?.steps) {
-        setJobSteps(prev => ({ ...prev, [jobId]: response.result.steps }));
+      const steps = response.result?.steps;
+      if (steps) {
+        setJobSteps(prev => ({ ...prev, [jobId]: steps }));
       }
   } catch (e) {
       console.error("Error fetching steps:", e);

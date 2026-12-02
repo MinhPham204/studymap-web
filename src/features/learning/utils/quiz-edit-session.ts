@@ -4,6 +4,7 @@ export type QuizSettingsDraft = {
   title: string;
   description: string;
   durationMinutes: string;
+  passingScore: string;
   maxAttempts: string;
   startDate: string;
   endDate: string;
@@ -14,6 +15,7 @@ export function toQuizSettingsDraft(quiz: Quiz): QuizSettingsDraft {
     title: quiz.title ?? "",
     description: quiz.description ?? "",
     durationMinutes: quiz.durationMinutes?.toString() ?? "",
+    passingScore: String(quiz.passingScore ?? 80),
     maxAttempts: quiz.maxAttempts?.toString() ?? "",
     startDate: toDateTimeInputValue(quiz.startDate),
     endDate: toDateTimeInputValue(quiz.endDate),
@@ -67,6 +69,7 @@ export function normalizeQuizEditSession(settings: QuizSettingsDraft, questions:
     title: settings.title.trim(),
     description: settings.description.trim() || null,
     durationMinutes: numberOrNull(settings.durationMinutes),
+    passingScore: numberOrNull(settings.passingScore),
     maxAttempts: numberOrNull(settings.maxAttempts),
     startDate: dateOrNull(settings.startDate),
     endDate: dateOrNull(settings.endDate),

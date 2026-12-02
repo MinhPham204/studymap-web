@@ -1,6 +1,6 @@
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { RoadmapService } from "../service/roadmap.service";
 import { useAppSelector } from "../store/hooks";
 import type { RoadmapResponse } from "../types/dto/roadmap.dto";
@@ -11,6 +11,7 @@ import { checkDraft, KnowledgeCheckClientError, knowledgeCheckTypes, sourceKey, 
 import { ensureNodePersisted } from "../features/learning/knowledge-check/knowledge-check-sync";
 import KnowledgeCheckPublishActions from "../features/learning/knowledge-check/KnowledgeCheckPublishActions";
 import { publicationApi, type AiPublication } from "../features/learning/knowledge-check/knowledge-check-publication-api";
+import { toQuizQuestionCopies } from "../features/learning/knowledge-check/knowledge-check-quiz-adapter";
 
 const field = "rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
 const button = `${field} disabled:opacity-50`;
@@ -35,8 +36,11 @@ interface WorkspaceProps {
   initialView?: "create" | "library";
   onDone?: () => void;
   onPublished?: (publication: AiPublication) => void;
+  onQuizGenerated?: (draft: KnowledgeCheckDraft, lessonTitle?: string) => void;
+  onFlashcardsGenerated?: (draft: KnowledgeCheckDraft, lessonTitle?: string) => void;
 }
-export function MaterialsWorkspace({ embedded = false, quizModal = false, libraryCreation = false, kind, initialRoadmapId = "", initialNodeId = "", nodeContent, onActivityChange, initialView = "create", onDone, onPublished }: WorkspaceProps = {}) {
+export function MaterialsWorkspace({ embedded = false, quizModal = false, libraryCreation = false, kind, initialRoadmapId = "", initialNodeId = "", nodeContent, onActivityChange, initialView = "create", onDone, onPublished, onQuizGenerated, onFlashcardsGenerated }: WorkspaceProps = {}) {
+  const navigate = useNavigate();
   const [routeParams, setRouteParams] = useSearchParams();
   const [localParams, setLocalParams] = useState(() => new URLSearchParams({ roadmapId: initialRoadmapId, nodeId: initialNodeId }));
   const params = embedded ? localParams : routeParams;
@@ -52,6 +56,10 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
   const [source, setSource] = useState<KnowledgeCheckSource | null>(null);
   const [drafts, setDrafts] = useState<KnowledgeCheckDraft[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const loadTransientQuiz = Boolean(onQuizGenerated && kind === "QUIZ");
+  const loadTransientFlashcards = Boolean(onFlashcardsGenerated && kind === "FLASHCARD");
+  const newQuizEditor = Boolean(editor && !editor.draft && editor.types.length && editor.types.every(type => type !== "FLASHCARD"));
+  const transientQuiz = Boolean(loadTransientQuiz || loadTransientFlashcards || (!libraryCreation && !quizModal && newQuizEditor));
   const editorSequence = useRef(0);
   const [editingSource, setEditingSource] = useState(false);
   const [view, setView] = useState<"create" | "library" | "published">(initialView);
@@ -108,6 +116,13 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
       if (nodeId) {
         const current = await knowledgeCheckApi.source(roadmapId, nodeId, versionId || undefined);
         if (viewRef.current === "create") await ensureNodePersisted(current, nodeContent);
+        if (loadTransientQuiz || loadTransientFlashcards) {
+          if (alive) {
+            setSource(current); setDrafts([]);
+            if (embedded && viewRef.current === "create") setEditor({ draft: null, types: kind === "FLASHCARD" ? ["FLASHCARD"] : quizTypes, key: ++editorSequence.current });
+          }
+          return;
+        }
         const records = await knowledgeCheckApi.list(roadmapId, nodeId, versionId || undefined);
         records.forEach(draft => checkDraft(draft, current));
         if (alive) {
@@ -120,7 +135,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
       : "Unable to load AI drafts. Check your access and the selected lesson source, then retry."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [roadmapId, nodeId, versionId, reload, nodeContent, embedded, initialView, kind]);
+  }, [roadmapId, nodeId, versionId, reload, nodeContent, embedded, initialView, kind, loadTransientQuiz]);
   function open(draft: KnowledgeCheckDraft | null, types: readonly KnowledgeCheckType[]) {
     if (!leave()) return;
     setActive(false); setEditor({ draft, types, key: ++editorSequence.current });
@@ -146,9 +161,22 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
     await ensureNodePersisted(current, nodeContent);
     if (!source || sourceKey(current) !== sourceKey(source) || currentScope.current !== scope) throw new KnowledgeCheckClientError("SOURCE_CHANGED");
   }
+  const generatedQuiz = onQuizGenerated ?? (newQuizEditor && roadmapId && nodeId ? (draft: KnowledgeCheckDraft, lessonTitle?: string) => {
+    navigate("/quizzes/new/questions", {
+      state: {
+        pendingQuizCreation: {
+          context: "NODE", roadmapId, nodeId,
+          quiz: { title: `${lessonTitle || "AI-generated"} Quiz`, durationMinutes: 20, visible: false },
+          requestId: crypto.randomUUID(),
+        },
+        copyQuizQuestions: toQuizQuestionCopies(draft.items),
+      },
+    });
+  } : undefined);
+  const generatedFlashcards = onFlashcardsGenerated;
   return <div className={`mx-auto w-full max-w-7xl space-y-6 text-[var(--foreground)] ${libraryCreation ? "pt-4" : embedded ? "py-3" : "px-4 py-8"}`}>
     {!embedded && <h1 className="text-3xl font-semibold">Learning materials</h1>}
-    {!quizModal && <nav aria-label="AI workflow" className={libraryCreation ? "flex flex-wrap gap-x-6 px-5 text-sm font-semibold sm:px-10" : "flex gap-2 border-b border-[var(--border)] pb-3"}>
+    {!quizModal && !transientQuiz && <nav aria-label="AI workflow" className={libraryCreation ? "flex flex-wrap gap-x-6 px-5 text-sm font-semibold sm:px-10" : "flex gap-2 border-b border-[var(--border)] pb-3"}>
       {(["create", "library", "published"] as const).map(tab => (
         <button key={tab} type="button" aria-pressed={view === tab} onClick={() => switchView(tab)}
           className={libraryCreation ? `border-b-2 py-2 ${view === tab ? "border-[var(--primary)] text-[var(--accent)]" : "border-transparent"}` : `${button} ${view === tab ? "bg-[var(--surface-muted)] font-semibold" : ""}`}>
@@ -211,7 +239,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
         </div>
     )}
     {source && !loading && !error && <>
-      {!embedded && <div className="flex flex-wrap gap-3">{kind !== "FLASHCARD" && <button className={button} onClick={() => open(null, quizTypes)}>New AI quiz</button>}{kind !== "QUIZ" && <button className={button} onClick={() => open(null, ["FLASHCARD"])}>New AI flashcards</button>}</div>}
+      {!embedded && !transientQuiz && <div className="flex flex-wrap gap-3">{kind !== "FLASHCARD" && <button className={button} onClick={() => open(null, quizTypes)}>New AI quiz</button>}{kind !== "QUIZ" && <button className={button} onClick={() => open(null, ["FLASHCARD"])}>New AI flashcards</button>}</div>}
       {!embedded && source.kind === "DRAFT" && <button className={button} disabled={active || loading} onClick={() => {
         if (!window.confirm("Publish the saved roadmap as an immutable lesson source? This does not publish questions or flashcards.")) return;
         setLoading(true);
@@ -231,7 +259,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
           <button className={button} onClick={() => open(d, d.items.length ? [...new Set(d.items.map(i => i.type))] : knowledgeCheckTypes)}>Review draft</button>
         </article>)}</div>
       </section>}
-      {!quizModal && <p className="text-sm text-[var(--foreground-muted)]">Drafts remain private until approved and published. Lesson source versions are separate from quiz/flashcard publication.</p>}
+      {!quizModal && !transientQuiz && <p className="text-sm text-[var(--foreground-muted)]">Drafts remain private until approved and published. Lesson source versions are separate from quiz/flashcard publication.</p>}
       {view === "published" && <section aria-label="Published AI content" className="space-y-3">
         <h2 className="text-xl font-semibold">Published for learners</h2>
         <p className="text-sm">All published copies for this node, including older lesson revisions.</p>
@@ -243,12 +271,12 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
           {p.flashcardSetId && <Link className="block underline" to={`/flashcards/teacher?roadmapId=${encodeURIComponent(roadmapId)}`}>Open published flashcards</Link>}
         </article>)}
       </section>}
-      {editor && <KnowledgeCheckDraftPanel key={`${sourceKey(source)}:${editor.key}`} source={source} contextKey="materials" quizModal={quizModal || (libraryCreation && kind === "QUIZ")} initialDraft={editor.draft} allowedTypes={editor.types} onActivityChange={setActive}
+      {editor && <KnowledgeCheckDraftPanel key={`${sourceKey(source)}:${editor.key}`} source={source} contextKey="materials" quizModal={quizModal || (libraryCreation && kind === "QUIZ")} onGenerated={generatedQuiz || generatedFlashcards ? draft => (generatedQuiz ?? generatedFlashcards)?.(draft, roadmap?.nodes.find(node => node.nodeId === nodeId)?.label) : undefined} initialDraft={editor.draft} allowedTypes={editor.types} onActivityChange={setActive}
         renderPublication={(draft, blocked, onBusyChange) => <KnowledgeCheckPublishActions key={`${draft.id}:${draft.editRevision ?? 0}`} draft={draft} blocked={blocked} onBusyChange={onBusyChange} quizModal={quizModal} onDone={quizModal || (libraryCreation && kind === "QUIZ") ? onDone : undefined}
           onPublished={p => { if (currentScope.current === scope) { setPublications(records => [p, ...records.filter(r => r.id !== p.id)]); onPublished?.(p); } }} />}
         onDone={() => { if (onDone) onDone(); else switchView("library"); }}
         client={{ ...knowledgeCheckApi.client,
-          generate: async request => { await verifySource(); const result = checkDraft(await knowledgeCheckApi.client.generate(request), request.source); if (currentScope.current === scope) setDrafts(ds => [result, ...ds]); return result; },
+          generate: async request => { await verifySource(); const result = checkDraft(await (generatedQuiz ? knowledgeCheckApi.quizPreview(request) : generatedFlashcards ? knowledgeCheckApi.flashcardPreview(request) : knowledgeCheckApi.client.generate(request)), request.source); if (!generatedQuiz && !generatedFlashcards && currentScope.current === scope) setDrafts(ds => [result, ...ds]); return result; },
           regenerate: async (id, request) => { await verifySource(); const result = checkDraft(await knowledgeCheckApi.client.regenerate(id, request), request.source); if (currentScope.current === scope) setDrafts(ds => [result, ...ds.filter(d => d.id !== id)]); return result; },
           save: async (id, items, ref) => { await verifySource(); const result = checkDraft(await knowledgeCheckApi.client.save(id, items, ref), ref, id); if (currentScope.current === scope) setDrafts(ds => ds.map(d => d.id === id ? result : d)); return result; },
           delete: async (id) => { await knowledgeCheckApi.client.delete(id); if (currentScope.current === scope) setDrafts(ds => ds.filter(d => d.id !== id)); },

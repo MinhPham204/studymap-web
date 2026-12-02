@@ -1,5 +1,8 @@
 import type { Edge, Node } from "@xyflow/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { MyLearningService } from "../../../service/my-learning.service";
+import { useAppSelector } from "../../../store/hooks";
 import { IoCloseSharp, IoEyeOutline, IoFolderOpenOutline } from "react-icons/io5";
 import { LuSparkles } from "react-icons/lu";
 import RoadmapViewer from "../../roadmap/RoadmapViewer";
@@ -19,6 +22,37 @@ function CommunityRoadmapPreviewModal({
   edges: Edge[];
   onClose: () => void;
 }) {
+  const navigate = useNavigate();
+  const userRole = useAppSelector(state => state.auth.user.profile?.role);
+  const canLearn = userRole === "STUDENT" || userRole === "TEACHER";
+  const canClone = userRole === "TEACHER" && (roadmap.permission === "OWNER" || roadmap.permission === "EDIT");
+  const [started, setStarted] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [learningError, setLearningError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setStarted(null);
+    setLearningError("");
+    if (!canLearn) { setStarted(false); return () => { active = false; }; }
+    MyLearningService.hasStartedRoadmap(roadmap.id).then(response => {
+      if (!active) return;
+      if (typeof response.result !== "boolean") throw new Error("Missing learning status");
+      setStarted(response.result);
+    }).catch(() => { if (active) setLearningError("Could not load learning status. Please reopen the preview."); });
+    return () => { active = false; };
+  }, [canLearn, roadmap.id]);
+  const startLearning = async () => {
+    if (busy || started === null) return;
+    setBusy(true);
+    setLearningError("");
+    try {
+      const response = await MyLearningService.startRoadmap(roadmap.id);
+      if (response.result !== true) throw new Error("Start failed");
+      navigate(`/roadmap/${encodeURIComponent(roadmap.id)}`);
+    } catch {
+      setLearningError("Could not start learning. Please try again.");
+    } finally { setBusy(false); }
+  };
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -125,6 +159,15 @@ function CommunityRoadmapPreviewModal({
                 </div>
               </div>
             </div>
+            {canLearn && <button type="button" onClick={() => void startLearning()} disabled={busy || started === null}
+              className="mt-5 w-full rounded-xl bg-primary-700 px-4 py-3 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+              {busy ? "Opening…" : started === null ? "Loading learning status…" : started ? "Continue Learning" : "Start Learning"}
+            </button>}
+            {canClone && <button type="button" onClick={() => { onClose(); navigate(`/roadmap/${encodeURIComponent(roadmap.id)}?clone=published`); }}
+              className="mt-2 w-full rounded-xl border border-primary-200 bg-white px-4 py-2.5 font-semibold text-primary-800 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+              Clone Roadmap
+            </button>}
+            {learningError && <p role="alert" className="mt-2 text-sm text-danger-700">{learningError}</p>}
           </aside>
 
           <main className="min-h-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.14),transparent_28%),linear-gradient(180deg,#f8fbff_0%,#eff6ff_100%)] p-3 md:p-4">

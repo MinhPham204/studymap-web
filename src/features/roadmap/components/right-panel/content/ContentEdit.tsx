@@ -17,7 +17,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { NodeData } from "../../../../types/Node";
+import type { NodeData } from "../../../../../types/Node";
 import NodeResourcesEditor from "../Properties/NodeResourcesEditor";
 import NodeActivityEditor from "./NodeActivityEditor";
 import StarterKit from "@tiptap/starter-kit";
@@ -153,6 +153,8 @@ function ContentEdit({
   nodeData,
   resourcesOnly = false,
   focusResources = false,
+  workspaceMode = false,
+  onWorkspaceRiskChange,
 }: {
   id: string;
   content: string | undefined;
@@ -161,13 +163,22 @@ function ContentEdit({
   nodeData: NodeData;
   resourcesOnly?: boolean;
   focusResources?: boolean;
+  workspaceMode?: boolean;
+  onWorkspaceRiskChange?: (risk: { type: "task" | "form"; label: string } | null) => void;
 }) {
   const updateNode = useUpdateNode();
   const [isGenerating, setIsGenerating] = useState(false);
+  const [activeTaskLabel, setActiveTaskLabel] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedContentRef = useRef(content || `<p></p>`);
   const roadmapId = useAppSelector((state) => state.roadmap.editor.roadmapId);
   const [activeSidePanel, setActiveSidePanel] = useState<"RESOURCES" | "ACTIVITIES" | null>(null);
+
+  useEffect(() => {
+    if (!workspaceMode) return;
+    onWorkspaceRiskChange?.(isGenerating && activeTaskLabel ? { type: "task", label: activeTaskLabel } : null);
+    return () => onWorkspaceRiskChange?.(null);
+  }, [activeTaskLabel, isGenerating, onWorkspaceRiskChange, workspaceMode]);
 
   useEffect(() => {
     if (focusResources && !resourcesOnly) setActiveSidePanel("RESOURCES");
@@ -188,8 +199,9 @@ function ContentEdit({
     editable: true,
     editorProps: {
       attributes: {
-        class:
-          "min-h-[560px] cursor-text px-6 py-6 font-serif text-[18px] leading-relaxed text-ink-800 focus:outline-none",
+        class: workspaceMode
+          ? "min-h-full w-full min-w-full cursor-text px-4 py-4 font-serif text-[18px] leading-relaxed text-ink-800 focus:outline-none sm:px-6 sm:py-5"
+          : "min-h-[560px] cursor-text px-6 py-6 font-serif text-[18px] leading-relaxed text-ink-800 focus:outline-none",
       },
     },
     onUpdate({ editor }) {
@@ -218,14 +230,14 @@ function ContentEdit({
   }, [content, editor]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || workspaceMode) return;
 
     const focusTimer = window.setTimeout(() => {
       editor.chain().focus("end").run();
     }, 50);
 
     return () => window.clearTimeout(focusTimer);
-  }, [editor]);
+  }, [editor, workspaceMode]);
 
   const stopEditorKeyPropagation = (
     event: React.KeyboardEvent<HTMLDivElement>,
@@ -276,6 +288,7 @@ function ContentEdit({
 
     try {
       setIsGenerating(true);
+      setActiveTaskLabel("Importing content");
       const tiptapHtml = await docxToTiptapHtml(file);
       editor?.commands.setContent(tiptapHtml);
       console.log("Imported content:", tiptapHtml);
@@ -291,6 +304,7 @@ function ContentEdit({
       alert("Failed to import file. Please try again.");
     } finally {
       setIsGenerating(false);
+      setActiveTaskLabel(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -302,6 +316,7 @@ function ContentEdit({
 
     try {
       setIsGenerating(true);
+      setActiveTaskLabel("AI generation");
 
       const request = {
         scope: EAIScope.NODE,
@@ -335,6 +350,7 @@ function ContentEdit({
       alert("Failed to generate draft. Please try again.");
     } finally {
       setIsGenerating(false);
+      setActiveTaskLabel(null);
     }
   };
 
@@ -357,10 +373,10 @@ function ContentEdit({
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white p-8 shadow-lg">
-      <div className="flex min-h-0 flex-1 flex-row gap-4">
-        <div className="flex w-full min-h-0 flex-1 flex-col gap-3">
-          <div className="flex flex-row items-start justify-between gap-4">
+    <div className={`relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden ${workspaceMode ? "bg-white" : "rounded-2xl bg-white p-8 shadow-lg"}`}>
+      <div className={`flex min-h-0 flex-1 ${workspaceMode ? "flex-col" : "flex-row gap-4"}`}>
+        <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${workspaceMode ? "gap-2" : "w-full gap-3"}`}>
+          {!workspaceMode && <div className="flex flex-row items-start justify-between gap-4">
             <div className="w-full">
               <div className="flex w-full items-start justify-between">
                 <div>
@@ -369,9 +385,11 @@ function ContentEdit({
                       <span className="rounded-lg bg-ink-900 px-3 py-1 text-sm font-semibold text-white">
                         {nodeTitle}
                       </span>
-                      <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                        Auto-saved
-                      </span>
+                      {!workspaceMode && (
+                        <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                          Changes sync to Draft
+                        </span>
+                      )}
                     </div>
                   )}
                   <div className="text-2xl font-medium text-gray-900">
@@ -413,34 +431,8 @@ function ContentEdit({
                     {isGenerating ? "Importing..." : "Import file"}
                   </button>
                   <button
-                    onClick={async () => {
-                      if (!nodeTitle || isGenerating) return;
-                      setIsGenerating(true);
-                      try {
-                        await new Promise((resolve) =>
-                          setTimeout(resolve, 2000),
-                        );
-                        const generatedContent = `
-                          <h2>${nodeTitle}</h2>
-                          <p>This content was automatically generated by AI for the topic <strong>${nodeTitle}</strong>.</p>
-                          <h3>Introduction</h3>
-                          <p>An introduction to ${nodeTitle}...</p>
-                          <h3>Main Content</h3>
-                          <ul>
-                            <li>Key point 1</li>
-                            <li>Key point 2</li>
-                            <li>Key point 3</li>
-                          </ul>
-                          <h3>Summary</h3>
-                          <p>A summary of the key points about ${nodeTitle}.</p>
-                        `;
-                        editor?.commands.setContent(generatedContent);
-                      } catch (error) {
-                        console.error("Error generating content:", error);
-                      } finally {
-                        setIsGenerating(false);
-                      }
-                    }}
+                    type="button"
+                    onClick={handleGenerateDraft}
                     disabled={isGenerating}
                     className="min-h-11 rounded-xl border border-primary-600 bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:border-primary-700 hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -450,7 +442,7 @@ function ContentEdit({
                         Generating...
                       </>
                     ) : (
-                      <div onClick={handleGenerateDraft} className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-2">
                         <HiSparkles className="h-4 w-4" />
                         <span>Generate Draft</span>
                       </div>
@@ -464,9 +456,9 @@ function ContentEdit({
               className="h-[40px] w-[40px] rounded-lg p-2 hover:bg-ink-200"
               onClick={() => setOpenContent(false)}
             />
-          </div>
+          </div>}
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary-100 bg-primary-50 p-3">
+          {!workspaceMode && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary-100 bg-primary-50 p-3">
             <span className="text-sm font-semibold text-primary-900">Quick sections:</span>
             <button
               type="button"
@@ -496,24 +488,32 @@ function ContentEdit({
             >
               Summary
             </button>
-          </div>
+          </div>}
 
           {editor ? (
-            <MenuBar editor={editor} />
+            <MenuBar
+              editor={editor}
+              workspaceMode={workspaceMode}
+              onInsertStructure={insertTemplate}
+              onImportFile={handleImportFileClick}
+              isImporting={isGenerating}
+            />
           ) : (
-            <div className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-500">
+            <div className={workspaceMode ? "shrink-0 py-2 text-sm text-ink-500" : "rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-500"}>
               Loading editor...
             </div>
           )}
 
           <div
-            className="mt-1 flex-1 min-h-0 overflow-y-auto rounded-xl border border-ink-200 bg-white shadow-inner transition-all focus-within:border-primary-400 focus-within:ring-4 focus-within:ring-primary-500/10"
+            className={workspaceMode
+              ? "node-workspace-content min-h-0 min-w-0 flex-1 overflow-auto"
+              : "mt-1 min-h-0 flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-white shadow-inner transition-all focus-within:border-primary-400 focus-within:ring-4 focus-within:ring-primary-500/10"}
             onClick={() => editor?.chain().focus().run()}
             onKeyDownCapture={stopEditorKeyPropagation}
           >
             <EditorContent
               editor={editor}
-              className="tiptap-content min-h-[560px] cursor-text"
+              className={workspaceMode ? "tiptap-content min-h-full w-full min-w-full cursor-text" : "tiptap-content min-h-[560px] cursor-text"}
             />
           </div>
         </div>
@@ -524,7 +524,7 @@ function ContentEdit({
           onChange={handleFileSelected}
           className="hidden"
         />
-        {activeSidePanel && (
+        {!workspaceMode && activeSidePanel && (
           <>
             <button
               type="button"

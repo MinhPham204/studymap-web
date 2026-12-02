@@ -5,16 +5,17 @@ import {
   type Node,
 } from "@xyflow/react";
 import { Allotment } from "allotment";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import EditorHeader from "../components/Header/EditorHeader";
 import MainHeader from "../components/Header/MainHeader";
 import EditorToolbar from "../features/roadmap/components/editor-toolbar/EditorToolbar";
 import DraftStaleReviewDialog from "../features/roadmap/components/DraftStaleReviewDialog";
 import RightPanel from "../features/roadmap/components/right-panel/RightPanel";
-import RoadmapKitPanel from "../features/roadmap/components/resources/RoadmapKitPanel";
-import RoadmapCanvas from "../features/roadmap/RoadmapEditor";
+import RoadmapKitModal from "../features/roadmap/components/resources/RoadmapKitModal";
+import NodeWorkspaceModal from "../features/roadmap/components/right-panel/NodeWorkspaceModal";
+import RoadmapCanvas, { type NodeWorkspaceSection } from "../features/roadmap/RoadmapEditor";
 import { HocusProvider } from "../features/roadmap/context/HocusProvider";
 import { useHocuspocusContext } from "../features/roadmap/context/HocuspocusContext";
 import { UndoRedoContext } from "../features/roadmap/context/UndoRedoContext";
@@ -33,24 +34,26 @@ import type { RoadmapDraftResponse, RoadmapPublishedResponse } from "../types/dt
 
 function EditorRoadmapContent() {
   const { id } = useParams();
-  const [roadmapKitOpen, setRoadmapKitOpen] = useState(false);
-  const roadmapKitPanelRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const [roadmapKitOpen, setRoadmapKitOpen] = useState(() => new URLSearchParams(location.search).get("roadmapKitOpen") === "true");
+  const [nodeWorkspaceRequest, setNodeWorkspaceRequest] = useState<{ nodeId: string; section: NodeWorkspaceSection } | null>(() => {
+    const params = new URLSearchParams(location.search);
+    const nodeId = params.get("workspaceNodeId");
+    const requestedSection = params.get("workspaceSection") as NodeWorkspaceSection | null;
+    const validSections: NodeWorkspaceSection[] = ["OVERVIEW", "CONTENT", "RESOURCES", "ACTIVITIES", "APPEARANCE"];
+    return nodeId ? { nodeId, section: requestedSection && validSections.includes(requestedSection) ? requestedSection : "OVERVIEW" } : null;
+  });
   const navigate = useNavigate();
   const { undoManager, nodesMap, edgesMap } = useHocuspocusContext();
 
-  useEffect(() => {
-    if (!roadmapKitOpen) return;
-    const closeWhenClickingOutside = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (roadmapKitPanelRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest("[data-roadmap-kit-trigger]")) return;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      setRoadmapKitOpen(false);
-    };
-    document.addEventListener("pointerdown", closeWhenClickingOutside);
-    return () => document.removeEventListener("pointerdown", closeWhenClickingOutside);
-  }, [roadmapKitOpen]);
+  const removeOverlayQuery = (keys: string[]) => {
+    const params = new URLSearchParams(location.search);
+    keys.forEach((key) => params.delete(key));
+    const search = params.toString();
+    if (search !== new URLSearchParams(location.search).toString()) {
+      navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true });
+    }
+  };
 
   const [nodes, setNodes] = useNodesState<Node>([]);
   const [edges, setEdges] = useEdgesState<Edge>([]);
@@ -73,8 +76,6 @@ function EditorRoadmapContent() {
     (state) => state.roadmap.editor.selectedComponent,
   );
   
-  const selectedId = selectedComponent.id;
-
   useEffect(() => {
     dispatch(setRoadmapId(id || null));
   }, [dispatch, id]);
@@ -231,23 +232,30 @@ function EditorRoadmapContent() {
                   </button>
                 </div>
               )}
-              <EditorHeader roadmap={roadmap} setRoadmap={(next) => setRoadmap({ ...roadmap, ...next })} onOpenRoadmapKit={() => setRoadmapKitOpen((isOpen) => !isOpen)} />
+              <EditorHeader roadmap={roadmap} setRoadmap={(next) => setRoadmap({ ...roadmap, ...next })} onOpenRoadmapKit={() => { setNodeWorkspaceRequest(null); setRoadmapKitOpen((isOpen) => !isOpen); }} />
               <div className="min-h-0 flex-1 overflow-hidden">
                 <Allotment defaultSizes={[200, 70]}>
                   <Allotment.Pane className="h-full w-full relative">
                     <div className="h-full w-full bg-white rounded-tl-2xl shadow-inner overflow-hidden">
-                      <RoadmapCanvas roadmapId={id || ""} />
+                      <RoadmapCanvas
+                        roadmapId={id || ""}
+                        onOpenNodeWorkspace={(nodeId, section) => {
+                          setRoadmapKitOpen(false);
+                          setNodeWorkspaceRequest({ nodeId, section });
+                        }}
+                        nodeWorkspaceOpen={Boolean(nodeWorkspaceRequest)}
+                      />
                       <EditorToolbar />
                     </div>
                   </Allotment.Pane>
 
                   <Allotment.Pane
-                    visible={!!selectedId || roadmapKitOpen}
+                    visible={selectedComponent.type === "EDGE"}
                     minSize={280}
                     maxSize={400}
                     className="bg-white border-l border-ink-200 shadow-lg"
                   >
-                    {roadmapKitOpen ? <div ref={roadmapKitPanelRef} className="h-full"><RoadmapKitPanel roadmapId={id || ""} roadmapName={roadmap?.name} onClose={() => setRoadmapKitOpen(false)} /></div> : <RightPanel />}
+                    <RightPanel edgesOnly />
                   </Allotment.Pane>
                 </Allotment>
               </div>
@@ -257,6 +265,21 @@ function EditorRoadmapContent() {
                   latestPublished={latestPublished}
                   onLeave={() => navigate(`/roadmap/${id}`)}
                   onContinue={() => setDraftReviewAccepted(true)}
+                />
+              )}
+              {nodeWorkspaceRequest && (
+                <NodeWorkspaceModal
+                  key={nodeWorkspaceRequest.nodeId}
+                  nodeId={nodeWorkspaceRequest.nodeId}
+                  initialSection={nodeWorkspaceRequest.section}
+                  onClose={(navigatingAway) => { setNodeWorkspaceRequest(null); if (!navigatingAway) removeOverlayQuery(["workspaceNodeId", "workspaceSection"]); }}
+                />
+              )}
+              {roadmapKitOpen && (
+                <RoadmapKitModal
+                  roadmapId={id || ""}
+                  roadmapName={roadmap.name}
+                  onClose={() => { setRoadmapKitOpen(false); removeOverlayQuery(["roadmapKitOpen"]); }}
                 />
               )}
             </>

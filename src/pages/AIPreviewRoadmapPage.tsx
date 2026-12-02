@@ -217,7 +217,11 @@ function AIEditorRoadmapContent() {
           label: node.label,
           trackingStatus: node.trackingStatus,
           nodeType: node.nodeType,
-          style: node.style,
+          style: {
+            ...node.style,
+            type: node.style.type,
+            decoration: node.style.decoration,
+          },
         };
         nodesMap.set(node.nodeId, nodeResponse);
       });
@@ -227,7 +231,16 @@ function AIEditorRoadmapContent() {
           edgeId: edge.edgeId,
           source: edge.source,
           target: edge.target,
-          style: edge.style,
+          style: {
+            ...edge.style,
+            sourceHandle: edge.style.sourceHandle,
+            targetHandle: edge.style.targetHandle,
+            type: edge.style.type,
+            animated: edge.style.animated,
+            decoration: edge.style.decoration,
+            markerEnd: edge.style.markerEnd,
+            markerStart: edge.style.markerStart,
+          },
         };
         edgesMap.set(edge.edgeId, edgeResponse);
       });

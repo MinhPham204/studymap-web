@@ -17,6 +17,7 @@ type ErrorCallback = (error: Event) => void;
 type StateChangeCallback = (connected: boolean) => void;
 
 export class NotificationSSEService {
+  private backendUrl: string;
   private eventSource: EventSource | null = null;
   private reconnectDelay = 3000; // Start at 3 seconds
   private maxReconnectDelay = 30000; // Cap at 30 seconds
@@ -28,7 +29,9 @@ export class NotificationSSEService {
   private isManuallyDisconnected = false;
   private tokenRefreshListener: (() => void) | null = null;
 
-  constructor(private backendUrl: string = API_BACKEND_CONFIG.BASE_URL) {}
+  constructor(backendUrl: string = API_BACKEND_CONFIG.BASE_URL) {
+    this.backendUrl = backendUrl;
+  }
 
   /**
    * Connect to the SSE endpoint with the current JWT token

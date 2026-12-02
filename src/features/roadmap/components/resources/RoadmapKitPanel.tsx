@@ -55,7 +55,11 @@ export default function RoadmapKitPanel({ roadmapId, roadmapName, onClose }: { r
 
   const beginQuiz = async (data: QuizFormData) => {
     setCreateQuizOpen(false);
-    navigate("/quizzes/new/questions", { state: { pendingQuizCreation: {
+    const returnParams = new URLSearchParams(window.location.search);
+    returnParams.set("roadmapKitOpen", "true");
+    const returnTo = `${window.location.pathname}?${returnParams.toString()}${window.location.hash}`;
+    const routeParams = new URLSearchParams({ returnTo });
+    navigate(`/quizzes/new/questions?${routeParams.toString()}`, { state: { pendingQuizCreation: {
       context: "ROADMAP", roadmapId, quiz: { ...data, roadmapId, visible: false, startDate: undefined, endDate: undefined },
       requestId: crypto.randomUUID(),
     } } });
@@ -70,7 +74,7 @@ export default function RoadmapKitPanel({ roadmapId, roadmapName, onClose }: { r
 
   return <aside aria-label="Roadmap Kit" className="flex h-full min-h-0 flex-col bg-[var(--surface)] text-[var(--foreground)]">
     <header className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-4">
-      <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-700">Roadmap Kit</p><h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">Activities for this roadmap</h2><p className="mt-1 text-xs leading-5 text-[var(--foreground-muted)]">Create activities or add an existing asset from your library.</p></div>
+      <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-700">Roadmap Kit</p><h2 id="roadmap-kit-title" className="mt-1 text-lg font-bold text-[var(--foreground)]">Activities for this roadmap</h2><p className="mt-1 text-xs leading-5 text-[var(--foreground-muted)]">Create activities or add an existing asset from your library.</p></div>
       <button type="button" aria-label="Close Roadmap Kit" onClick={onClose} className="rounded-lg p-2 text-[var(--foreground-muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"><IoCloseSharp size={18}/></button>
     </header>
     <div role="tablist" aria-label="Roadmap activity type" className="grid grid-cols-3 gap-1 border-b border-[var(--border)] bg-[var(--surface-muted)] p-2">

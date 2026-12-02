@@ -4,6 +4,7 @@ import type { QuizFormData } from "../../../../types/dto/quiz";
 import { MaterialsWorkspace } from "../../../../pages/LearningMaterialsPage";
 import CreationDialog from "../../../learning/knowledge-check/CreationDialog";
 import type { AiPublication } from "../../../learning/knowledge-check/knowledge-check-publication-api";
+import type { KnowledgeCheckDraft } from "../../../learning/knowledge-check/knowledge-check-draft";
 
 interface CreateQuizModalProps {
   isOpen: boolean;
@@ -16,13 +17,14 @@ interface CreateQuizModalProps {
   initialData?: Partial<QuizFormData>;
   aiSource?: { roadmapId: string; nodeId: string; nodeContent?: string };
   onPublished?: (publication: AiPublication) => void;
+  onAiGenerated?: (data: QuizFormData, result: KnowledgeCheckDraft, lessonTitle?: string) => void;
 }
 
 interface CreateQuizFormState {
   title: string;
   description: string;
   durationMinutes: string;
-  maxAttempts: string;
+  passingScore: string;
   startDate: string;
   endDate: string;
 }
@@ -31,7 +33,7 @@ const INITIAL_FORM_STATE: CreateQuizFormState = {
   title: "",
   description: "",
   durationMinutes: "20",
-  maxAttempts: "1",
+  passingScore: "80",
   startDate: "",
   endDate: "",
 };
@@ -50,6 +52,7 @@ function CreateQuizModalContent({
   initialData,
   aiSource,
   onPublished,
+  onAiGenerated,
 }: CreateQuizModalProps) {
   const showSchedule = contextLabel === "class";
   const [form, setForm] = useState<CreateQuizFormState>(() => ({
@@ -57,7 +60,7 @@ function CreateQuizModalContent({
     title: initialData?.title ?? "",
     description: initialData?.description ?? "",
     durationMinutes: String(initialData?.durationMinutes ?? INITIAL_FORM_STATE.durationMinutes),
-    maxAttempts: String(initialData?.maxAttempts ?? INITIAL_FORM_STATE.maxAttempts),
+    passingScore: String(initialData?.passingScore ?? INITIAL_FORM_STATE.passingScore),
     startDate: initialData?.startDate ?? "",
     endDate: initialData?.endDate ?? "",
   }));
@@ -91,13 +94,18 @@ function CreateQuizModalContent({
       setScheduleError("End must be after start.");
       return;
     }
+    const passingScore = Number(form.passingScore);
+    if (!Number.isInteger(passingScore) || passingScore < 0 || passingScore > 100) {
+      setSubmitError("Passing score must be a whole number from 0 to 100.");
+      return;
+    }
     setSubmitError("");
     try {
       await onCreate({
         title: form.title.trim(),
         description: form.description.trim() || undefined,
         durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
-        maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : undefined,
+        passingScore,
         ...(showSchedule ? {
           startDate: form.startDate || undefined,
           endDate: form.endDate || undefined,
@@ -133,7 +141,13 @@ function CreateQuizModalContent({
             <button type="button" onClick={handleClose} className="rounded-lg p-2 text-[var(--foreground-muted)] hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" aria-label="Close"><IoCloseSharp className="h-5 w-5" /></button>
           </div>
         </div>
-        {mode === "ai" && aiSource ? <div className="px-5 pb-5"><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId={aiSource.roadmapId} initialNodeId={aiSource.nodeId} nodeContent={aiSource.nodeContent} onActivityChange={setAiActive} onDone={handleClose} onPublished={onPublished} /></div> : <>
+        {mode === "ai" && aiSource ? <div className="px-5 pb-5"><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId={aiSource.roadmapId} initialNodeId={aiSource.nodeId} nodeContent={aiSource.nodeContent} onActivityChange={setAiActive} onDone={handleClose} onPublished={onPublished} onQuizGenerated={(result, lessonTitle) => onAiGenerated?.({
+          title: form.title.trim() || `${lessonTitle || "AI-generated"} Quiz`,
+          description: form.description.trim() || undefined,
+          durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
+          passingScore: Number(form.passingScore),
+          visible: false,
+        }, result)} /></div> : <>
         {/* Body */}
         <div className="flex-1 space-y-4 px-5 py-4">
           {submitError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{submitError}</p>}
@@ -169,7 +183,7 @@ function CreateQuizModalContent({
             />
           </div>
 
-          {/* Duration + Max attempts */}
+          {/* Quiz grading settings */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
@@ -184,14 +198,17 @@ function CreateQuizModalContent({
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
-                Max attempts
+              <label htmlFor="quiz-passing-score" className="mb-1 block text-sm font-medium text-[var(--foreground-muted)]">
+                Passing score (%)
               </label>
               <input
+                id="quiz-passing-score"
                 type="number"
-                min={1}
-                value={form.maxAttempts}
-                onChange={(e) => handleChange("maxAttempts", e.target.value)}
+                min={0}
+                max={100}
+                step={1}
+                value={form.passingScore}
+                onChange={(e) => handleChange("passingScore", e.target.value)}
                 className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>

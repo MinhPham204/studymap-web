@@ -38,6 +38,7 @@ export default function AssignmentSubmissionsPage() {
     assignment?.title || state?.assignmentTitle || searchParams.get("title") || "Submissions";
   const returnTo =
     state?.returnTo ||
+    (searchParams.get("returnTo")?.startsWith("/classes/") ? searchParams.get("returnTo")! : undefined) ||
     (assignment?.roadmapId
       ? `/assignments/teacher?roadmapId=${assignment.roadmapId}`
       : roadmapId

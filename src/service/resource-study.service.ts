@@ -7,7 +7,7 @@ export type StudyEvidence = {
   completedAt: string | null;
   reachedEndAt: string | null;
   lastReadPosition: string | null;
-  completionEvidenceType: 'READER_VERIFIED' | 'SELF_CONFIRMED' | 'VIDEO_COVERAGE' | null;
+  completionEvidenceType: 'READER_VERIFIED' | 'SELF_CONFIRMED' | 'VIDEO_SEQUENTIAL' | 'VIDEO_COVERAGE' | 'PDF_PAGE_COVERAGE' | null;
   activeStudyMillis: number;
   lastActiveAt: string | null;
   readerTracked: boolean;
@@ -16,6 +16,22 @@ export type StudyEvidence = {
   durationMillis: number;
   trackingSupported: boolean;
   resumePositionMillis: number;
+  maxWatchedMillis?: number;
+  pdfPageCount: number | null;
+  validPdfPages: number;
+  pdfPages: Record<string, { viewedZones: number; qualifiedMillis: number }>;
+  contentManifest?: Array<{ blockIndex: number; type: string; textFingerprint: string; requiredMillis: number }>;
+  contentBlockMillis?: Record<string, number>;
+  contentCompletedWeightMillis?: number;
+  contentTotalWeightMillis?: number;
+  contentLocation?: { blockIndex: number | null; blockOffset: number | null; scrollOffset: number | null } | null;
+};
+
+export type ContentStartEvidence = {
+  contentRevision: string;
+  blockIndex: number;
+  visible: boolean;
+  focused: boolean;
 };
 
 export type StudyTarget = { roadmapId: string; nodeId: string; resourceId: string; allocationId?: string };
@@ -55,22 +71,29 @@ export const resourceStudyService = {
     axiosInstance.get(`/roadmap/api/classes/${encodeURIComponent(classId)}/allocations/${encodeURIComponent(allocationId)}/study-activity?nodeId=${encodeURIComponent(nodeId)}`),
   evidence: (target: StudyTarget): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.get(endpoint(target, '/evidence')),
-  open: (target: StudyTarget, eventId = crypto.randomUUID()): Promise<ApiResponse<StudyEvidence>> =>
-    axiosInstance.post(endpoint(target, '/sessions'), { eventId }),
+  open: (target: StudyTarget, eventId: string = crypto.randomUUID(), startEvidence?: ContentStartEvidence): Promise<ApiResponse<StudyEvidence>> =>
+    axiosInstance.post(endpoint(target, '/sessions'), { eventId, ...(startEvidence ? { startEvidence } : {}) }),
   position: (target: StudyTarget, sessionId: string, position: {
-    page: number; totalPages: number; offset: number;
-    visible: boolean; focused: boolean; interacted: boolean;
+    eventId?: string;
+    page?: number; totalPages?: number; offset?: number;
+    visible: boolean; focused: boolean; interacted?: boolean;
+    pageCount?: number; pages?: Array<{ page: number; viewedZones: number; qualifiedMillis: number }>;
+    sequence?: number; contentRevision?: string;
+    contentBlocks?: Array<{ blockIndex: number; sessionQualifiedMillis: number }>;
+    contentLocation?: { blockIndex: number | null; blockOffset: number | null; scrollOffset: number | null };
   }): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.post(endpoint(target, `/sessions/${encodeURIComponent(sessionId)}/activity`), { ...event(), ...position }),
   videoPulse: (target: StudyTarget, sessionId: string, pulse: {
     sequence: number; startMillis: number; endMillis: number; playing: boolean;
     visible: boolean; focused: boolean; seeking: boolean;
-  }, eventId = crypto.randomUUID()): Promise<ApiResponse<StudyEvidence>> =>
+  }, eventId: string = crypto.randomUUID()): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.post(endpoint(target, `/sessions/${encodeURIComponent(sessionId)}/video-pulse`), { eventId, ...pulse }),
   reachedEnd: (target: StudyTarget, sessionId: string): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.post(endpoint(target, `/sessions/${encodeURIComponent(sessionId)}/reached-end`), event()),
   complete: (target: StudyTarget, sessionId: string): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.post(endpoint(target, `/sessions/${encodeURIComponent(sessionId)}/complete`), event()),
+  confirmComplete: (target: StudyTarget): Promise<ApiResponse<StudyEvidence>> =>
+    axiosInstance.post(endpoint(target, '/confirm-complete'), event()),
   close: (target: StudyTarget, sessionId: string): Promise<ApiResponse<StudyEvidence>> =>
     axiosInstance.post(endpoint(target, `/sessions/${encodeURIComponent(sessionId)}/close`)),
 };

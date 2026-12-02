@@ -727,3 +727,45 @@ iframe[src*="youtube.com"] {
 .font-display {
   font-family: 'Noto Serif', Georgia, serif;
 }
+
+.node-workspace-toolbar .tiptap-button {
+  padding: 0.375rem;
+}
+
+.node-workspace-toolbar button,
+.node-workspace-toolbar select {
+  white-space: nowrap;
+}
+
+.node-workspace-content .ProseMirror {
+  min-width: 100%;
+  min-height: 100%;
+  width: 100%;
+}
+
+.node-workspace-content .ProseMirror table {
+  display: block;
+  width: max-content;
+  max-width: none;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.node-workspace-content .ProseMirror th,
+.node-workspace-content .ProseMirror td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+}
+
+.node-workspace-content .ProseMirror img,
+.node-workspace-content .ProseMirror video,
+.node-workspace-content .ProseMirror iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+.node-workspace-content .ProseMirror pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+}

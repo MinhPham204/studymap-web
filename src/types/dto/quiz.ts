@@ -49,6 +49,10 @@ export interface QuizUserStatus {
 export interface Quiz {
   logicalActivityId?: string;
   scopedAttemptsCount?: number;
+  scopedIsPassed?: boolean;
+  scopedHighestScore?: number;
+  scopedHasResults?: boolean;
+  scopedPendingGrading?: boolean;
   knowledgeCheckPublicationId?: string;
   id: string;
   title: string;
@@ -84,6 +88,7 @@ export interface QuizFormData {
   startDate?: string;
   endDate?: string;
   durationMinutes?: number;
+  passingScore?: number;
   maxAttempts?: number;
 }
 
@@ -156,6 +161,8 @@ export interface QuizResult {
   placementId?: string | null;
   quizTitle?: string;
   score: number;
+  passingScore?: number;
+  gradingStatus?: 'IN_PROGRESS' | 'GRADING' | 'AI_PENDING' | 'CREDIT_PENDING' | 'SUBMITTED' | 'GRADED' | 'GRADING_FAILED';
   answers: QuizResultAnswer[];
   completionTime: string;
   attemptNumber: number;
@@ -168,10 +175,17 @@ export interface QuizResultAnswer {
   resultId?: string;
   questionId: string;
   questionText?: string;
+  questionImageUrl?: string;
   userAnswer: string;
+  userAnswerImageUrl?: string;
   isCorrect: boolean;
   correctAnswer?: string;
+  correctAnswerImageUrl?: string;
   points?: number;
+  maxPoints?: number;
+  earnedPoints?: number;
+  aiFeedback?: string;
+  answerStatus?: 'CORRECT' | 'INCORRECT' | 'BLANK' | 'PENDING_AI' | 'CREDIT_PENDING' | 'GRADED' | 'NOT_ANSWERED' | 'PENDING';
 }
 
 export interface QuizResultFormData {
@@ -201,10 +215,11 @@ export interface QuizAttemptSummaryEntry {
   id: string;
   quizId: string;
   quizTitle?: string;
-  score: number;
+  score?: number;
   completionTime?: string;
   attemptNumber: number;
-  isPassed: boolean;
+  isPassed?: boolean;
+  gradingStatus?: 'IN_PROGRESS' | 'GRADING' | 'GRADED' | 'GRADING_FAILED' | 'SUBMITTED' | 'AI_PENDING' | 'CREDIT_PENDING' | 'GRADING_CLAIMED';
   startedAt?: string;
   submittedAt?: string;
   roadmapVersionId?: string | null;
@@ -238,8 +253,9 @@ export interface QuizAttemptStatus {
 
   startTime: string;
   timeRemaining: number; // in seconds
+  passingScore?: number;
 }
-export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
+export type AttemptStatus = 'IN_PROGRESS' | 'GRADING' | 'SUBMITTED' | 'EXPIRED';
 export interface QuestionAttempt {
   id: string;
   questionText: string;
