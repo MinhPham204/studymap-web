@@ -14,6 +14,8 @@ import { EAIMode, EAIScope } from "../../../types/dto/ai.dto";
 import { GenerationJobStatus } from "../../../types/dto/generation.dto";
 import type { GenerationJobResponse, JobStepDto } from "../../../types/dto/generation.dto";
 import type { RoadmapCategory } from "../../../types/dto/roadmap.dto";
+import { creditErrorMessage, isInsufficientCredits } from "../../ai-credit/ai-credit";
+import { AiCostHint, InsufficientCreditsNotice } from "../../ai-credit/AiCreditNotices";
 
 const STATUS_OPTIONS: { label: string; value: GenerationJobStatus | undefined }[] = [
   { label: "All", value: undefined },
@@ -47,6 +49,7 @@ function AIGenerations() {
   const [roadmapCategories, setRoadmapCategories] = useState<RoadmapCategory[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitInsufficient, setSubmitInsufficient] = useState(false);
 
   const { jobs, loading, error, hasMore, loadMore, refresh } = useGenerationHistory({
     status: statusFilter,
@@ -148,6 +151,7 @@ function AIGenerations() {
     setMaxNodes(15);
     setRoadmapCategoryId("");
     setSubmitError(null);
+    setSubmitInsufficient(false);
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -159,6 +163,7 @@ function AIGenerations() {
 
     setIsSubmitting(true);
     setSubmitError(null);
+    setSubmitInsufficient(false);
 
     try {
       const response = await AIService.process({
@@ -180,7 +185,8 @@ function AIGenerations() {
       navigate(`/roadmap/generation/${jobData.jobId}`);
     } catch (err) {
       console.error("Error submitting roadmap generation:", err);
-      setSubmitError("Request failed. Please try again.");
+      setSubmitError(creditErrorMessage(err) ?? "Request failed. Please try again.");
+      setSubmitInsufficient(isInsufficientCredits(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -527,14 +533,21 @@ function AIGenerations() {
                   </div>
                 </div>
 
-                {submitError && (
-                  <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-700">
-                    {submitError}
-                  </div>
-                )}
               </form>
 
+              {/* Outside the scrolling form so a refusal is visible right after pressing the button. */}
+              {submitError && (
+                submitInsufficient ? (
+                  <InsufficientCreditsNotice message={submitError} className="mx-6 mb-4" />
+                ) : (
+                  <div role="alert" className="mx-6 mb-4 rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-700">
+                    {submitError}
+                  </div>
+                )
+              )}
+
               <div className="px-6 py-4 bg-ink-50 border-t border-ink-100 flex items-center justify-end gap-3">
+                <AiCostHint operation="roadmap-generate" className="mr-auto" />
                 <button
                   type="button"
                   onClick={handleFormClose}

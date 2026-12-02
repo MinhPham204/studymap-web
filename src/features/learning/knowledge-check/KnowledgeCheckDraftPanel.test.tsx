@@ -132,7 +132,7 @@ describe("Knowledge check draft prototype with injected adapter", () => {
     expect(api.save).not.toHaveBeenCalled();
   });
 
-  it.each(["SOURCE_EMPTY", "SOURCE_CHANGED", "AI_TIMEOUT", "INVALID_AI_RESPONSE", "FORBIDDEN"] as const)("shows %s as failure, never valid generated content", async (code) => {
+  it.each(["SOURCE_EMPTY", "SOURCE_CHANGED", "AI_TIMEOUT", "INVALID_AI_RESPONSE", "FORBIDDEN", "INSUFFICIENT_CREDITS"] as const)("shows %s as failure, never valid generated content", async (code) => {
     const api = client(); api.generate.mockRejectedValue(new KnowledgeCheckClientError(code));
     mount(api); fireEvent.click(screen.getByRole("button", { name: "Generate questions" }));
     await screen.findByRole("alert");
@@ -243,7 +243,7 @@ describe("Knowledge check draft prototype with injected adapter", () => {
     expect(screen.getByLabelText("Back")).toHaveProperty("value", "Answer FLASHCARD");
   });
 
-  it.each(["AI_TIMEOUT", "STORE_FAILED", "CONFLICT", "SOURCE_CHANGED"] as const)("preserves dirty content and old draft ID on regenerate %s", async (code) => {
+  it.each(["AI_TIMEOUT", "STORE_FAILED", "CONFLICT", "SOURCE_CHANGED", "INSUFFICIENT_CREDITS"] as const)("preserves dirty content and old draft ID on regenerate %s", async (code) => {
     const api = client(); api.regenerate.mockRejectedValueOnce(new KnowledgeCheckClientError(code));
     mount(api); await generate();
     fireEvent.change(screen.getByLabelText("Back"), { target: { value: "Unsaved back" } });

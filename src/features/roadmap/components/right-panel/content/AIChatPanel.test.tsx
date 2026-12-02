@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aiCreditApi } from "../../../../ai-credit/ai-credit";
 import { AIService } from "../../../../../service/ai.service";
 import AIChatPanel from "./AIChatPanel";
 
@@ -9,6 +11,10 @@ vi.mock("../../../../../service/ai.service", () => ({
 }));
 vi.mock("../../../../../store/hooks", () => ({ useAppSelector: () => "roadmap-test" }));
 vi.mock("react-toastify", () => ({ toast: { error: vi.fn() } }));
+vi.mock("../../../../ai-credit/ai-credit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../ai-credit/ai-credit")>()),
+  aiCreditApi: { getChatQuota: vi.fn(), getCosts: vi.fn() },
+}));
 
 const sessionResponse = (id: string) => ({
   code: 1000,
@@ -33,6 +39,7 @@ describe("AIChatPanel session initialization", () => {
       code: 1000,
       result: { scope: "NODE", mode: "CHAT", createdAt: "", data: { messageResponse: { content: "Answer" } } },
     });
+    vi.mocked(aiCreditApi.getChatQuota).mockRejectedValue(new Error("not under test here"));
   });
   afterEach(cleanup);
 
@@ -156,5 +163,85 @@ describe("AIChatPanel session initialization", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
     await waitFor(() => expect(AIService.process).toHaveBeenCalledTimes(3));
+  });
+});
+
+const inFuture = () => new Date(Date.now() + 3_600_000).toISOString();
+const inPast = () => new Date(Date.now() - 3_600_000).toISOString();
+const limitRefusal = () => new AxiosError("limit", "429", undefined, undefined, {
+  status: 429,
+  data: { code: 4030, result: { limit: 3, remaining: 0, resetAt: inFuture() } },
+  statusText: "",
+  headers: {},
+  config: {} as InternalAxiosRequestConfig,
+} as AxiosResponse);
+const quotaAnswer = (quota?: { limit: number; remaining: number; resetAt: string }) => ({
+  code: 1000,
+  result: { scope: "NODE", mode: "CHAT", createdAt: "", data: { messageResponse: { content: "Answer" }, quota } },
+});
+
+describe("AIChatPanel daily question limit", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.mocked(AIService.getChatSession).mockResolvedValue(sessionResponse("session-test"));
+  });
+  afterEach(cleanup);
+
+  it("shows the server question count when the panel opens", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockResolvedValue({ code: 2000, result: { limit: 3, remaining: 2, resetAt: inFuture() } });
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    expect((await screen.findByTestId("chat-quota")).textContent).toBe("2 of 3 questions left today");
+  });
+
+  it("updates quota from the answer without fetching it again", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockResolvedValue({ code: 2000, result: { limit: 3, remaining: 2, resetAt: inFuture() } });
+    vi.mocked(AIService.process).mockResolvedValue(quotaAnswer({ limit: 3, remaining: 1, resetAt: inFuture() }) as never);
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    await screen.findByText("2 of 3 questions left today");
+    send();
+    await screen.findByText("1 of 3 questions left today");
+    expect(aiCreditApi.getChatQuota).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks the composer after a limit refusal and returns the unsent question", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockResolvedValue({ code: 2000, result: { limit: 3, remaining: 1, resetAt: inFuture() } });
+    vi.mocked(AIService.process).mockRejectedValue(limitRefusal());
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    const composer = await screen.findByRole("textbox", { name: "Ask anything about this lesson" });
+    await screen.findByTestId("chat-quota");
+    send();
+    expect((await screen.findByTestId("chat-quota-exhausted")).textContent).toMatch(/used all 3 questions for today/);
+    expect((composer as HTMLTextAreaElement).disabled).toBe(true);
+    expect((composer as HTMLTextAreaElement).value).toBe("Explain this lesson");
+    expect(screen.queryByText(/couldn't get an answer/i)).toBeNull();
+  });
+
+  it("does not send while the daily quota is exhausted", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockResolvedValue({ code: 2000, result: { limit: 3, remaining: 0, resetAt: inFuture() } });
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    const composer = await screen.findByRole("textbox", { name: "Ask anything about this lesson" });
+    await screen.findByTestId("chat-quota-exhausted");
+    expect((composer as HTMLTextAreaElement).disabled).toBe(true);
+    expect(AIService.process).not.toHaveBeenCalled();
+  });
+
+  it("allows another question after the reported reset time", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockResolvedValue({ code: 2000, result: { limit: 3, remaining: 0, resetAt: inPast() } });
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    const composer = await screen.findByRole("textbox", { name: "Ask anything about this lesson" });
+    await waitFor(() => expect(aiCreditApi.getChatQuota).toHaveBeenCalled());
+    expect((composer as HTMLTextAreaElement).disabled).toBe(false);
+    expect(screen.queryByTestId("chat-quota-exhausted")).toBeNull();
+  });
+
+  it("keeps chat available when the quota counter cannot be read", async () => {
+    vi.mocked(aiCreditApi.getChatQuota).mockRejectedValue(new Error("down"));
+    vi.mocked(AIService.process).mockResolvedValue(quotaAnswer() as never);
+    render(<AIChatPanel isOpen onClose={() => {}} nodeId="node-test" embedded />);
+    await waitFor(() => expect(aiCreditApi.getChatQuota).toHaveBeenCalled());
+    send();
+    await screen.findByText("Answer");
+    expect(screen.queryByTestId("chat-quota")).toBeNull();
   });
 });

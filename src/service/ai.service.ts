@@ -20,8 +20,9 @@ export const AIService = {
    */
   process: (request: AIRequest): Promise<ApiResponse<AIResponse>> => {
     const url = `${CONTEXT_PATH}/ai`;
-    // Node follow-ups may require query rewrite + retrieval + answer; keep all other modes unchanged.
-    return request.scope === EAIScope.NODE && request.mode === EAIMode.CHAT
+    // These wait for the model inside the request: chat (rewrite + retrieval + answer) and node drafting. The default
+    // timeout would abort them while the server keeps working, and a draft finished after the abort is still billed.
+    return request.scope === EAIScope.NODE && (request.mode === EAIMode.CHAT || request.mode === EAIMode.GENERATE)
       ? axiosInstance.post(url, request, { timeout: 120_000 })
       : axiosInstance.post(url, request);
   },

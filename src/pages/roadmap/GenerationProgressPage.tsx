@@ -12,6 +12,8 @@ import StepTimeline from "../../components/generation/StepTimeline";
 import { setSteps } from "../../store/slices/generation/generationSlice";
 import type { RootState, AppDispatch } from "../../store/store";
 import { GenerationJobStatus } from "../../types/dto/generation.dto";
+import { creditErrorMessage, isInsufficientCredits } from "../../features/ai-credit/ai-credit";
+import { AiCostHint, InsufficientCreditsNotice } from "../../features/ai-credit/AiCreditNotices";
 
 const MAX_RETRIES = 3;
 
@@ -26,6 +28,8 @@ export default function GenerationProgressPage() {
   const [retryError, setRetryError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [retryingStepId, setRetryingStepId] = useState<string | null>(null);
+  // Kept apart from retryError so the retry button stays: the user can try again after adding credit.
+  const [creditError, setCreditError] = useState<{ message: string; insufficient: boolean } | null>(null);
   const [jobCreatedAt] = useState(() => new Date().toISOString());
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const stepPollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -90,11 +94,17 @@ export default function GenerationProgressPage() {
     if (retrying) return;
     setRetrying(true);
     setRetryError(null);
+    setCreditError(null);
     try {
       await GenerationJobService.retryGeneration(jobId);
       setRetryCount((c) => c + 1);
       reconnect(jobId);
     } catch (err: unknown) {
+      const creditMessage = creditErrorMessage(err);
+      if (creditMessage) {
+        setCreditError({ message: creditMessage, insufficient: isInsufficientCredits(err) });
+        return;
+      }
       const axiosErr = err as { response?: { status: number; data?: { code?: string } } };
       if (axiosErr.response?.status === 409) {
         setRetryError("Maximum retries reached — please generate a new roadmap.");
@@ -108,13 +118,19 @@ export default function GenerationProgressPage() {
 
   const handleStepRetry = async (stepId: string) => {
     setRetryingStepId(stepId);
+    setCreditError(null);
     try {
       await GenerationJobService.retryStep(jobId, stepId);
       reconnect(jobId);
     } catch (err: unknown) {
+      const creditMessage = creditErrorMessage(err);
       const axiosErr = err as { response?: { status: number } };
-      if (axiosErr.response?.status === 409) {
+      if (creditMessage) {
+        setCreditError({ message: creditMessage, insufficient: isInsufficientCredits(err) });
+      } else if (axiosErr.response?.status === 409) {
         setRetryError("Step cannot be retried.");
+      } else {
+        setRetryError("Retry failed. Please try again.");
       }
     } finally {
       setRetryingStepId(null);
@@ -263,6 +279,19 @@ export default function GenerationProgressPage() {
                   {retryError}
                 </div>
               )}
+
+              {creditError && (
+                creditError.insufficient ? (
+                  <InsufficientCreditsNotice message={creditError.message} />
+                ) : (
+                  <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                    {creditError.message}
+                  </div>
+                )
+              )}
+
+              {/* Retrying the generation or one of its steps is a new run and is billed like one. */}
+              <AiCostHint operation="roadmap-generate" className="block text-center" />
 
               {retryCount < MAX_RETRIES && !retryError && (
                 <button

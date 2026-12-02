@@ -14,6 +14,10 @@ vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 vi.mock("../../features/classes/class.service", () => ({ classroomService: { get: vi.fn(), requestRedo: vi.fn() } }));
+const session = vi.hoisted(() => ({ subject: "teacher-1" as string | undefined }));
+vi.mock("../../lib/keycloak-provider", () => ({
+  useKeycloak: () => ({ keycloak: { tokenParsed: session.subject ? { sub: session.subject } : undefined }, initialized: true }),
+}));
 
 const roadmap = {
   id: "roadmap-1",
@@ -29,6 +33,7 @@ const roadmap = {
 describe("EditorHeader Draft and Publish status", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    session.subject = "teacher-1";
     vi.mocked(useHocuspocusContext).mockReturnValue({
       provider: null,
       nodesMap: null,
@@ -53,6 +58,27 @@ describe("EditorHeader Draft and Publish status", () => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("hides Publish from a shared editor, explains why and keeps Draft tools", () => {
+    session.subject = "co-editor";
+    render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()} /></MemoryRouter>);
+
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+    expect(screen.getByText("Only the roadmap owner can publish")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Preview Published Roadmap" })).toBeTruthy();
+  });
+
+  it.each([
+    ["owner is unknown", "", "teacher-1", false],
+    ["session subject is unknown", "teacher-1", undefined, true],
+  ])("does not offer Publish while the %s", (_label, ownerId, subject, showsNotice) => {
+    session.subject = subject;
+    render(<MemoryRouter><EditorHeader roadmap={{ ...roadmap, ownerId }} setRoadmap={vi.fn()} /></MemoryRouter>);
+
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+    expect(screen.queryByText("Only the roadmap owner can publish") !== null).toBe(showsNotice);
   });
 
   it("shows an in-app Publish confirmation when there are no redo candidates", async () => {

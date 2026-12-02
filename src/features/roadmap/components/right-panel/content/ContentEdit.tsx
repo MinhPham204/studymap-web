@@ -37,6 +37,8 @@ import { docxToTiptapHtml } from "../../../utils/tiptap-extensions/ConvertDocs";
 import { EAIMode, EAIScope } from "../../../../../types/dto/ai.dto";
 import { AIService } from "../../../../../service/ai.service";
 import { useAppSelector } from "../../../../../store/hooks";
+import { creditErrorMessage, isInsufficientCredits } from "../../../../ai-credit/ai-credit";
+import { AiCostHint, InsufficientCreditsNotice } from "../../../../ai-credit/AiCreditNotices";
 
 const lowlight = createLowlight(all);
 
@@ -169,6 +171,7 @@ function ContentEdit({
   const updateNode = useUpdateNode();
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeTaskLabel, setActiveTaskLabel] = useState<string | null>(null);
+  const [draftCreditError, setDraftCreditError] = useState<{ message: string; insufficient: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedContentRef = useRef(content || `<p></p>`);
   const roadmapId = useAppSelector((state) => state.roadmap.editor.roadmapId);
@@ -315,6 +318,7 @@ function ContentEdit({
     if (!nodeTitle?.trim() || isGenerating) return;
 
     try {
+      setDraftCreditError(null);
       setIsGenerating(true);
       setActiveTaskLabel("AI generation");
 
@@ -347,7 +351,12 @@ function ContentEdit({
       }));
     } catch (error) {
       console.error("Error generating draft:", error);
-      alert("Failed to generate draft. Please try again.");
+      const creditMessage = creditErrorMessage(error);
+      if (creditMessage) {
+        setDraftCreditError({ message: creditMessage, insufficient: isInsufficientCredits(error) });
+      } else {
+        alert("Failed to generate draft. Please try again.");
+      }
     } finally {
       setIsGenerating(false);
       setActiveTaskLabel(null);
@@ -448,6 +457,7 @@ function ContentEdit({
                       </div>
                     )}
                   </button>
+                  <AiCostHint operation="node-generate" className="w-full text-right" />
                 </div>
               </div>
             </div>
@@ -457,6 +467,16 @@ function ContentEdit({
               onClick={() => setOpenContent(false)}
             />
           </div>}
+
+          {draftCreditError && (
+            draftCreditError.insufficient ? (
+              <InsufficientCreditsNotice message={draftCreditError.message} />
+            ) : (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {draftCreditError.message}
+              </div>
+            )
+          )}
 
           {!workspaceMode && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary-100 bg-primary-50 p-3">
             <span className="text-sm font-semibold text-primary-900">Quick sections:</span>

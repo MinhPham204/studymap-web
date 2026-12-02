@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import PageHeader from "../components/PageHeader/PageHeader";
 import { useAppSelector } from "../store/hooks";
 import { MyLearningService } from "../service/my-learning.service";
 import type { ClassLearningRoadmap, LearningRoadmap } from "../service/my-learning.service";
@@ -44,7 +45,7 @@ function MyLearningBody() {
   }, [classRoadmapsRevision]);
 
   return <main className="my-learning ml-page">
-    <header className="ml-intro"><h1>My Learning</h1><p className="ml-muted">Continue your personal and class roadmap learning.</p></header>
+    <PageHeader eyebrow="Learning workspace" title="My Learning" description="Continue personal and class roadmap learning, then review your saved items." />
     <section aria-label="Personal Learning"><h2>Personal Learning</h2>
       {roadmapsLoading ? <div role="status" aria-label="Loading personal roadmaps" className="ml-skeleton" />
         : roadmapsError ? <p role="alert">Could not load personal roadmaps. <button onClick={() => setRoadmapsRevision(value => value + 1)}>Try again</button></p>

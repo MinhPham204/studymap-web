@@ -5,7 +5,8 @@ import { FaBars } from "react-icons/fa";
 import { GiNetworkBars } from "react-icons/gi";
 import { IoMdExit } from "react-icons/io";
 import { MdOutlineMap } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
+import { HiBars3 } from "react-icons/hi2";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../store/hooks";
 import ActionDropdown from "../ActionDropdown/ActionDropdown";
 import Notification from "../Notification/Notification";
@@ -68,6 +69,108 @@ function MainHeader({ variant = "default", children }: MainHeaderProps) {
       },
     },
   ];
+
+  if (!compact) {
+    const logoutAction = actionAccountItems[actionAccountItems.length - 1];
+    return (
+      <>
+        {isLogout && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/30">
+            <div className="flex items-center gap-3 rounded-lg bg-white p-6 shadow-lg">
+              <div className="h-5 w-5 animate-spin rounded-full border-4 border-ink-200 border-t-ink-600"></div>
+              <span className="font-medium text-ink-700">Logging out...</span>
+            </div>
+          </div>
+        )}
+        {openAccount && (
+          <div aria-hidden="true" className="fixed inset-0 z-40" onClick={() => setOpenAccount(false)} />
+        )}
+
+        <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]/95">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <Link
+              to="/"
+              aria-label="StudyMap home"
+              className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
+              <img src="/images/logo-icon.png" alt="" className="h-7 w-7" />
+              <span className="text-lg font-bold tracking-tight text-[var(--foreground)]">StudyMap</span>
+            </Link>
+
+            <div className="hidden lg:block">
+              <Navbar />
+            </div>
+
+            <div className="flex items-center gap-2">
+              {profile ? (
+                <div className="relative hidden items-center gap-2 lg:flex">
+                  <Notification />
+                  <button
+                    type="button"
+                    aria-label="Open account menu"
+                    aria-expanded={openAccount}
+                    aria-haspopup="true"
+                    onClick={() => setOpenAccount(!openAccount)}
+                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                  >
+                    <img
+                      className="h-9 w-9 rounded-full object-cover"
+                      src={profile?.avatar || "/images/avatar.jpg"}
+                      alt=""
+                      onError={(e) => { (e.target as HTMLImageElement).src = "/images/avatar.jpg"; }}
+                    />
+                  </button>
+                  {openAccount && <ActionDropdown isOpen={openAccount} items={actionAccountItems} />}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  className="hidden h-9 items-center rounded-full bg-accent-500 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-accent-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 sm:inline-flex"
+                >
+                  Log in
+                </button>
+              )}
+
+              <button
+                type="button"
+                aria-label="Open menu"
+                aria-expanded={openLeftMenu}
+                onClick={() => setOpenLeftMenu(true)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--foreground)] transition-colors duration-200 hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] lg:hidden"
+              >
+                <HiBars3 aria-hidden="true" className="h-6 w-6" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {openLeftMenu && (
+          <LeftMenu
+            onOpen={setOpenLeftMenu}
+            footer={profile ? (
+              <button
+                type="button"
+                onClick={() => { setOpenLeftMenu(false); void logoutAction.onClick(); }}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] text-sm font-semibold text-danger-600 transition-colors duration-200 hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              >
+                <IoMdExit aria-hidden="true" className="h-4 w-4" />
+                Log out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLogin}
+                className="flex h-11 w-full items-center justify-center rounded-xl bg-accent-500 text-sm font-semibold text-white transition-colors duration-200 hover:bg-accent-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              >
+                Log in
+              </button>
+            )}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className={`relative z-50 flex items-center justify-between ${

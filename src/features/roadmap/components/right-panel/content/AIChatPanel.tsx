@@ -13,6 +13,7 @@ import DOMPurify from "dompurify";
 import { Marked } from "marked";
 import LearningAssistantMascot from "./LearningAssistantMascot";
 import "./AIChatPanel.css";
+import { aiCreditApi, chatLimitReached, formatResetTime, type ChatQuota } from "../../../../ai-credit/ai-credit";
 
 type Message = {
   id: string;
@@ -74,6 +75,8 @@ export default function AIChatPanel({
   const [copiedCode, setCopiedCode] = useState(false);
   const [showScrollLatest, setShowScrollLatest] = useState(false);
   const [copyError, setCopyError] = useState("");
+  // The daily budget belongs to the user, independent of the selected lesson.
+  const [quota, setQuota] = useState<ChatQuota | null>(null);
   const [session, setSession] = useState<{
     id: string;
     nodeId: string;
@@ -96,6 +99,30 @@ export default function AIChatPanel({
   const loadedSessionKeyRef = useRef<string | null>(null);
   const contextRef = useRef({ nodeId, roadmapId, isOpen });
   contextRef.current = { nodeId, roadmapId, isOpen };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void aiCreditApi.getChatQuota()
+      .then((response) => {
+        const next = response?.result;
+        if (!cancelled && next && next.limit >= 0) setQuota(next);
+      })
+      .catch(() => {
+        // The quota counter is informational; chatting remains available when it cannot load.
+      });
+    return () => { cancelled = true; };
+  }, [isOpen]);
+
+  const outOfQuestions = !!quota && quota.limit >= 0 && quota.remaining <= 0
+    && (!quota.resetAt || Date.parse(quota.resetAt) > Date.now());
+  const quotaStatus = outOfQuestions
+    ? <p role="status" className="px-1 pb-2 text-[11px] text-ink-700" data-testid="chat-quota-exhausted">
+        You have used all {quota?.limit} questions for today. You can ask again at {formatResetTime(quota?.resetAt)}.
+      </p>
+    : quota && quota.limit >= 0
+      ? <p className="px-1 pb-1 text-[11px] text-ink-500" data-testid="chat-quota">{quota.remaining} of {quota.limit} questions left today</p>
+      : null;
 
   const contextLabel = nodeTitle?.trim() || "Current lesson";
   const roadmapLabel = roadmapName?.trim() || "Learning context";
@@ -200,7 +227,7 @@ export default function AIChatPanel({
     retry?: { userMessageId: string; errorMessageId?: string },
   ) => {
     const prompt = promptValue.trim();
-    if (!prompt || isLoading || sendLockRef.current || !roadmapId || !nodeId) return;
+    if (!prompt || isLoading || outOfQuestions || sendLockRef.current || !roadmapId || !nodeId) return;
     nearLatestRef.current = true;
     setShowScrollLatest(false);
     sendLockRef.current = true;
@@ -246,6 +273,7 @@ export default function AIChatPanel({
       });
       if (!isCurrentContext()) return;
       const dataResponse = response.result?.data as NodeChatResponse | undefined;
+      if (dataResponse?.quota && dataResponse.quota.limit >= 0) setQuota(dataResponse.quota);
       const answer = dataResponse?.messageResponse?.content;
       if (!answer) throw new Error("AI response was empty");
       setMessages((previous) => [...previous, {
@@ -255,6 +283,13 @@ export default function AIChatPanel({
       }]);
     } catch (error) {
       if (!isCurrentContext()) return;
+      const limit = chatLimitReached(error);
+      if (limit) {
+        setQuota({ limit: limit.limit, remaining: 0, resetAt: limit.resetAt });
+        setMessages((previous) => previous.filter((message) => message.id !== currentUserMessage.id));
+        setInputValue(prompt);
+        return;
+      }
       console.error("AI chat request failed", error);
       setMessages((previous) => [...previous, {
         id: crypto.randomUUID(), role: "assistant",
@@ -361,7 +396,7 @@ export default function AIChatPanel({
                 { title: "Summarize key points", description: "Review the essentials", prompt: "Summarize the key points in this lesson", icon: FaListUl },
                 { title: "Give me an example", description: "Connect the idea to practice", prompt: "Give me a practical example from this lesson", icon: FaRegLightbulb },
                 { title: "Test my understanding", description: "Check what you remember", prompt: "Test my understanding of this lesson with a question", icon: FaQuestion },
-              ].map(({ title, description, prompt, icon: Icon }) => <button key={title} type="button" onClick={() => { nearLatestRef.current = true; void handleSendMessage(prompt); }} className="ai-suggested-prompt">
+              ].map(({ title, description, prompt, icon: Icon }) => <button key={title} type="button" disabled={outOfQuestions} onClick={() => { nearLatestRef.current = true; void handleSendMessage(prompt); }} className="ai-suggested-prompt">
                 <Icon aria-hidden="true" /><span><strong>{title}</strong><small>{description}</small></span>
               </button>)}
             </div>
@@ -373,10 +408,10 @@ export default function AIChatPanel({
               {message.role === "assistant" && <span className="ai-message-avatar" aria-hidden="true"><FaRobot /></span>}
               <div className="ai-message-content">
                 {message.role === "user" ? <p className="ai-user-text">{message.content}</p> : message.error ? <p>{message.content}</p> : <div className="ai-markdown" dangerouslySetInnerHTML={{ __html: renderAssistantContent(message.content) }} />}
-                {message.error && message.retryPrompt && <button type="button" className="ai-message-action" onClick={() => { nearLatestRef.current = true; void handleSendMessage(message.retryPrompt, { userMessageId: message.retryMessageId ?? "", errorMessageId: message.id }); }}>Retry answer</button>}
+                {message.error && message.retryPrompt && <button type="button" className="ai-message-action" disabled={outOfQuestions} onClick={() => { nearLatestRef.current = true; void handleSendMessage(message.retryPrompt, { userMessageId: message.retryMessageId ?? "", errorMessageId: message.id }); }}>Retry answer</button>}
                 {message.role === "assistant" && !message.error && <div className="ai-message-actions">
                   <button type="button" className="ai-message-action" onClick={() => void copyText(message.content, message.id)} aria-label="Copy response">{copiedMessageId === message.id ? <FaCheck /> : <FaCopy />}{copiedMessageId === message.id ? "Copied" : "Copy"}</button>
-                  {message.id === latestAssistantId && <button type="button" className="ai-message-action" disabled={isLoading} onClick={() => regenerateMessage(message.id)} aria-label="Regenerate response"><FaRedoAlt />Regenerate</button>}
+                  {message.id === latestAssistantId && <button type="button" className="ai-message-action" disabled={isLoading || outOfQuestions} onClick={() => regenerateMessage(message.id)} aria-label="Regenerate response"><FaRedoAlt />Regenerate</button>}
                 </div>}
                 {message.role === "assistant" && !message.error && index === messages.length - 1 && <span className="ai-sr-status" role="status">{copiedMessageId === message.id ? "Response copied" : ""}</span>}
               </div>
@@ -391,12 +426,13 @@ export default function AIChatPanel({
         </div>
 
         <footer className="ai-composer-footer">
+          {quotaStatus}
           <div className="ai-composer">
             <textarea ref={textareaRef} rows={1} value={inputValue}
               onChange={(event) => { setInputValue(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 144)}px`; }}
               onKeyDown={handleComposerKeyDown} placeholder="Ask anything about this lesson..."
-              aria-label="Ask anything about this lesson" disabled={isLoading || Boolean(sessionError)} />
-            <button type="button" onClick={() => { nearLatestRef.current = true; void handleSendMessage(); }} disabled={!inputValue.trim() || isLoading || Boolean(sessionError)} aria-label="Send message" title="Send message"><IoSend /></button>
+              aria-label="Ask anything about this lesson" disabled={isLoading || Boolean(sessionError) || outOfQuestions} />
+            <button type="button" onClick={() => { nearLatestRef.current = true; void handleSendMessage(); }} disabled={!inputValue.trim() || isLoading || Boolean(sessionError) || outOfQuestions} aria-label="Send message" title="Send message"><IoSend /></button>
           </div>
           <p className="ai-disclaimer">AI can make mistakes. Always verify important information.</p>
           <span className="ai-sr-status" role="status">{copiedCode ? "Code copied" : copiedMessageId ? "Response copied" : ""}</span>
@@ -478,6 +514,7 @@ export default function AIChatPanel({
 
           {/* Input */}
           <div className="p-2 border-t border-ink-200 bg-white">
+            {quotaStatus}
             <div className="flex items-center gap-2">
               <input
                 ref={inputRef}
@@ -487,11 +524,11 @@ export default function AIChatPanel({
                 onKeyDown={handleLegacyKeyPress}
                 placeholder="Ask a question..."
                 className="flex-1 px-3 py-1.5 border border-ink-300 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-xs"
-                disabled={isLoading}
+                disabled={isLoading || outOfQuestions}
               />
               <button
                 onClick={() => void handleSendMessage()}
-                disabled={!inputValue.trim() || isLoading}
+                disabled={!inputValue.trim() || isLoading || outOfQuestions}
                 className="p-1.5 border border-ink-900 text-ink-900 rounded-full hover:bg-ink-900 hover:text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <IoSend className="w-3.5 h-3.5" />

@@ -4,6 +4,7 @@ import thumbnail from "../../assets/class-learning-thumbnail.png";
 import { Link, useNavigate } from "react-router-dom";
 import { useKeycloak } from "../../lib/keycloak-provider";
 import ClassForm from "../../features/classes/ClassForm";
+import PageHeader from "../../components/PageHeader/PageHeader";
 import JoinClassModal from "./JoinClassModal";
 import { classBanner } from "../../features/classes/class-banners";
 import { classError, classroomService, type Classroom, type ClassInput, type UpcomingClassItem } from "../../features/classes/class.service";
@@ -112,23 +113,19 @@ export default function ClassesPage() {
   return (
     <div className="min-h-screen bg-[var(--background)] font-sans text-[var(--foreground)]">
       <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-10">
-          <header className="flex flex-col gap-6 pb-2 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0 max-w-2xl">
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary-600">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-hidden="true" />Classroom space
-              </p>
-              <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-[var(--foreground)] sm:text-5xl">My classes</h1>
-              <p className="mt-3 text-base leading-7 text-[var(--foreground-muted)]">{teacher ? "Create classes, invite students and manage what each class is learning." : "Join your classes, keep up with assignments and open what your teachers share."}</p>
-            </div>
-            {(teacher || student) && <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <PageHeader
+            eyebrow="Classroom space"
+            title="My classes"
+            description={teacher ? "Create classes, invite students and manage what each class is learning." : "Join your classes, keep up with assignments and open what your teachers share."}
+            actions={(teacher || student) && <>
               {student && <button type="button" onClick={() => setJoining(true)} className={`${controlStyle} inline-flex items-center gap-2 text-[var(--accent)] hover:bg-[var(--surface-muted)]`}>
                 <UserRoundPlus size={17} aria-hidden="true" />Join a class
               </button>}
               {teacher && <button type="button" onClick={() => setCreating(true)} className={`inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] ${focusStyle}`}>
                 <Plus size={17} aria-hidden="true" />Create class
               </button>}
-            </div>}
-          </header>
+            </>}
+          />
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div role="group" aria-label="Filter classes by role" className="flex flex-wrap items-center gap-2">
               {filters.filter(filter => filter.visible).map(({ value, label, count, icon: Icon }) => (

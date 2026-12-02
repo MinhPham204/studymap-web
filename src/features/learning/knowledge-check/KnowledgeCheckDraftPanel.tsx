@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { AiCostHint, InsufficientCreditsNotice } from "../../ai-credit/AiCreditNotices";
 import {
   checkDraft, draftGroups, KnowledgeCheckClientError, knowledgeCheckTypes, sourceKey, validDraftItems,
   type KnowledgeCheckDifficulty, type KnowledgeCheckDraft, type KnowledgeCheckDraftClient,
@@ -26,6 +27,18 @@ const labels: Record<KnowledgeCheckType, string> = {
 const fieldClass = "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
 const buttonClass = "rounded-lg border border-[var(--border)] px-3 py-2 focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-50";
 
+const OUT_OF_CREDIT = "You do not have enough credits for this AI task.";
+
+/** Out-of-credit gets the buy-credits link; every other failure keeps the plain line. */
+function PanelError({ message }: { message: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The message sits at the end of a scrolling form: bring it into view or pressing the button seems to do nothing.
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "center" }); }, [message]);
+  return <div ref={ref}>{message === OUT_OF_CREDIT
+    ? <InsufficientCreditsNotice message={message} />
+    : <p role="alert" className="text-sm text-danger-600">{message}</p>}</div>;
+}
+
 function errorMessage(error: unknown) {
   const code = error instanceof KnowledgeCheckClientError ? error.code : "UNKNOWN";
   const messages = {
@@ -37,6 +50,7 @@ function errorMessage(error: unknown) {
     INVALID_AI_RESPONSE: "AI returned invalid content. Please try again.",
     AI_TIMEOUT: "AI timed out. Please try again.",
     AI_UNAVAILABLE: "AI generation is unavailable. Please try again.",
+    INSUFFICIENT_CREDITS: OUT_OF_CREDIT,
     STORE_FAILED: "Unable to save or load the draft. Your unsaved edits have been kept.",
     CONFLICT: "This draft changed in another session. Reload before continuing.",
     DRAFT_REPLACED: "This draft was replaced. Open the current draft to continue.",
@@ -180,7 +194,7 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
         {confirmRegenerate && <div role="group" aria-label="Confirm regeneration" className="space-y-2 rounded-xl border border-[var(--border)] p-4"><p>Regenerating will discard unsaved edits only after the new draft is saved. The previous saved draft is retained in history.</p><div className="flex flex-wrap gap-2"><button type="button" className={buttonClass} onClick={() => generate(true)}>Discard edits and regenerate</button><button type="button" className={buttonClass} onClick={() => setConfirmRegenerate(false)}>Keep editing</button></div></div>}
       </>}
       <p role="status" aria-live="polite" className="text-sm text-[var(--foreground-muted)]">{busy || (dirty ? "Unsaved changes." : status)}</p>
-      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+      {error && <PanelError message={error} />}
       {step === "review" && draft && <>
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-semibold">Review questions</h3><p className="text-sm text-[var(--foreground-muted)]">Private draft · {items.length} questions</p></div>
           <button type="button" className={buttonClass} disabled={!!busy} onClick={() => { setError(""); setStep("configure"); }}>Regeneration settings</button>
@@ -200,7 +214,7 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
       </>}
       {step === "publish" && draft && <><h3 className="text-lg font-semibold">Publish quiz</h3><p className="text-sm text-[var(--foreground-muted)]">{draft.items.length} questions · {source.kind === "DRAFT" ? "Current lesson" : "Published lesson"}</p>{renderPublication?.(draft, dirty || !!busy, setPublicationBusy)}</>}
       <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-4">
-        {step === "configure" && <><span className="mr-auto text-sm text-[var(--foreground-muted)]">Private draft for your review</span><button type="button" className={buttonClass} disabled={!!busy} onClick={draft ? goBack : onDone}>{draft ? "Back to review" : "Cancel"}</button><button type="button" className={`${buttonClass} bg-[var(--accent)] font-semibold text-[var(--accent-fg)]`} disabled={!validCounts || !!busy || confirmRegenerate} onClick={() => generate()}>{draft ? `Regenerate ${total} questions` : `Generate ${total} questions`}</button></>}
+        {step === "configure" && <><span className="mr-auto text-sm text-[var(--foreground-muted)]">Private draft for your review</span><AiCostHint operation="knowledge-check" items={total} /><button type="button" className={buttonClass} disabled={!!busy} onClick={draft ? goBack : onDone}>{draft ? "Back to review" : "Cancel"}</button><button type="button" className={`${buttonClass} bg-[var(--accent)] font-semibold text-[var(--accent-fg)]`} disabled={!validCounts || !!busy || confirmRegenerate} onClick={() => generate()}>{draft ? `Regenerate ${total} questions` : `Generate ${total} questions`}</button></>}
         {step === "review" && <><button type="button" className={buttonClass} disabled={!!busy || !dirty} onClick={save}>Save changes</button><button type="button" className={`${buttonClass} bg-[var(--accent)] font-semibold text-[var(--accent-fg)]`} disabled={!!busy || dirty || !items.length || !validDraftItems(items)} onClick={() => setStep("publish")}>Continue to publish</button></>}
         {step === "publish" && <button type="button" className={buttonClass} disabled={!!busy} onClick={goBack}>Back to review</button>}
       </div>
@@ -225,6 +239,7 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
       <label className="block">Difficulty<select className={fieldClass} value={difficulty} onChange={(event) => setDifficulty(event.target.value as KnowledgeCheckDifficulty)}>
         <option value="EASY">Easy</option><option value="MEDIUM">Medium</option><option value="HARD">Hard</option>
       </select></label>
+      {!draft && <AiCostHint operation="knowledge-check" items={total} className="block" />}
       {!draft && <button type="button" className={`${buttonClass} w-full bg-[var(--primary)] font-semibold text-[var(--primary-fg)]`} disabled={!validCounts} onClick={() => generate()}>{allowedTypes.length === 1 && allowedTypes[0] === "FLASHCARD" ? "Generate flashcards" : "Generate questions"}</button>}
     </fieldset>
     </details>
@@ -235,7 +250,7 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
       <button type="button" className={buttonClass} onClick={() => setConfirmRegenerate(false)}>Keep editing</button>
     </div>}
     <p role="status" aria-live="polite" className="text-sm">{busy || (dirty ? "Unsaved changes." : status)}</p>
-    {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+    {error && <PanelError message={error} />}
     {draft && <>
       <p className="text-sm text-[var(--foreground-muted)]">{renderPublication ? "Editable AI draft · Publish creates a separate learner copy" : "Private draft · Not published"}</p>
       {renderPublication?.(draft, dirty || !!busy, setPublicationBusy)}
