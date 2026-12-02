@@ -2,6 +2,7 @@ import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { RoadmapService } from "../service/roadmap.service";
+import { loadRoadmapView } from "../features/roadmap/loadRoadmapView";
 import { useAppSelector } from "../store/hooks";
 import type { RoadmapResponse } from "../types/dto/roadmap.dto";
 import KnowledgeCheckDraftPanel from "../features/learning/knowledge-check/KnowledgeCheckDraftPanel";
@@ -102,7 +103,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
     if (!roadmapId) return;
     setLoading(true);
     void (async () => {
-      const [response, available] = await Promise.all([RoadmapService.getRoadmapById(roadmapId), knowledgeCheckApi.versions(roadmapId)]);
+      const [response, available] = await Promise.all([loadRoadmapView(roadmapId), knowledgeCheckApi.versions(roadmapId)]);
       if (!response.result) throw new Error();
       if (alive) { setRoadmap(response.result); setVersions(available); }
       if (nodeId) {

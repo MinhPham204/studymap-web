@@ -6,6 +6,7 @@ import { LoadingState } from "../components/Spinner/Spinner";
 import RoadmapViewer from "../features/roadmap/RoadmapViewer";
 import LearningKitPanel from "../features/roadmap/components/resources/LearningKitPanel";
 import { convertToEdges, convertToTopics } from "../features/roadmap/utils/convert-data";
+import { useIsRoadmapOwner } from "../features/roadmap/hooks/useIsRoadmapOwner";
 import { RoadmapService } from "../service/roadmap.service";
 import type { RoadmapPublishedResponse } from "../types/dto/roadmap.dto";
 import type { Edge, Node } from "@xyflow/react";
@@ -20,6 +21,8 @@ export default function PublishedRoadmapPreviewPage() {
   const [showLearningKit, setShowLearningKit] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ nodeId: string; nonce: number } | null>(null);
   const [autoOpenRequest, setAutoOpenRequest] = useState<{ nodeId: string; nonce: number } | null>(null);
+  const [owner, setOwner] = useState<{ roadmapId: string; ownerId?: string | null }>();
+  const isOwner = useIsRoadmapOwner(owner?.roadmapId === id ? owner.ownerId : undefined);
   const publishedActivityCount = published?.attachments?.length ?? 0;
   const roadmapActivityCount = published?.attachments?.filter((attachment) => attachment.scope === "ROADMAP").length ?? 0;
   const nodeResourceCount = published?.nodes?.reduce((total, node) => total + (node.resources?.length ?? 0), 0) ?? 0;
@@ -37,6 +40,15 @@ export default function PublishedRoadmapPreviewPage() {
     return () => { active = false; };
   }, [id]);
 
+  // The Published snapshot carries no owner; the Draft does. A failed lookup keeps owner controls hidden.
+  useEffect(() => {
+    let active = true;
+    void RoadmapService.getRoadmapDraft(id).then(({ result }) => {
+      if (active) setOwner({ roadmapId: id, ownerId: result?.ownerId });
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [id]);
+
   return (
     <main className="flex h-screen min-h-0 flex-col overflow-hidden bg-ink-50 text-ink-900">
       <MainHeader variant="compact" />
@@ -48,6 +60,7 @@ export default function PublishedRoadmapPreviewPage() {
             roadmapId={id}
             roadmapName={published.name}
             isTeacher
+            canManagePublished={isOwner}
             publishedSnapshot={published}
             onClose={() => setShowLearningKit(false)}
             onNavigateToNode={(nodeId) => {

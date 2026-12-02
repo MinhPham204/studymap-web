@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../../classes/class.service", () => ({ classroomService: {
   studentPlacements: mocks.studentPlacements, placements: mocks.placements, publishedAllocation: mocks.publishedAllocation,
 } }));
-vi.mock("../../../../service/quiz.service", () => ({ QuizService: { getAvailableQuizzes: mocks.getAvailableQuizzes } }));
+vi.mock("../../../../service/quiz.service", () => ({ QuizService: {
+  getAvailableQuizzes: mocks.getAvailableQuizzes,
+  getQuizById: vi.fn(async (id: string) => ({ result: { id, title: id } })),
+} }));
 vi.mock("../../../../service/assignment.service", () => ({ AssignmentService: {
   getStudentWorkspace: mocks.getStudentWorkspace, mapAssignments: (rows: unknown[]) => rows,
 } }));
@@ -20,6 +23,9 @@ vi.mock("../../../../service/flashcard.service", () => ({ FlashcardService: {
 } }));
 vi.mock("../../../../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: vi.fn() } }));
 vi.mock("../../../../service/resource-study.service", () => ({ resourceStudyService: { open: mocks.studyOpen } }));
+vi.mock("./VideoGateEditor", () => ({
+  default: ({ attachment }: { attachment: { assetId: string } }) => <div data-testid="video-gate">{attachment.assetId}</div>,
+}));
 
 describe("LearningKitPanel class allocation projection", () => {
   beforeEach(() => {
@@ -48,6 +54,30 @@ describe("LearningKitPanel class allocation projection", () => {
     expect(screen.getByText("Class flashcards")).toBeTruthy();
     expect(screen.queryByText("shared-assignment")).toBeNull();
     expect(screen.getByText(/Class activities included/)).toBeTruthy();
+  });
+
+  const quizSnapshot = {
+    roadmapId: "roadmap-1", checkpointId: "cp-1", checkpointSequence: 1, name: "Biology", category: null, nodes: [], edges: [],
+    attachments: [{ logicalActivityId: "shared-quiz", scope: "ROADMAP" as const, nodeId: null, assetType: "QUIZ" as const, assetId: "shared-quiz", position: 0 }],
+  };
+
+  it.each([[true, 1], [false, 0]])("offers the shared video condition only to the roadmap owner (%s)", async (canManagePublished, controls) => {
+    render(<MemoryRouter><LearningKitPanel roadmapId="roadmap-1" publishedSnapshot={quizSnapshot} isTeacher
+      canManagePublished={canManagePublished} onClose={vi.fn()} onNavigateToNode={vi.fn()} /></MemoryRouter>);
+
+    expect(await screen.findByText("Roadmap activities")).toBeTruthy();
+    expect(screen.queryAllByTestId("video-gate")).toHaveLength(controls);
+  });
+
+  it("lets a class teacher who is not the owner configure only the class quiz", async () => {
+    mocks.placements.mockResolvedValue([
+      { id: "placement-1", logicalActivityId: "class-quiz", scope: "ROADMAP", nodeId: null, assetType: "QUIZ", assetId: "class-quiz", position: 1, active: true },
+    ]);
+    render(<MemoryRouter><LearningKitPanel roadmapId="roadmap-1" classId="class-1" allocationId="allocation-2"
+      publishedSnapshot={quizSnapshot} isTeacher onClose={vi.fn()} onNavigateToNode={vi.fn()} /></MemoryRouter>);
+
+    expect(await screen.findByText("Roadmap activities")).toBeTruthy();
+    expect(screen.getAllByTestId("video-gate").map((item) => item.textContent)).toEqual(["class-quiz"]);
   });
 
   it("keeps teacher preview outside learner activity tracking", async () => {

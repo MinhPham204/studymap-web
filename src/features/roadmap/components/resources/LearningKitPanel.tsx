@@ -26,6 +26,8 @@ type LearningKitPanelProps = {
   classId?: string;
   allocationId?: string;
   isTeacher: boolean;
+  /** Roadmap owner only: allows changing settings stored on the shared Published roadmap. */
+  canManagePublished?: boolean;
   publishedSnapshot?: RoadmapPublishedResponse;
   onClose: () => void;
   onNavigateToNode: (nodeId: string) => void;
@@ -100,6 +102,7 @@ export default function LearningKitPanel({
   classId,
   allocationId,
   isTeacher,
+  canManagePublished = false,
   publishedSnapshot,
   onClose,
   onNavigateToNode,
@@ -334,7 +337,8 @@ export default function LearningKitPanel({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><h4 className="break-words font-semibold text-[var(--foreground)]">{title}</h4><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${activityColor(entry.kind)}`}>{entry.kind === "RESOURCE" ? entry.resource.kind || "Resource" : entry.kind.toLowerCase()}</span><span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--foreground-muted)]">{statusOf(entry)}</span></div>
           <p className="mt-1 line-clamp-2 text-sm text-[var(--foreground-muted)]">{description}</p>
-          {isTeacher && entry.kind === 'QUIZ' && <VideoGateEditor roadmapId={roadmapId} classId={classId} allocationId={allocationId}
+          {isTeacher && entry.kind === 'QUIZ' && (canManagePublished || Boolean(entry.attachment.id && classId && allocationId))
+            && <VideoGateEditor roadmapId={roadmapId} classId={classId} allocationId={allocationId}
             attachment={entry.attachment} candidates={entry.attachment.scope === 'NODE'
               ? videoCandidates.filter((candidate) => candidate.nodeId === entry.attachment.nodeId) : videoCandidates} />}
           {entry.kind === "RESOURCE" && <p className={`mt-2 text-xs font-semibold ${entry.resource.required ? "text-amber-700" : "text-[var(--foreground-muted)]"}`}>{entry.resource.required ? "Required resource" : "Reference material"}{entry.resource.fileId && !isResourcePreviewable(entry.resource) ? " · Opens as a download" : ""}</p>}

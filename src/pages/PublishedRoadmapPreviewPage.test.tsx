@@ -1,10 +1,17 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PublishedRoadmapPreviewPage from "./PublishedRoadmapPreviewPage";
 import { RoadmapService } from "../service/roadmap.service";
 
-vi.mock("../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: vi.fn() } }));
+vi.mock("../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: vi.fn(), getRoadmapDraft: vi.fn() } }));
+const session = vi.hoisted(() => ({ subject: "teacher-1" }));
+vi.mock("../lib/keycloak-provider", () => ({
+  useKeycloak: () => ({ keycloak: { tokenParsed: { sub: session.subject } }, initialized: true }),
+}));
+vi.mock("../features/roadmap/components/resources/LearningKitPanel", () => ({
+  default: ({ canManagePublished }: { canManagePublished?: boolean }) => <div data-testid="learning-kit">{String(canManagePublished)}</div>,
+}));
 vi.mock("../components/Header/MainHeader", () => ({ default: () => <div data-testid="main-navigation" /> }));
 vi.mock("../features/roadmap/RoadmapViewer", () => ({ default: ({ nodes }: { nodes: unknown[] }) => <div data-testid="published-graph">{nodes.length} nodes</div> }));
 
@@ -21,6 +28,8 @@ beforeEach(() => {
     nodes: [{ nodeId: "n1", label: "Node" }], edges: [], category: null,
     attachments: [{ logicalActivityId: "a1", assetType: "QUIZ", assetId: "q1", scope: "ROADMAP", position: 0 }],
   } } as never);
+  session.subject = "teacher-1";
+  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({ code: 1000, result: { ownerId: "teacher-1" } } as never);
 });
 afterEach(cleanup);
 
@@ -35,6 +44,21 @@ describe("PublishedRoadmapPreviewPage", () => {
     expect(screen.getByText("1 published activities · 1 at roadmap level · 0 node resources")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to Editor" }).getAttribute("href")).toBe("/roadmap/edt/r1");
     expect(RoadmapService.getCurrentPublishedRoadmap).toHaveBeenCalledWith("r1");
+  });
+
+  it.each([["teacher-1", "true"], ["co-editor", "false"]])("lets %s manage Published settings: %s", async (subject, expected) => {
+    session.subject = subject;
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Learning Kit" }));
+    await waitFor(() => expect(screen.getByTestId("learning-kit").textContent).toBe(expected));
+    expect(RoadmapService.getRoadmapDraft).toHaveBeenCalledWith("r1");
+  });
+
+  it("keeps owner controls hidden when the owner cannot be loaded", async () => {
+    vi.mocked(RoadmapService.getRoadmapDraft).mockRejectedValue(new Error("draft unavailable"));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Learning Kit" }));
+    expect(screen.getByTestId("learning-kit").textContent).toBe("false");
   });
 
   it("shows an actionable error if there is no readable Published snapshot", async () => {

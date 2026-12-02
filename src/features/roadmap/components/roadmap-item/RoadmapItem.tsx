@@ -8,28 +8,9 @@ import RoadmapPreview from "./RoadmapPreview";
 import { countPreviewResources, getRoadmapPreviewGraph } from "../../utils/roadmap-preview";
 import { getCategoryColor } from "../../utils/roadmap-category-color";
 import { formatUpdatedAgo, getProgressPercent } from "../../utils/roadmap-progress";
-
-/** Small ring showing completed share; decorative, the percentage is also written as text. */
-function ProgressRing({ percent, color }: { percent: number; color: string }) {
-  const radius = 8;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0 -rotate-90">
-      <circle cx="10" cy="10" r={radius} fill="none" strokeWidth="2.5" className="stroke-ink-200" />
-      <circle
-        cx="10"
-        cy="10"
-        r={radius}
-        fill="none"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - percent / 100)}
-        stroke={color}
-      />
-    </svg>
-  );
-}
+import { getRoadmapPath, getSourceLabel, getSourceSchedule } from "../../utils/roadmap-source";
+import ProgressRing from "./ProgressRing";
+import RoadmapSourceList from "./RoadmapSourceList";
 
 function RoadmapItem({
   roadmap,
@@ -52,20 +33,37 @@ function RoadmapItem({
       return;
     }
 
-    const classContext = item.classId && item.allocationId
-      ? `?classId=${encodeURIComponent(item.classId)}&allocationId=${encodeURIComponent(item.allocationId)}` : "";
-    navigate(`/roadmap/${encodeURIComponent(item.id)}${classContext}`);
+    navigate(getRoadmapPath(item.id, single ?? item));
   };
 
+  const sources = variant === "shared" ? roadmap.sources ?? [] : [];
+  // Several sources: the learner picks a row. One source: the whole card opens it, as before.
+  const grouped = sources.length > 1;
+  const single = sources.length === 1 ? sources[0] : null;
+  const singleSchedule = single ? getSourceSchedule(single) : null;
+  const locked = singleSchedule?.started === false && !onClick;
+  const classLabel = single
+    ? single.kind === "CLASS" ? getSourceLabel(single) : null
+    : !grouped && roadmap.allocationId ? roadmap.className || "Assigned roadmap" : null;
+  const accessLabel = single
+    ? single.kind === "CLASS" ? "Assigned" : "Shared directly"
+    : roadmap.allocationId ? "Assigned" : "Shared";
+  const publishedUnavailable = !grouped && (single ? single.publishedAvailable : roadmap.publishedAvailable) === false
+    && single?.kind !== "DIRECT";
+  const cardProgress = grouped ? null : single ? single.progress : roadmap.progress;
+
   const graph = useMemo(() => getRoadmapPreviewGraph(roadmap), [roadmap]);
-  const topicCount = Array.isArray(roadmap.nodes)
+  // Lists that send no nodes (class assignments) still send them in the preview.
+  const topicCount = roadmap.nodes?.length
     ? roadmap.nodes.length
     : Array.isArray(roadmap.preview?.nodes)
       ? roadmap.preview.nodes.length
-      : null;
+      : Array.isArray(roadmap.nodes)
+        ? 0
+        : null;
   const categoryColor = useMemo(() => getCategoryColor(roadmap.category), [roadmap.category]);
   const resourceCount = countPreviewResources(graph);
-  const progressPercent = getProgressPercent(roadmap.progress);
+  const progressPercent = getProgressPercent(cardProgress);
   const updatedText = formatUpdatedAgo(roadmap.updatedAt);
   const categoryName = roadmap.category?.name ?? "Uncategorized";
   const ownerName = owner?.name?.trim();
@@ -91,8 +89,8 @@ function RoadmapItem({
       </div>
 
       <div className={`flex min-w-0 flex-1 flex-col p-5 ${featured ? "md:p-8" : ""}`}>
-        {roadmap.allocationId && <p className="mb-2 text-xs font-semibold text-[var(--foreground-muted)]">
-          Class · {roadmap.className || "Assigned roadmap"}
+        {classLabel && <p className="mb-2 text-xs font-semibold text-[var(--foreground-muted)]">
+          Class · {classLabel}
         </p>}
         <p
           data-testid="category-label"
@@ -107,19 +105,26 @@ function RoadmapItem({
             featured ? "text-2xl" : "text-lg"
           }`}
         >
-          <button
-            type="button"
-            onClick={handleClickRoadmap(roadmap)}
-            className="text-left after:absolute after:inset-0 after:content-[''] focus:outline-none"
-          >
+          {grouped || locked ? (
             <span className={`break-words ${featured ? "line-clamp-3" : "line-clamp-2"}`}>
               {roadmap.name}
             </span>
-          </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleClickRoadmap(roadmap)}
+              className="text-left after:absolute after:inset-0 after:content-[''] focus:outline-none"
+            >
+              <span className={`break-words ${featured ? "line-clamp-3" : "line-clamp-2"}`}>
+                {roadmap.name}
+              </span>
+            </button>
+          )}
         </h3>
 
-        {variant === "shared" && <span className="mt-2 text-xs text-[var(--foreground-muted)]">{roadmap.allocationId ? "Assigned" : "Shared"}</span>}
-        {roadmap.publishedAvailable === false && <p role="status">Published unavailable</p>}
+        {variant === "shared" && !grouped && <span className="mt-2 text-xs text-[var(--foreground-muted)]">{accessLabel}</span>}
+        {singleSchedule?.text ? <p className="mt-1 text-xs font-semibold text-[var(--foreground-muted)]">{singleSchedule.text}</p> : null}
+        {publishedUnavailable && <p role="status">Published unavailable</p>}
         {roadmap.description ? (
           <p
             className={`mt-2 text-sm text-[var(--foreground-muted)] ${
@@ -130,14 +135,23 @@ function RoadmapItem({
           </p>
         ) : null}
 
-        {progressPercent !== null && roadmap.progress ? (
+        {progressPercent !== null && cardProgress ? (
           <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-[var(--foreground)]">
             <ProgressRing percent={progressPercent} color={categoryColor.node} />
             <span>{progressPercent}%</span>
             <span className="font-normal text-[var(--foreground-muted)]">
-              {roadmap.progress.done}/{roadmap.progress.total}
+              {cardProgress.done}/{cardProgress.total}
             </span>
           </p>
+        ) : null}
+
+        {grouped ? (
+          <RoadmapSourceList
+            sources={sources}
+            roadmapName={roadmap.name}
+            color={categoryColor.node}
+            onOpen={(source) => (onClick ? onClick(roadmap) : navigate(getRoadmapPath(roadmap.id, source)))}
+          />
         ) : null}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4">

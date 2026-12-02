@@ -7,18 +7,20 @@ import { knowledgeCheckApi } from "../features/learning/knowledge-check/knowledg
 import type { KnowledgeCheckDraft, KnowledgeCheckSource } from "../features/learning/knowledge-check/knowledge-check-draft";
 import * as sync from "../features/learning/knowledge-check/knowledge-check-sync";
 import { KnowledgeCheckClientError } from "../features/learning/knowledge-check/knowledge-check-draft";
-vi.mock("../service/roadmap.service",()=>({RoadmapService:{getMyRoadmap:vi.fn(),getRoadmapById:vi.fn()}}));
+vi.mock("../service/roadmap.service",()=>({RoadmapService:{getMyRoadmap:vi.fn(),getRoadmapById:vi.fn(),getRoadmapDraft:vi.fn()}}));
 vi.mock("../store/hooks",()=>({useAppSelector:vi.fn()}));
 vi.mock("../features/learning/knowledge-check/KnowledgeCheckChoiceEditor",()=>({default:()=>null}));
 vi.mock("../features/learning/knowledge-check/knowledge-check-api",()=>({knowledgeCheckApi:{source:vi.fn(),list:vi.fn(),versions:vi.fn(),publish:vi.fn(),client:{generate:vi.fn(),regenerate:vi.fn(),save:vi.fn(),load:vi.fn(),delete:vi.fn()}}}));
 const source:KnowledgeCheckSource={roadmapId:"r",nodeId:"n",kind:"DRAFT",revision:"rev"};
-const roadmap={id:"r",name:"Java",nodes:[{nodeId:"n",label:"Collections"}]};
+const roadmap={id:"r",name:"Java",permission:"OWNER",nodes:[{nodeId:"n",label:"Old Collections"}]};
+const draft={name:"Java Draft",nodes:[{nodeId:"n",label:"Collections"},{nodeId:"new",label:"New Draft lesson"}],edges:[]};
 const mixed:KnowledgeCheckDraft={id:"mixed-1",source,items:[{id:"q",type:"SHORT_ANSWER",prompt:"List là gì?",answer:"Danh sách",explanation:"List có thứ tự",options:[]},{id:"f",type:"FLASHCARD",prompt:"Set?",answer:"Không trùng",explanation:"Set loại trùng",options:[]}]};
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 beforeEach(()=>{
  vi.resetAllMocks();
  vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({code:1000,result:{data:[roadmap],totalPages:1,currentPage:1,pageSize:20,totalElements:1}} as never);
  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({code:1000,result:roadmap} as never);
+ vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({code:1000,result:draft} as never);
  vi.mocked(knowledgeCheckApi.source).mockResolvedValue(source); vi.mocked(knowledgeCheckApi.versions).mockResolvedValue([]); vi.mocked(knowledgeCheckApi.list).mockResolvedValue([]);
  vi.mocked(knowledgeCheckApi.client.generate).mockImplementation(async req=>({id:`new-${req.types.join("-")}`,source,items:req.types.map((type,i)=>({id:String(i),type,prompt:"Q",answer:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?"a":"A",explanation:"Why",options:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?[{id:"a",text:"Yes",correct:true},{id:"b",text:"No",correct:false}]:[]}))}));
 });
@@ -105,4 +107,22 @@ it("propagates a successful draft publication to the host quiz list",async()=>{
  fireEvent.click(await screen.findByRole("button",{name:"Review draft"}));fireEvent.click(screen.getByLabelText("I reviewed the questions, answers and explanations."));fireEvent.click(screen.getByRole("button",{name:"Approve saved draft"}));
  fireEvent.change(await screen.findByLabelText("Published title"),{target:{value:"New learner quiz"}});fireEvent.change(screen.getByLabelText("Quiz requirement"),{target:{value:"optional"}});fireEvent.change(screen.getByLabelText("Flashcard requirement"),{target:{value:"optional"}});fireEvent.click(screen.getByRole("button",{name:"Publish for learners"}));
  await waitFor(()=>expect(published).toHaveBeenCalledWith(receipt));
+});
+
+it("lists the saved Draft lessons and can select a lesson added in the editor", async () => {
+ vi.mocked(knowledgeCheckApi.source).mockImplementation(async (_roadmap, nodeId) => ({ ...source, nodeId }));
+ mount();
+ const lesson = await screen.findByLabelText("Lesson");
+ await screen.findByRole("option", { name: "New Draft lesson" });
+ expect(screen.queryByRole("option", { name: "Old Collections" })).toBeNull();
+ fireEvent.change(lesson, { target: { value: "new" } });
+ await waitFor(() => expect(knowledgeCheckApi.source).toHaveBeenCalledWith("r", "new", undefined));
+});
+
+it("shows an error when loading Draft fails without listing lessons from the roadmap detail", async () => {
+ vi.mocked(RoadmapService.getRoadmapDraft).mockRejectedValue(new Error("Draft unavailable"));
+ mount();
+ expect((await screen.findByRole("alert")).textContent).toContain("Unable to load AI drafts");
+ expect(screen.queryByRole("option", { name: "Old Collections" })).toBeNull();
+ expect(knowledgeCheckApi.source).not.toHaveBeenCalled();
 });

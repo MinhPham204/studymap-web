@@ -27,6 +27,23 @@ export type RoadmapResponse = {
   className?: string;
   allocationId?: string;
   publishedAvailable?: boolean;
+  /** Shared list only: every class assignment and direct share that reaches this roadmap. */
+  sources?: RoadmapSource[] | null;
+};
+
+/** One way of reaching a shared roadmap; progress and schedule are never combined across sources. */
+export type RoadmapSource = {
+  kind: "CLASS" | "DIRECT";
+  classId?: string | null;
+  className?: string | null;
+  groupId?: string | null;
+  groupName?: string | null;
+  allocationId?: string | null;
+  publishedAvailable?: boolean | null;
+  progress?: RoadmapProgress | null;
+  startAt?: string | null;
+  /** Deadline of the whole assignment; node and activity deadlines are not included. */
+  deadlineAt?: string | null;
 };
 
 export type RoadmapPreviewNode = {
