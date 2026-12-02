@@ -55,6 +55,7 @@ export interface Assignment {
   teacherId?: string;
   fileUrl?: string | null;
   workspaceStatus?: string;
+  assignmentSource?: "PUBLISHED_ROADMAP" | "CLASS_PLACEMENT" | "LEGACY";
   canSubmit?: boolean;
   canEditSubmission?: boolean;
   canGrade?: boolean;
@@ -78,6 +79,8 @@ export interface AssignmentWithStatus extends Assignment {
  * Assignment for display in list (teacher view)
  */
 export interface AssignmentListItem extends Assignment {
+  classId?: string;
+  className?: string;
   submissionCount: number;
   totalStudents: number;
 }
@@ -150,6 +153,8 @@ export interface AssignmentListResponse {
 }
 
 export interface AssignmentApiItem {
+  classId?: string;
+  className?: string;
   id: string;
   roadmapId: string;
   allocationId?: string;
@@ -169,6 +174,7 @@ export interface AssignmentApiItem {
   createdDate: string;
   updatedDate: string;
   workspaceStatus?: string;
+  assignmentSource?: "PUBLISHED_ROADMAP" | "CLASS_PLACEMENT" | "LEGACY";
   canSubmit?: boolean;
   canEditSubmission?: boolean;
   canGrade?: boolean;

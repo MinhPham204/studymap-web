@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClassesPage from "./ClassesPage";
@@ -130,6 +130,27 @@ describe("Classes overview", () => {
     open("/classes");
     await screen.findByText("No recent resources or roadmaps.");
     expect(classroomService.upcoming).not.toHaveBeenCalled();
+  });
+
+  it("paginates upcoming assignments three at a time and keeps their order", async () => {
+    auth.keycloak.tokenParsed.realm_access.roles = ["STUDENT"];
+    const items = Array.from({ length: 5 }, (_, index) => ({
+      classId: "class-1", className: "Java A", roadmapId: "roadmap", allocationId: "allocation",
+      assignmentId: `assignment-${index}`, logicalActivityId: `activity-${index}`,
+      title: `Upcoming ${index + 1}`, dueAt: `2026-12-0${index + 1}T12:00:00Z`, status: "OPEN",
+    }));
+    vi.mocked(classroomService.upcoming).mockResolvedValue({ items, nextByClass: {} });
+    open("/classes");
+    const section = within(screen.getByRole("region", { name: "Upcoming assignments" }));
+    await section.findByRole("link", { name: /^Upcoming 1/ });
+    expect(section.getAllByRole("link")).toHaveLength(3);
+    expect(section.queryByRole("link", { name: /^Upcoming 4/ })).toBeNull();
+    fireEvent.click(section.getByRole("button", { name: "Next page" }));
+    expect(section.getAllByRole("link")).toHaveLength(2);
+    expect(section.getByRole("link", { name: /^Upcoming 4/ })).toBeTruthy();
+    expect(section.getByRole("button", { name: "Next page" })).toHaveProperty("disabled", true);
+    fireEvent.click(section.getByRole("button", { name: "Previous page" }));
+    expect(section.getByRole("link", { name: /^Upcoming 1/ })).toBeTruthy();
   });
 });
 
@@ -306,6 +327,7 @@ describe("class management", () => {
     expect(screen.queryByRole("combobox", { name: "Published version" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Switch version" })).toBeNull();
     expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href")).toContain("allocationId=allocation-1");
+    expect(screen.queryByRole("button", { name: "Assign assignment" })).toBeNull();
     expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toContain("classId=class-1");
     expect(screen.getByRole("link", { name: "Open roadmap" }).getAttribute("href")).toContain("allocationId=allocation-1");
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
@@ -370,6 +392,22 @@ describe("class management", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await screen.findByText("No students have joined yet.");
     expect(classroomService.remove).toHaveBeenCalledWith("class-1", "s1");
+  });
+
+  it("renders the student roster and groups with distinct React keys", async () => {
+    auth.keycloak.tokenParsed.realm_access.roles = ["STUDENT"];
+    vi.mocked(classroomService.get).mockResolvedValue({ ...classroom, owner: false, joinCode: undefined });
+    vi.mocked(classroomService.groups).mockResolvedValue([]);
+    const consoleError = vi.spyOn(console, "error");
+    try {
+      open("/classes/class-1");
+      fireEvent.click(await screen.findByRole("link", { name: "Students & groups" }));
+      await screen.findByText("Student One");
+      await waitFor(() => expect(classroomService.groups).toHaveBeenCalledWith("class-1"));
+      expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("lets a student leave after confirmation and returns to the class list", async () => {

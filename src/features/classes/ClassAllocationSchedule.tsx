@@ -73,6 +73,7 @@ export default function ClassAllocationSchedule({
     Object.fromEntries((allocation.requirements ?? []).map((item) => [item.logicalActivityId, item.required]))
   );
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [saved, setSaved] = useState(false);
   const [requirementsSaved, setRequirementsSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,23 +83,28 @@ export default function ClassAllocationSchedule({
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   useEffect(() => {
-    if (!owner) return;
     let active = true;
     setLoading(true);
+    setLoadError("");
+    const publishedTopics = owner
+      ? RoadmapService.getCurrentPublishedRoadmap(allocation.roadmapId).then(({ result }) => {
+        if (!result) throw new Error("Published topics could not be loaded.");
+        return (result.nodes ?? []).map((node) => ({ id: node.nodeId, label: node.label || "Untitled topic" }));
+      })
+      : Promise.resolve([]);
     Promise.all([
-      RoadmapService.getCurrentPublishedRoadmap(allocation.roadmapId),
+      publishedTopics,
       classroomService.learningItems(allocation.classId, allocation.allocationId),
     ])
-      .then(([response, activities]) => {
-        if (!response.result) throw new Error("Published topics could not be loaded.");
+      .then(([topics, activities]) => {
         if (active) {
-          setNodes((response.result.nodes ?? []).map((node) => ({ id: node.nodeId, label: node.label || "Untitled topic" })));
+          setNodes(topics);
           setItems(activities);
           setError("");
         }
       })
       .catch((e) => {
-        if (active) setError(classError(e));
+        if (active) setLoadError(classError(e));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -110,7 +116,7 @@ export default function ClassAllocationSchedule({
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || loading) return;
+    if (!owner || busy || loading || loadError) return;
     setBusy(true);
     setError("");
     setSaved(false);
@@ -139,7 +145,7 @@ export default function ClassAllocationSchedule({
   }
 
   async function saveRequirements() {
-    if (busy || loading) return;
+    if (!owner || busy || loading || loadError) return;
     setBusy(true);
     setError("");
     setSaved(false);
@@ -166,7 +172,7 @@ export default function ClassAllocationSchedule({
 
   if (!owner) {
     return (
-      <section
+      <><section
         aria-label="Learning schedule"
         className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--foreground)] shadow-xs transition-colors"
       >
@@ -213,7 +219,22 @@ export default function ClassAllocationSchedule({
             Time zone: {zone}. Topic deadlines override the allocation deadline; activity deadlines override topic deadlines.
           </p>
         </div>
+        {loading && <p role="status">Loading learning activities…</p>}
+        {loadError && <p role="alert">{loadError} <button type="button" onClick={() => setReload(n => n + 1)} className="underline">Reload topics</button></p>}
+        {!loading && !loadError && items.length > 0 && <ul className="divide-y divide-[var(--border)]">
+          {items.map(item => <li key={item.logicalActivityId} className="flex flex-wrap justify-between gap-2 py-3">
+            <span className="min-w-0 wrap-anywhere font-medium">{item.title || item.assetType}</span>
+            <span className="text-[var(--foreground-muted)]">Due: {item.effectiveDeadlineAt ? new Date(item.effectiveDeadlineAt).toLocaleString() : "No deadline"}</span>
+          </li>)}
+        </ul>}
       </section>
+      {!loading && !loadError && items.length > 0 && <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <summary className="cursor-pointer font-bold">Learning requirements</summary>
+        <ul className="mt-3 space-y-2">{items.map(item => <li key={item.logicalActivityId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--surface-muted)] p-3">
+          <span className="min-w-0 wrap-anywhere">{item.title || item.assetType}</span>
+          <span className="rounded-full border border-[var(--border)] px-2 py-1 text-xs">{item.required ? "Required" : "Optional"}</span>
+        </li>)}</ul>
+      </details>}</>
     );
   }
 
@@ -293,7 +314,7 @@ export default function ClassAllocationSchedule({
       )}
 
       {/* Main schedule inputs fieldset */}
-      <fieldset disabled={busy || loading} className="space-y-6 border-0 p-0 m-0">
+      <fieldset disabled={busy || loading || !!loadError} className="space-y-6 border-0 p-0 m-0">
         {/* Section 1: General Timeline */}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--foreground)]">
@@ -673,11 +694,11 @@ export default function ClassAllocationSchedule({
       </fieldset>
 
       {/* Feedback status and errors */}
-      {error && (
+      {(loadError || error) && (
         <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
           <CircleAlert className="h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
           <p role="alert" className="text-sm font-medium">
-            {error} <button type="button" onClick={() => setReload((value) => value + 1)} className="font-semibold underline hover:text-red-900 dark:hover:text-red-100 cursor-pointer">Reload topics</button>
+            <span>{loadError || error}</span> <button type="button" onClick={() => setReload((value) => value + 1)} className="font-semibold underline hover:text-red-900 dark:hover:text-red-100 cursor-pointer">Reload topics</button>
           </p>
         </div>
       )}
@@ -700,7 +721,7 @@ export default function ClassAllocationSchedule({
       <div className="flex items-center gap-3 pt-1">
         <button
           type="submit"
-          disabled={busy || loading}
+          disabled={busy || loading || !!loadError}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-700 px-6 py-2.5 font-semibold text-white shadow-xs transition-colors hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           {busy ? (
@@ -719,7 +740,7 @@ export default function ClassAllocationSchedule({
 
       {/* Learning requirements section */}
       {items.length > 0 && (
-        <fieldset disabled={busy || loading} className="space-y-4 border-t border-[var(--border)] pt-5">
+        <fieldset disabled={busy || loading || !!loadError} className="space-y-4 border-t border-[var(--border)] pt-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <legend className="text-base font-bold text-[var(--foreground)]">Learning requirements</legend>

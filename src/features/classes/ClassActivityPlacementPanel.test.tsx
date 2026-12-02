@@ -26,16 +26,36 @@ describe("ClassActivityPlacementPanel", () => {
     createActivity.mockResolvedValue({ ...placement, assetId: "quiz-created" });
   });
 
-  it.each(["QUIZ", "ASSIGNMENT", "FLASHCARD"])("adds a selected %s with the correct scope and request identity", async type => {
+  it.each(["QUIZ", "FLASHCARD"])("adds a selected %s with the correct scope and request identity", async type => {
     renderPanel();
     await screen.findByRole("option", { name: `${type}: ${type} one` });
-    fireEvent.change(screen.getByLabelText("Published node"), { target: { value: "node-1" } });
-    fireEvent.change(screen.getByLabelText("Quiz, Assignment or Flashcard"), { target: { value: `${type}:${type.toLowerCase()}-1` } });
+    if (type === "QUIZ") fireEvent.change(screen.getByLabelText("Published node"), { target: { value: "node-1" } });
+    expect(screen.queryByRole("option", { name: "ASSIGNMENT: ASSIGNMENT one" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create Assignment here" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Quiz or Flashcard"), { target: { value: `${type}:${type.toLowerCase()}-1` } });
     fireEvent.click(screen.getByRole("button", { name: "Add for this class" }));
     await waitFor(() => expect(addPlacement).toHaveBeenCalledWith("class-1", "allocation-1", {
       requestId: expect.any(String), scope: type === "QUIZ" ? "NODE" : "ROADMAP", nodeId: type === "QUIZ" ? "node-1" : null,
       assetType: type, assetId: type.toLowerCase() + "-1", position: 0,
     }));
+  });
+
+  it("assigns a library assignment directly to the selected allocation", async () => {
+    addPlacement.mockResolvedValue({ ...placement, assetType: "ASSIGNMENT", assetId: "assignment-1", scope: "ROADMAP", nodeId: null });
+    render(<MemoryRouter><ClassActivityPlacementPanel classId="class-1" className="Java (Group A)"
+      allocationId="allocation-1" roadmapId="roadmap-1" assignmentOnly /></MemoryRouter>);
+
+    await screen.findByRole("option", { name: "ASSIGNMENT one" });
+    expect(screen.queryByLabelText("Published node")).toBeNull();
+    expect(screen.getByRole("button", { name: "Assign" })).toHaveProperty("disabled", true);
+    expect(list).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText("Assignment"), { target: { value: "ASSIGNMENT:assignment-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+    expect((await screen.findByRole("status")).textContent).toContain("was assigned to Java (Group A)");
+    expect(addPlacement).toHaveBeenCalledWith("class-1", "allocation-1", {
+      requestId: expect.any(String), assetType: "ASSIGNMENT", assetId: "assignment-1",
+      scope: "ROADMAP", nodeId: null, position: 0,
+    });
   });
 
   it("shows rejected publication errors and reuses the request identity on retry", async () => {

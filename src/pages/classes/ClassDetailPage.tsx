@@ -185,8 +185,8 @@ export default function ClassDetailPage() {
           <button disabled={busy} onClick={() => { setConfirm(null); setError(""); }} className="rounded-lg border border-[var(--border)] px-4 py-2">Cancel</button></div>
       </div></Dialog>}
       {section === "people" && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <ClassStudentRoster key={classId} students={classroom.students ?? []} profiles={classroom.studentProfiles} count={classroom.studentCount} owner={classroom.owner} busy={busy} onRemove={student => { setError(""); setConfirm(student); }}/>
-        <ClassGroups key={classId} classId={classId} owner={classroom.owner} students={classroom.students ?? []} />
+        <ClassStudentRoster key={`roster-${classId}`} students={classroom.students ?? []} profiles={classroom.studentProfiles} count={classroom.studentCount} owner={classroom.owner} busy={busy} onRemove={student => { setError(""); setConfirm(student); }}/>
+        <ClassGroups key={`groups-${classId}`} classId={classId} owner={classroom.owner} students={classroom.students ?? []} />
       </div>}
       {section === "announcements" && <section aria-label="Announcements"><ClassAnnouncements key={`announcements-${classId}`} classId={classId} owner={classroom.owner} /></section>}
     </>}
