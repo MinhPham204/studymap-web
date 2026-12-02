@@ -20,30 +20,37 @@ export class NotificationSSEService {
   private eventSource: EventSource | null = null;
   private reconnectDelay = 3000; // Start at 3 seconds
   private maxReconnectDelay = 30000; // Cap at 30 seconds
-  private reconnectTimer: NodeJS.Timeout | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private messageCallbacks: MessageCallback[] = [];
   private errorCallbacks: ErrorCallback[] = [];
   private stateChangeCallbacks: StateChangeCallback[] = [];
   private isConnecting = false;
   private isManuallyDisconnected = false;
-  private tokenRefreshListener: (() => void) | null = null;
+  private connectionAttempt = 0;
+  private readonly backendUrl: string;
 
-  constructor(private backendUrl: string = API_BACKEND_CONFIG.BASE_URL) {}
+  constructor(backendUrl: string = API_BACKEND_CONFIG.BASE_URL) {
+    this.backendUrl = backendUrl;
+  }
 
   /**
    * Connect to the SSE endpoint with the current JWT token
    */
-  connect(): void {
+  async connect(): Promise<void> {
     if (this.eventSource || this.isConnecting || !keycloak.authenticated) {
       return;
     }
 
     this.isConnecting = true;
     this.isManuallyDisconnected = false;
+    const attempt = ++this.connectionAttempt;
 
     try {
+      await keycloak.updateToken(30);
+      if (attempt !== this.connectionAttempt) return;
+
       const token = keycloak.token;
-      if (!token) {
+      if (!keycloak.authenticated || !token) {
         console.warn(
           'NotificationSSE: No token available, cannot connect to SSE',
         );
@@ -52,9 +59,11 @@ export class NotificationSSEService {
       }
 
       const sseUrl = `${this.backendUrl}/notification/api/v1/notifications/stream?token=${encodeURIComponent(token)}`;
-      this.eventSource = new EventSource(sseUrl);
+      const source = new EventSource(sseUrl);
+      this.eventSource = source;
 
-      this.eventSource.onopen = () => {
+      source.onopen = () => {
+        if (this.eventSource !== source) return;
         console.debug('NotificationSSE: Connected to SSE stream');
         this.reconnectDelay = 3000; // Reset delay on successful connection
         this.isConnecting = false;
@@ -80,24 +89,28 @@ export class NotificationSSEService {
         }
       };
 
-      this.eventSource.addEventListener(
+      source.addEventListener(
         'notification',
         handleIncomingEvent as EventListener,
       );
-      this.eventSource.onmessage = handleIncomingEvent;
+      source.onmessage = handleIncomingEvent;
 
-      this.eventSource.onerror = (error: Event) => {
-        console.error('NotificationSSE: Error', error);
+      source.onerror = (error: Event) => {
+        if (this.eventSource !== source) return;
+        if (this.isConnecting) {
+          console.warn('NotificationSSE: Unable to open the stream. Retrying.');
+        } else {
+          console.debug('NotificationSSE: Stream interrupted. Reconnecting.');
+        }
         this.notifyError(error);
         this.handleConnectionError();
       };
 
-      // Listen to token refresh events
-      this.setupTokenRefreshListener();
-    } catch (error) {
-      console.error('Failed to create EventSource:', error);
+    } catch {
+      if (attempt !== this.connectionAttempt) return;
       this.isConnecting = false;
-      this.scheduleReconnect();
+      console.warn('NotificationSSE: Unable to prepare the stream connection');
+      if (keycloak.authenticated) this.scheduleReconnect();
     }
   }
 
@@ -106,6 +119,8 @@ export class NotificationSSEService {
    */
   disconnect(): void {
     this.isManuallyDisconnected = true;
+    this.connectionAttempt++;
+    this.isConnecting = false;
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -117,7 +132,6 @@ export class NotificationSSEService {
       this.eventSource = null;
     }
 
-    this.removeTokenRefreshListener();
     this.notifyStateChange(false);
     console.debug('NotificationSSE: Disconnected');
   }
@@ -165,15 +179,7 @@ export class NotificationSSEService {
   reconnect(): void {
     this.disconnect();
     this.reconnectDelay = 3000; // Reset delay for manual reconnect
-    this.connect();
-  }
-
-  /**
-   * Handle token refresh by reconnecting with the new token
-   */
-  private handleTokenRefresh(): void {
-    console.debug('NotificationSSE: Token refreshed, reconnecting...');
-    this.reconnect();
+    void this.connect();
   }
 
   /**
@@ -209,38 +215,13 @@ export class NotificationSSEService {
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.connect();
+      void this.connect();
       // Double the delay for next attempt, capping at 30 seconds
       this.reconnectDelay = Math.min(
         this.reconnectDelay * 2,
         this.maxReconnectDelay,
       );
     }, this.reconnectDelay);
-  }
-
-  /**
-   * Setup listener for Keycloak token refresh events
-   */
-  private setupTokenRefreshListener(): void {
-    if (this.tokenRefreshListener) {
-      return; // Already set up
-    }
-
-    this.tokenRefreshListener = () => {
-      this.handleTokenRefresh();
-    };
-
-    keycloak.onTokenExpired = this.tokenRefreshListener;
-  }
-
-  /**
-   * Remove token refresh listener
-   */
-  private removeTokenRefreshListener(): void {
-    if (this.tokenRefreshListener) {
-      keycloak.onTokenExpired = undefined;
-      this.tokenRefreshListener = null;
-    }
   }
 
   /**

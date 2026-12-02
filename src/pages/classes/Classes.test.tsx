@@ -7,14 +7,14 @@ import JoinClassPage from "./JoinClassPage";
 import { classroomService, type Classroom } from "../../features/classes/class.service";
 import { RoadmapService } from "../../service/roadmap.service";
 
-const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { realm_access: { roles: ["TEACHER"] } } } }));
+const auth = vi.hoisted(() => ({ keycloak: { tokenParsed: { sub: "s1", realm_access: { roles: ["TEACHER"] } } } }));
 vi.mock("../../components/Header/MainHeader", () => ({ default: ({ children }: { children: React.ReactNode }) => <header>{children}</header> }));
 vi.mock("../../lib/keycloak-provider", () => ({ useKeycloak: () => auth }));
 vi.mock("../../features/classes/class.service", () => ({
-  classroomService: { progress: vi.fn(), upcoming: vi.fn(), recentContent: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn(), allocations: vi.fn(), createAllocation: vi.fn(), publishedAllocation: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), redoRequirements: vi.fn(), requestRedo: vi.fn(), learningItems: vi.fn() },
+  classroomService: { progress: vi.fn(), upcoming: vi.fn(), recentContent: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn(), preview: vi.fn(), join: vi.fn(), leave: vi.fn(), remove: vi.fn(), groups: vi.fn(), createGroup: vi.fn(), editGroup: vi.fn(), deleteGroup: vi.fn(), announcements: vi.fn(), announcementPage: vi.fn(), announce: vi.fn(), retryAnnouncement: vi.fn(), allocations: vi.fn(), createAllocation: vi.fn(), publishedAllocation: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), changeHistory: vi.fn(), redoRequirements: vi.fn(), requestRedo: vi.fn(), learningItems: vi.fn() },
   classError: (e: Error) => e.message,
 }));
-vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
+vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getAccessibleRoadmaps: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
 vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/content-library.service", () => ({ ContentLibraryService: { list: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.mocked(classroomService.get).mockResolvedValue(classroom);
   vi.mocked(classroomService.groups).mockResolvedValue([]);
   vi.mocked(classroomService.announcements).mockResolvedValue([]);
+  vi.mocked(classroomService.announcementPage).mockResolvedValue({ items: [] });
   vi.mocked(classroomService.allocations).mockResolvedValue([]);
   vi.mocked(classroomService.placements).mockResolvedValue([]);
   vi.mocked(classroomService.learningItems).mockResolvedValue([]);
@@ -50,7 +51,34 @@ beforeEach(() => {
   vi.mocked(RoadmapService.getMyRoadmap).mockResolvedValue({ code: 1000, result: { data: [] } } as never);
   vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { roadmapId: "roadmap-1", name: "Java basics", nodes: [], edges: [], category: null } } as never);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("counts newly posted announcements and remembers opening the section", async () => {
+  const storageKey = "memap:class-announcements-seen:s1:class-1";
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  });
+  const item = { announcementId: "a1", classId: "class-1", title: "Class update", body: "Hello", createdAt: "2026-10-23T00:00:00Z" };
+  vi.mocked(classroomService.get).mockResolvedValue({ ...classroom, owner: false });
+  vi.mocked(classroomService.announcements).mockResolvedValue([item]);
+  vi.mocked(classroomService.announcementPage).mockResolvedValue({ items: [item] });
+  const firstVisit = open("/classes/class-1");
+  fireEvent.click(await screen.findByRole("link", { name: "Announcements, 1 new" }));
+  await screen.findByText("Class update");
+  await waitFor(() => expect(storage.get(storageKey)).toBe(String(Date.parse(item.createdAt))));
+  firstVisit.unmount();
+
+  vi.mocked(classroomService.announcements).mockResolvedValue([
+    item, { ...item, announcementId: "a2", createdAt: "2026-10-24T00:00:00Z" },
+  ]);
+  open("/classes/class-1");
+  await screen.findByRole("link", { name: "Announcements, 1 new" });
+});
 
 describe("Classes overview", () => {
   it("shows class cards without progress or a progress request", async () => {
@@ -372,8 +400,18 @@ describe("class management", () => {
       allocationId: "student-allocation", classId: "class-1", roadmapId: "roadmap-1", roadmapVersionId: "version-1",
       assignedBy: "teacher-1", createdAt: "2026-10-22", updatedAt: "2026-10-22",
     }]);
+    vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockRejectedValue({ response: { status: 403 } });
+    vi.mocked(RoadmapService.getAccessibleRoadmaps)
+      .mockResolvedValueOnce({ code: 1000, result: { totalPages: 2, data: [
+        { id: "roadmap-1", classId: "other-class", allocationId: "other-allocation", name: "Other class roadmap" },
+      ] } } as never)
+      .mockResolvedValueOnce({ code: 1000, result: { totalPages: 2, data: [
+        { id: "roadmap-1", classId: "class-1", allocationId: "student-allocation", name: "Java basics assigned in class", hasPublished: true },
+      ] } } as never);
     open("/classes/class-1");
-    await screen.findByText("Java basics");
+    await screen.findByText("Java basics assigned in class");
+    expect(RoadmapService.getAccessibleRoadmaps).toHaveBeenLastCalledWith({ page: 2, size: 100 });
+    expect(RoadmapService.getCurrentPublishedRoadmap).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Assign roadmap" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.queryByText("Activities for this class only")).toBeNull();
