@@ -157,6 +157,8 @@ function ViewRoadmapPage() {
   const query = new URLSearchParams(location.search);
   const allocationId = query.get("allocationId") || undefined;
   const classId = query.get("classId") || undefined;
+  const requestedTopic = allocationId && classId ? query.get("nodeId") : null;
+  const openedTopic = useRef<string | null>(null);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const roadmapExportRef = useRef<HTMLDivElement | null>(null);
@@ -184,6 +186,15 @@ function ViewRoadmapPage() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [openAction]);
+
+  useEffect(() => {
+    if (!requestedTopic || !showContent || roadmap?.id !== id || !nodes.some(node => node.id === requestedTopic)) return;
+    if (openedTopic.current === location.key) return;
+    openedTopic.current = location.key;
+    const request = { nodeId: requestedTopic, nonce: Date.now() };
+    setFocusRequest(request);
+    setContinueRequest(request);
+  }, [requestedTopic, showContent, roadmap?.id, id, nodes, location.key]);
 
   const loadRoadmapForView = useCallback(async () => {
     if (allocationId && classId) {

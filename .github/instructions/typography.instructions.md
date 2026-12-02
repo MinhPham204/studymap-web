@@ -1,9 +1,9 @@
 ---
-description: 'Use when styling or reviewing MeMap typography. Runtime fonts are DM Sans for default UI and Instrument Serif for display, defined in src/index.css.'
+description: 'Use when styling or reviewing StudyMap typography. Runtime fonts are DM Sans for default UI and Instrument Serif for display, defined in src/index.css.'
 applyTo: ['src/**/*.tsx', 'src/**/*.css']
 ---
 
-# MeMap — hướng dẫn typography
+# StudyMap — hướng dẫn typography
 
 Đọc `AGENTS.md` và `DESIGN.md` mục typography. Nguồn runtime là font import và `@theme` trong `src/index.css`; instruction này không cài thêm font.
 

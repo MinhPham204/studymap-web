@@ -102,7 +102,7 @@ function CommunityRoadmapPreviewModal({
                       {owner?.name || "Community author"}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {owner?.email || "Shared publicly on MeMap"}
+                      {owner?.email || "Shared publicly on StudyMap"}
                     </p>
                   </div>
                 </div>

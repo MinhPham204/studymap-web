@@ -172,7 +172,7 @@ export default function CommunityFeed({ initialTopicId = "", showHeader = false 
                 setTopics(prev => [...prev, r.result!].sort((a, b) => a.name.localeCompare(b.name))); setCreatingTopic(false); setName(""); setDescription("");
             } catch { setSaveError("Could not create topic."); } finally { setSaving(false); }
         }}>
-            <h2>Create new topic</h2><p className="community-meta">Add a topic for the MeMap community to discuss and learn together.</p>
+            <h2>Create new topic</h2><p className="community-meta">Add a topic for the StudyMap community to discuss and learn together.</p>
             <label>Topic name<input required maxLength={100} placeholder="e.g. Artificial Intelligence, System Design" value={name} onChange={e => setName(e.target.value)} /></label>
             <label>Description<textarea maxLength={500} placeholder="Briefly summarize the scope of this topic." value={description} onChange={e => setDescription(e.target.value)} /></label>
             {saveError && <p role="alert">{saveError}</p>}

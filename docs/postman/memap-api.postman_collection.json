@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "2f24d7aa-d0a8-4f2a-97aa-e82097b56d35",
-    "name": "Memap API",
-    "description": "Collection for Memap backend APIs. Uses Bearer token auth for protected endpoints.",
+    "name": "StudyMap API",
+    "description": "Collection for StudyMap backend APIs. Uses Bearer token auth for protected endpoints.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

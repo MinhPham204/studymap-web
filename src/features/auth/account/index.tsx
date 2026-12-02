@@ -183,7 +183,7 @@ function Account({ sectionOverride }: AccountProps) {
                 <h2 className="text-xl font-semibold">Security</h2>
                 <div className="mt-6 rounded-xl border border-ink-200 p-5">
                   <h2 className="text-lg font-semibold">Password</h2>
-                  <p className="mt-1 text-sm text-ink-600">Change the password you use to sign in to MeMap.</p>
+                  <p className="mt-1 text-sm text-ink-600">Change the password you use to sign in to StudyMap.</p>
                   <button className="mt-4 rounded-lg bg-sky-700 px-4 py-2 text-white" onClick={() => setPasswordOpen(true)}>Change password</button>
                 </div>
                 <ChangePasswordModal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} />

@@ -176,6 +176,13 @@ function ContentView({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const allocationId = searchParams.get("allocationId") ?? undefined;
+  const requestedResource = searchParams.get("resourceId");
+  const requestedNode = searchParams.get("nodeId");
+  useEffect(() => {
+    if (!allocationId || requestedNode !== id || !requestedResource) return;
+    const card = document.getElementById(`class-resource-${id}-${requestedResource}`);
+    card?.scrollIntoView?.({ block: "nearest" });
+  }, [allocationId, id, requestedNode, requestedResource]);
   const scopeQuery = (logicalActivityId?: string) => allocationId ? `?allocationId=${encodeURIComponent(allocationId)}${logicalActivityId ? `&logicalActivityId=${encodeURIComponent(logicalActivityId)}` : ""}` : "";
   const renderAllocationSchedule = (logicalActivityId?: string) => {
     if (!allocationId || !logicalActivityId || historyReadOnly) return null;
@@ -519,7 +526,7 @@ function ContentView({
         <div className="min-h-0 flex-1 overflow-y-auto space-y-3">
           {resources.length ? [...resources].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((resource, index) => {
             const href = getResourceHref(resource);
-            return <article key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="rounded-xl border border-ink-200 bg-ink-50 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
+            return <article id={resource.resourceId ? `class-resource-${id}-${resource.resourceId}` : undefined} key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="rounded-xl border border-ink-200 bg-ink-50 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
               {href ? <ResourceStudyLink resource={resource} target={studyTarget(resource)} label={resource.title} className="font-semibold text-primary-700 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /> : <span className="font-semibold text-ink-700">{resource.title}</span>}
               <p className="mt-1 text-xs text-ink-600">{resource.kind || "Resource"}{resource.purpose ? ` · ${resource.purpose}` : ""}{resource.required ? " · Required" : " · Reference"}</p>
               {!href && <p className="mt-1 text-xs text-amber-700">Preview is unavailable for this resource.</p>}
@@ -694,7 +701,7 @@ function ContentView({
           {openLearningPanel === "resources" ? resources.length ? <div className="grid gap-3 sm:grid-cols-2">
             {[...resources].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((resource, index) => {
               const href = getResourceHref(resource);
-              return <article key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="group rounded-2xl border border-ink-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50/40 hover:shadow-md">
+              return <article id={resource.resourceId ? `class-resource-${id}-${resource.resourceId}` : undefined} key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="group rounded-2xl border border-ink-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50/40 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 transition-colors group-hover:bg-sky-100"><FaBookOpen /></span><span className="rounded-full bg-ink-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-500">{resource.kind || "Resource"}</span></div>
                 <h4 className="mt-4 font-semibold text-ink-900">{href ? <ResourceStudyLink resource={resource} target={studyTarget(resource)} label={resource.title} className="rounded-sm hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" /> : resource.title}</h4>
                 <p className="mt-1 text-sm text-ink-600">{resource.purpose || "Supporting material for this node."}</p>

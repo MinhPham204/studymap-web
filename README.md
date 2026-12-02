@@ -1,6 +1,6 @@
-# MeMap Frontend
+# StudyMap Frontend
 
-MeMap's React single-page application for teachers and students: roadmap editing/viewing, collaboration, learning activities, AI generation, notifications, account and billing screens.
+StudyMap's React single-page application for teachers and students: roadmap editing/viewing, collaboration, learning activities, AI generation, notifications, account and billing screens.
 
 Current manifests use React 19, Vite 7, TypeScript 5.8, Redux Toolkit 2, React Router 7, XYFlow 12, TipTap 3, Y.js 13, Hocuspocus provider 3, MUI 7, and Tailwind CSS 4. This README was checked against workspace source on 2026-10-22.
 
