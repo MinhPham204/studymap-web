@@ -36,9 +36,14 @@ export default function ClassAllocationSchedule({ allocation, owner, onSaved }: 
   useEffect(() => {
     let active = true;
     setLoading(true); setLoadError("");
-    Promise.all([RoadmapService.getCurrentPublishedRoadmap(allocation.roadmapId), classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([response, activities]) => {
-      if (!response.result) throw new Error("Published topics could not be loaded.");
-      if (active) { setNodes((response.result.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }))); setItems(activities); setError(""); }
+    const publishedTopics = owner
+      ? RoadmapService.getCurrentPublishedRoadmap(allocation.roadmapId).then(({ result }) => {
+        if (!result) throw new Error("Published topics could not be loaded.");
+        return (result.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }));
+      })
+      : Promise.resolve([]);
+    Promise.all([publishedTopics, classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([topics, activities]) => {
+      if (active) { setNodes(topics); setItems(activities); setError(""); }
     }).catch(e => { if (active) setLoadError(classError(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [allocation.roadmapId, allocation.classId, allocation.allocationId, owner, reload]);

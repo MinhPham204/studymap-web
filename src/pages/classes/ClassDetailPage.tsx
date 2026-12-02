@@ -6,6 +6,8 @@ import ClassSettings from "../../features/classes/ClassSettings";
 import { classBanner } from "../../features/classes/class-banners";
 import ClassGroups from "../../features/classes/ClassGroups";
 import ClassAnnouncements from "../../features/classes/ClassAnnouncements";
+import { useUnseenAnnouncements } from "../../features/classes/use-unseen-announcements";
+import { useKeycloak } from "../../lib/keycloak-provider";
 import { classError, classroomService, type Classroom, type ClassStudent, type ClassRoadmapAllocation, type ClassGroup } from "../../features/classes/class.service";
 import { RoadmapService } from "../../service/roadmap.service";
 import ClassActivityPlacementPanel from "../../features/classes/ClassActivityPlacementPanel";
@@ -13,6 +15,22 @@ import ClassRoadmapChangeHistory from "../../features/classes/ClassRoadmapChange
 import ClassRedoRequirementsPanel from "../../features/classes/ClassRedoRequirementsPanel";
 import ClassAllocationSchedule from "../../features/classes/ClassAllocationSchedule";
 import { BookOpen, Users, Megaphone, Settings, Link2, Plus, ChevronDown } from "lucide-react";
+
+async function loadAssignedRoadmapMetadata(classId: string, allocations: ClassRoadmapAllocation[]) {
+  const remaining = new Set(allocations.map(row => row.allocationId));
+  const names: Record<string, string> = {};
+  const missing: string[] = [];
+  for (let page = 1; remaining.size > 0; page += 1) {
+    const { result } = await RoadmapService.getAccessibleRoadmaps({ page, size: 100 });
+    for (const roadmap of result?.data ?? []) {
+      if (roadmap.classId !== classId || !roadmap.allocationId || !remaining.delete(roadmap.allocationId)) continue;
+      names[roadmap.allocationId] = roadmap.name;
+      if (roadmap.hasPublished === false) missing.push(roadmap.id);
+    }
+    if (page >= (result?.totalPages ?? 1)) break;
+  }
+  return { names, missing };
+}
 
 export default function ClassDetailPage() {
   const [allocationGroups, setAllocationGroups] = useState<ClassGroup[]>([]);
@@ -26,6 +44,12 @@ export default function ClassDetailPage() {
   const [openAllocation, setOpenAllocation] = useState<string | null>(null);
   const navigate = useNavigate();
   const [classroom, setClassroom] = useState<Classroom | null>(null);
+  const { keycloak } = useKeycloak();
+  const userId = keycloak.subject ?? keycloak.tokenParsed?.sub;
+  const announcementKey = userId && classroom?.classId === classId && !classroom.owner
+    ? `memap:class-announcements-seen:${encodeURIComponent(userId)}:${encodeURIComponent(classId)}`
+    : null;
+  const unseenAnnouncements = useUnseenAnnouncements(announcementKey, classId, section === "announcements");
   const sectionNav = useRef<HTMLElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,6 +89,16 @@ export default function ClassDetailPage() {
     setAllocationLoading(true); setAllocationLoadError("");
     Promise.all([classroomService.allocations(classId), classroomService.groups(classId), classroom.owner
       ? RoadmapService.getMyRoadmap({ page: 1, size: 100 }) : Promise.resolve(undefined)]).then(async ([rows, groups, roadmapPage]) => {
+      if (!classroom.owner) {
+        const { names, missing } = await loadAssignedRoadmapMetadata(classId, rows);
+        if (active) {
+          setAllocations(rows);
+          setAllocationGroups(groups);
+          setPublishedNames(names);
+          setUnpublishedRoadmaps(missing);
+        }
+        return;
+      }
       const roadmapRows = roadmapPage?.result?.data ?? [];
       const missing = new Set(roadmapRows.filter(roadmap => roadmap.hasPublished === false).map(roadmap => roadmap.id));
       const publishedEntries = await Promise.all([...new Set(rows.map(row => row.roadmapId))].map(async id => {
@@ -138,7 +172,20 @@ export default function ClassDetailPage() {
         {classroom.owner && <button onClick={() => { setSearchParams({ section: "settings" }); setEditing(true); }} disabled={busy} className="self-start rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50">Edit class</button>}
       </header>
       <nav ref={sectionNav} aria-label="Class sections" className="flex gap-2 overflow-x-auto border-b border-[var(--border)]">
-        {([["roadmaps", "Roadmaps", BookOpen], ["people", "Students & groups", Users], ["announcements", "Announcements", Megaphone], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => <Link key={id} to={`?section=${id}`} aria-current={section === id ? "page" : undefined} className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 ${section === id ? "border-primary-700 text-[var(--foreground)]" : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)]"}`}><Icon size={18} />{label}</Link>)}
+        {([["roadmaps", "Roadmaps", BookOpen], ["people", "Students & groups", Users], ["announcements", "Announcements", Megaphone], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (
+          <Link key={id} to={`?section=${id}`} aria-current={section === id ? "page" : undefined} className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 ${section === id ? "border-primary-700 text-[var(--foreground)]" : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)]"}`}>
+            <Icon size={18} aria-hidden="true" />
+            {label}
+            {id === "announcements" && unseenAnnouncements > 0 && (
+              <>
+                <span aria-hidden="true" className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-xs font-bold text-white tabular-nums">
+                  {unseenAnnouncements > 99 ? "99+" : unseenAnnouncements}
+                </span>
+                <span className="sr-only">{`, ${unseenAnnouncements} new`}</span>
+              </>
+            )}
+          </Link>
+        ))}
       </nav>
       {section === "settings" && <ClassSettings key={classId} classroom={classroom} editRequested={editing} onEditingHandled={() => setEditing(false)} onSaved={saved => setClassroom(current => ({ ...saved, studentProfiles: saved.studentProfiles ?? (current?.classId === saved.classId ? current.studentProfiles : undefined) }))} onLeft={() => navigate("/classes", { replace: true })} />}
       {section === "roadmaps" && <section className="space-y-5">
@@ -162,7 +209,7 @@ export default function ClassDetailPage() {
           {allocations.map(allocation => {
             return <li key={allocation.allocationId} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
               <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--surface-muted)]/60 p-5">
-                <div className="min-w-0 flex-1 space-y-2"><p className="wrap-anywhere text-lg font-bold">{publishedNames[allocation.roadmapId] || "Untitled roadmap"}</p><div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-[var(--surface)] px-2.5 py-1 text-[var(--accent)]">{unpublishedRoadmaps.includes(allocation.roadmapId) ? "No Published content" : "Current Published"}</span><span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-2.5 py-1 text-[var(--foreground-muted)]"><Users size={13} aria-hidden="true"/>{allocation.groupId ? allocationGroups.find(group => group.groupId === allocation.groupId)?.name ?? "Group unavailable" : "Whole class"}</span></div></div>
+                <div className="min-w-0 flex-1 space-y-2"><p className="wrap-anywhere text-lg font-bold">{classroom.owner ? publishedNames[allocation.roadmapId] || "Untitled roadmap" : publishedNames[allocation.allocationId] || "Roadmap name unavailable"}</p><div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-[var(--surface)] px-2.5 py-1 text-[var(--accent)]">{unpublishedRoadmaps.includes(allocation.roadmapId) ? "No Published content" : "Current Published"}</span><span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-2.5 py-1 text-[var(--foreground-muted)]"><Users size={13} aria-hidden="true"/>{allocation.groupId ? allocationGroups.find(group => group.groupId === allocation.groupId)?.name ?? "Group unavailable" : "Whole class"}</span></div></div>
                 <div className="flex flex-wrap gap-2">
                   <Link to={unpublishedRoadmaps.includes(allocation.roadmapId) && ownedRoadmaps.includes(allocation.roadmapId)
                     ? `/roadmap/${encodeURIComponent(allocation.roadmapId)}`
@@ -185,8 +232,8 @@ export default function ClassDetailPage() {
           <button disabled={busy} onClick={() => { setConfirm(null); setError(""); }} className="rounded-lg border border-[var(--border)] px-4 py-2">Cancel</button></div>
       </div></Dialog>}
       {section === "people" && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <ClassStudentRoster key={classId} students={classroom.students ?? []} profiles={classroom.studentProfiles} count={classroom.studentCount} owner={classroom.owner} busy={busy} onRemove={student => { setError(""); setConfirm(student); }}/>
-        <ClassGroups key={classId} classId={classId} owner={classroom.owner} students={classroom.students ?? []} />
+        <ClassStudentRoster key={`roster-${classId}`} students={classroom.students ?? []} profiles={classroom.studentProfiles} count={classroom.studentCount} owner={classroom.owner} busy={busy} onRemove={student => { setError(""); setConfirm(student); }}/>
+        <ClassGroups key={`groups-${classId}`} classId={classId} owner={classroom.owner} students={classroom.students ?? []} />
       </div>}
       {section === "announcements" && <section aria-label="Announcements"><ClassAnnouncements key={`announcements-${classId}`} classId={classId} owner={classroom.owner} /></section>}
     </>}

@@ -4,6 +4,18 @@ export function getNavigationRoute(
 ): string | null {
   if (!referenceId || !referenceType) return null;
 
+  if (referenceType === "ASSIGNMENT_REVIEW") {
+    try {
+      const { roadmapId, assignmentId, allocationId, logicalActivityId } = JSON.parse(referenceId);
+      if (typeof roadmapId !== "string" || !roadmapId || typeof assignmentId !== "string" || !assignmentId) return null;
+      const query = new URLSearchParams();
+      if (typeof allocationId === "string" && allocationId) query.set("allocationId", allocationId);
+      if (typeof logicalActivityId === "string" && logicalActivityId) query.set("logicalActivityId", logicalActivityId);
+      const path = `/roadmap/${encodeURIComponent(roadmapId)}/assignments/${encodeURIComponent(assignmentId)}/submit`;
+      return query.size ? `${path}?${query}` : path;
+    } catch { return null; }
+  }
+
   if (referenceType === "CLASS_ALLOCATION") {
     try {
       const value: unknown = JSON.parse(referenceId);

@@ -6,10 +6,12 @@ import { useKeycloak } from "../../lib/keycloak-provider";
 import ClassForm from "../../features/classes/ClassForm";
 import PageHeader from "../../components/PageHeader/PageHeader";
 import JoinClassModal from "./JoinClassModal";
+import RoadmapPagination from "../../features/roadmap/components/dashboard/RoadmapPagination";
 import { classBanner } from "../../features/classes/class-banners";
 import { classError, classroomService, type Classroom, type ClassInput, type UpcomingClassItem } from "../../features/classes/class.service";
 
 const dashboardDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+const UPCOMING_PAGE_SIZE = 3;
 // Decorative subject accents, independent of assignment status or urgency.
 const learningIconTones = [
   "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
@@ -54,7 +56,14 @@ export default function ClassesPage() {
   const roles = keycloak.tokenParsed?.realm_access?.roles || [];
   const teacher = roles.includes("TEACHER");
   const student = roles.includes("STUDENT");
-  const upcoming = useDashboardSection(classroomService.upcoming, student, keycloak.tokenParsed?.sub);
+  const userId = keycloak.tokenParsed?.sub;
+  const upcoming = useDashboardSection(classroomService.upcoming, student, userId);
+  const [upcomingPage, setUpcomingPage] = useState(1);
+  const upcomingItems = upcoming.data?.items ?? [];
+  const upcomingPageCount = Math.ceil(upcomingItems.length / UPCOMING_PAGE_SIZE);
+  const currentUpcomingPage = Math.min(upcomingPage, Math.max(1, upcomingPageCount));
+  const upcomingStart = (currentUpcomingPage - 1) * UPCOMING_PAGE_SIZE;
+  const visibleUpcoming = upcomingItems.slice(upcomingStart, upcomingStart + UPCOMING_PAGE_SIZE);
   const recent = useDashboardSection(classroomService.recentContent, teacher || student, keycloak.tokenParsed?.sub);
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +88,10 @@ export default function ClassesPage() {
     );
     return sortByName ? visibleClasses.sort((a, b) => a.name.localeCompare(b.name, "en")) : visibleClasses;
   }, [classes, search, roleFilter, sortByName]);
+
+  useEffect(() => {
+    setUpcomingPage(1);
+  }, [userId]);
 
   useEffect(() => {
     let active = true;
@@ -155,10 +168,10 @@ export default function ClassesPage() {
             {upcoming.error ? <p role="alert">Unable to load upcoming assignments. <button type="button" onClick={upcoming.retry} className="underline">Retry</button></p>
               : !upcoming.data ? <p role="status">Loading assignments…</p>
               : upcoming.data.items.length === 0 ? <p className="text-sm text-[var(--foreground-muted)]">You have no upcoming assignments.</p>
-              : <ul className="divide-y divide-[var(--border)]">
-                  {upcoming.data.items.map((item, index) => <li key={assignmentLink(item)}>
+              : <><ul className="divide-y divide-[var(--border)]">
+                  {visibleUpcoming.map((item, index) => <li key={assignmentLink(item)}>
                     <Link to={assignmentLink(item)} className={`grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl px-2 py-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] ${focusStyle}`}>
-                      <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-full ${learningIconTones[index % learningIconTones.length]}`}>
+                      <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-full ${learningIconTones[(upcomingStart + index) % learningIconTones.length]}`}>
                         <ClipboardList size={20} strokeWidth={1.75} />
                       </span>
                       <span className="min-w-0"><span className="block wrap-anywhere font-bold">{item.title}</span><span className="text-sm text-[var(--foreground-muted)]">{item.className}</span></span>
@@ -168,7 +181,10 @@ export default function ClassesPage() {
                       </span>
                     </Link>
                   </li>)}
-                </ul>}
+                </ul>
+                {upcomingPageCount > 1 && <RoadmapPagination label="Upcoming assignments" page={currentUpcomingPage}
+                  totalPages={upcomingPageCount} totalElements={null} onPage={setUpcomingPage} />}
+              </>}
           </section>}
 
           <section aria-labelledby="study-links-title" className="space-y-3">

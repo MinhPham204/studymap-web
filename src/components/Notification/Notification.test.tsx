@@ -43,6 +43,12 @@ it("keeps all allocation identifiers in an encoded notification link", () => {
   expect(getNavigationRoute("CLASS_ALLOCATION", "not-json")).toBeNull();
   expect(getNavigationRoute("CLASS_ALLOCATION", JSON.stringify({ roadmapId: "roadmap" }))).toBeNull();
 });
+it("opens an assignment review in its original allocation and activity", () => {
+  expect(getNavigationRoute("ASSIGNMENT_REVIEW", JSON.stringify({
+    roadmapId: "roadmap/1", assignmentId: "assignment-1", allocationId: "class-allocation", logicalActivityId: "original-position",
+  }))).toBe("/roadmap/roadmap%2F1/assignments/assignment-1/submit?allocationId=class-allocation&logicalActivityId=original-position");
+});
+
 afterEach(cleanup);
 describe("class notification navigation", () => {
   it("opens the authorized class announcements route from a persisted inbox item", async () => {
