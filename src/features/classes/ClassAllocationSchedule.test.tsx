@@ -24,7 +24,7 @@ it("keeps deadlines and requirements independent when one asset appears twice", 
   fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
   await waitFor(() => expect(setSchedule).toHaveBeenCalledWith("class", "allocation", expect.objectContaining({ activityDeadlines: { two: "2030-01-05T00:00:00Z" } })));
   await screen.findByText("Schedule saved.");
-  expect(screen.getByText("Learning requirements", { selector: "legend" })).toBeTruthy();
+  fireEvent.click(screen.getByText("Learning requirements", { selector: "summary span" }));
   fireEvent.click(screen.getAllByRole("checkbox")[1]);
   fireEvent.click(screen.getByRole("button", { name: "Save requirements" }));
   await waitFor(() => expect(setRequirements).toHaveBeenCalledWith("class", "allocation", [
@@ -94,7 +94,7 @@ it("retains requirement changes and reports a rejected save", async () => {
   const saved = vi.fn();
   render(<ClassAllocationSchedule allocation={allocation} owner onSaved={saved}/>);
   await screen.findByLabelText("Deadline: Topic one");
-  expect(screen.getByText("Learning requirements", { selector: "legend" })).toBeTruthy();
+  fireEvent.click(screen.getByText("Learning requirements", { selector: "summary span" }));
   const checkbox = await screen.findByRole("checkbox");
   fireEvent.click(checkbox);
   fireEvent.click(screen.getByRole("button", { name: "Save requirements" }));
