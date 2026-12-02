@@ -174,4 +174,6 @@ export type NodeChatResponse = {
   nodeId: string;
   userPrompt: string;
   messageResponse: ChatMessageResponse;
+  /** Today's chatbot budget after this answer; absent when it is not counted or not known. */
+  quota?: { limit: number; remaining: number; resetAt?: string | null } | null;
 };
