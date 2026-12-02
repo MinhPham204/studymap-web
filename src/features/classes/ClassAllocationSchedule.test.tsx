@@ -116,12 +116,15 @@ it("retains requirement changes and reports a rejected save", async () => {
 });
 
 it("shows effective learner deadlines and requirements without management controls", async () => {
+  published.mockRejectedValue(new Error("You cannot access this roadmap"));
   learningItems.mockResolvedValue([{ logicalActivityId: "quiz", nodeId: "node", assetId: "asset", assetType: "QUIZ", title: "Read-only review", required: true, effectiveDeadlineAt: "2030-01-04T00:00:00Z" }]);
   render(<ClassAllocationSchedule allocation={allocation} owner={false} onSaved={vi.fn()}/>);
   await screen.findAllByText("Read-only review");
   fireEvent.click(screen.getByText("Learning requirements", { selector: "summary" }));
   expect(await screen.findByText("Required")).toBeTruthy();
   expect(screen.getByText(/Due:/).textContent).toContain(new Date("2030-01-04T00:00:00Z").toLocaleString());
+  expect(published).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
 });

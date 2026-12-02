@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import StudentAssignmentsWorkspacePage from "./StudentAssignmentsWorkspacePage";
 import AssignmentService from "../../service/assignment.service";
@@ -33,7 +33,7 @@ function assignment(overrides: Record<string, unknown> = {}): AssignmentListItem
 function open(item: AssignmentListItem) {
   vi.mocked(AssignmentService.getStudentWorkspace).mockResolvedValue({ result: { data: [item] } } as never);
   return render(
-    <MemoryRouter initialEntries={["/assignments"]}>
+    <MemoryRouter initialEntries={["/assignments?status=ALL"]}>
       <Routes>
         <Route path="/assignments" element={<StudentAssignmentsWorkspacePage />} />
       </Routes>
@@ -70,4 +70,36 @@ describe("student assignment grading display", () => {
     expect(await screen.findByText("Reflection")).toBeTruthy();
     expect(screen.getByText(/0\/100/)).toBeTruthy();
   });
+});
+
+it("loads all pages, prioritizes overdue work and opens the selected class allocation", async () => {
+  const shared = { logicalActivityId: "logical-1", canSubmit: true };
+  vi.mocked(AssignmentService.getStudentWorkspace)
+    .mockResolvedValueOnce({ result: { totalPages: 2, data: [
+      assignment({ ...shared, title: "Upcoming deadline", classId: "a", className: "Class A", allocationId: "alloc-a", workspaceStatus: "OPEN" }),
+      assignment({ title: "Already reviewed", workspaceStatus: "REVIEWED" }),
+    ] } } as never)
+    .mockResolvedValueOnce({ result: { totalPages: 2, data: [
+      assignment({ ...shared, title: "Overdue deadline", classId: "b", className: "Class B", allocationId: "alloc-b", workspaceStatus: "OVERDUE" }),
+    ] } } as never);
+
+  function CurrentRoute() {
+    return <output>{useLocation().search}</output>;
+  }
+
+  render(<MemoryRouter initialEntries={["/assignments/student"]}>
+    <Routes>
+      <Route path="/assignments/student" element={<StudentAssignmentsWorkspacePage />} />
+      <Route path="/roadmap/:roadmapId/assignments/:assignmentId/submit" element={<CurrentRoute />} />
+    </Routes>
+  </MemoryRouter>);
+
+  const cards = await screen.findAllByRole("article");
+  expect(cards).toHaveLength(2);
+  expect(within(cards[0]).getByText("Overdue deadline")).toBeTruthy();
+  expect(screen.queryByText("Already reviewed")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "Filter by class" }), { target: { value: "b" } });
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Start submission" }));
+  expect(screen.getByText("?allocationId=alloc-b&logicalActivityId=logical-1")).toBeTruthy();
 });

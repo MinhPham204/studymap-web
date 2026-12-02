@@ -4,12 +4,12 @@ import { MemoryRouter } from "react-router-dom";
 import ClassActivityPlacementPanel from "./ClassActivityPlacementPanel";
 
 const mocks = vi.hoisted(() => ({
-  placements: vi.fn(), publishedAllocation: vi.fn(), learningItems: vi.fn(), activityResults: vi.fn(), list: vi.fn(), placeLibraryActivity: vi.fn(),
+  placements: vi.fn(), publishedAllocation: vi.fn(), learningItems: vi.fn(), activityResults: vi.fn(), list: vi.fn(), placeLibraryActivity: vi.fn(), addPlacement: vi.fn(),
   createActivity: vi.fn(), removePlacement: vi.fn(), setListed: vi.fn(),
 }));
 vi.mock("./class.service", () => ({
   classroomService: { placements: mocks.placements, publishedAllocation: mocks.publishedAllocation, learningItems: mocks.learningItems,
-    placeLibraryActivity: mocks.placeLibraryActivity, activityResults: mocks.activityResults, createActivity: mocks.createActivity,
+    placeLibraryActivity: mocks.placeLibraryActivity, addPlacement: mocks.addPlacement, activityResults: mocks.activityResults, createActivity: mocks.createActivity,
     removePlacement: mocks.removePlacement },
   classError: (error: unknown) => error instanceof Error ? error.message : String(error),
 }));
@@ -29,6 +29,7 @@ describe("ClassActivityPlacementPanel", () => {
     mocks.activityResults.mockResolvedValue([{ resultId: "attempt-1", assetType: "QUIZ", studentId: "student-1", studentName: "Student One", status: "SUBMITTED", score: "90", round: 1 }]);
     mocks.list.mockImplementation(async (type: string) => ({ result: { data: [{ id: `${type.toLowerCase()}-1`, title: `${type} one` }], totalPages: 1 } }));
     mocks.placeLibraryActivity.mockResolvedValue(placement);
+    mocks.addPlacement.mockResolvedValue({ ...placement, assetType: "ASSIGNMENT", assetId: "assignment-1", scope: "ROADMAP", nodeId: null });
     mocks.createActivity.mockResolvedValue({ ...placement, assetId: "quiz-created" });
     mocks.removePlacement.mockResolvedValue({ ...placement, active: false });
   });
@@ -79,6 +80,17 @@ describe("ClassActivityPlacementPanel", () => {
     await waitFor(() => expect(mocks.placeLibraryActivity).toHaveBeenCalledWith("class-1", "allocation-1", {
       requestId: expect.any(String), scope: "ROADMAP", nodeId: null, assetType: "QUIZ", sourceAssetId: "quiz-1", title: "QUIZ one",
     }));
+  });
+
+  it("assigns an existing library assignment to the allocation", async () => {
+    render(<MemoryRouter><ClassActivityPlacementPanel classId="class-1" className="Java" allocationId="allocation-1" roadmapId="roadmap-1" assignmentOnly /></MemoryRouter>);
+    expect(await screen.findByRole("option", { name: "ASSIGNMENT one" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Assignment"), { target: { value: "ASSIGNMENT:assignment-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+    expect(await screen.findByText("ASSIGNMENT one was assigned to Java.")).toBeTruthy();
+    expect(mocks.addPlacement).toHaveBeenCalledWith("class-1", "allocation-1", {
+      requestId: expect.any(String), assetType: "ASSIGNMENT", assetId: "assignment-1", scope: "ROADMAP", nodeId: null, position: 0,
+    });
   });
 
   it("restricts node placement to a selected Published-node Quiz", async () => {

@@ -12,11 +12,11 @@ import type { AssignmentFormData } from "../../types/dto/assignment";
 type ActivityType = "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
 type Scope = "ROADMAP" | "NODE";
 type LibraryAsset = { id: string; title: string; type: ActivityType };
-type Props = { classId: string; className?: string; allocationId: string; roadmapId: string; allocation?: Pick<ClassRoadmapAllocation, "deadlineAt" | "nodeDeadlines">; onPlacementChanged?: () => void; initialNodeId?: string | null };
+type Props = { classId: string; className?: string; allocationId: string; roadmapId: string; allocation?: Pick<ClassRoadmapAllocation, "deadlineAt" | "nodeDeadlines">; onPlacementChanged?: () => void; initialNodeId?: string | null; assignmentOnly?: boolean; onAssigned?: () => void };
 const TYPE_LABEL: Record<ActivityType, string> = { QUIZ: "Quiz", ASSIGNMENT: "Assignment", FLASHCARD: "Flashcard" };
 const fieldClass = "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
 
-export default function ClassActivityPlacementPanel({ classId, className, allocationId, roadmapId, allocation, onPlacementChanged, initialNodeId }: Props) {
+export default function ClassActivityPlacementPanel({ classId, className, allocationId, roadmapId, allocation, onPlacementChanged, initialNodeId, assignmentOnly = false, onAssigned }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const [placements, setPlacements] = useState<ClassActivityPlacement[]>([]);
@@ -35,14 +35,15 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | ActivityType>("ALL");
   const [scopeFilter, setScopeFilter] = useState<"ALL" | Scope>("ALL");
-  const [addOpen, setAddOpen] = useState(initialNodeId !== undefined);
-  const [method, setMethod] = useState<"CREATE" | "LIBRARY">("CREATE");
+  const [addOpen, setAddOpen] = useState(assignmentOnly || initialNodeId !== undefined);
+  const [method, setMethod] = useState<"CREATE" | "LIBRARY">(assignmentOnly ? "LIBRARY" : "CREATE");
   const [scope, setScope] = useState<Scope>(initialNodeId ? "NODE" : "ROADMAP");
   const [activityType, setActivityType] = useState<ActivityType>("QUIZ");
   const [nodeId, setNodeId] = useState(initialNodeId ?? "");
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryPage, setLibraryPage] = useState(0);
   const [libraryPageCount, setLibraryPageCount] = useState(0);
+  const [loadingLibrary, setLoadingLibrary] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [busy, setBusy] = useState(false);
   const [openActionsFor, setOpenActionsFor] = useState<string | null>(null);
@@ -86,17 +87,19 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
   useEffect(() => {
     if (!addOpen || method !== "LIBRARY") return;
     setLibraryError("");
-    if (!allowedTypes.includes(activityType)) { setActivityType("QUIZ"); return; }
+    if (!assignmentOnly && !allowedTypes.includes(activityType)) { setActivityType("QUIZ"); return; }
+    setLoadingLibrary(true);
     let active = true;
-    ContentLibraryService.list(activityType, librarySearch, libraryPage, 20).then((response) => {
+    const libraryType = assignmentOnly ? "ASSIGNMENT" : activityType;
+    ContentLibraryService.list(libraryType, librarySearch, libraryPage, 20).then((response) => {
       if (!active) return;
-      const next = (response.result?.data ?? []).map((item) => ({ id: item.id, title: item.title, type: activityType }));
+      const next = (response.result?.data ?? []).map((item) => ({ id: item.id, title: item.title, type: libraryType }));
       setAssets(next);
       setLibraryPageCount(response.result?.totalPages ?? 0);
       setSelectedAssetId((current) => next.some((asset) => asset.id === current) ? current : next[0]?.id ?? "");
-    }).catch((error: unknown) => { if (active) setLibraryError(classError(error)); });
+    }).catch((error: unknown) => { if (active) setLibraryError(classError(error)); }).finally(() => { if (active) setLoadingLibrary(false); });
     return () => { active = false; };
-  }, [addOpen, method, activityType, librarySearch, libraryPage, scope, allowedTypes]);
+  }, [addOpen, method, activityType, librarySearch, libraryPage, scope, allowedTypes, assignmentOnly]);
 
   const visiblePlacements = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
@@ -143,17 +146,21 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
     placementRequestId.current ??= crypto.randomUUID();
     setBusy(true); setActionError(""); setSuccess("");
     try {
-      const source = assets.find((asset) => asset.id === selectedAssetId && asset.type === activityType);
+      const assetType = assignmentOnly ? "ASSIGNMENT" : activityType;
+      const source = assets.find((asset) => asset.id === selectedAssetId && asset.type === assetType);
       if (!source) throw new Error("Choose an activity from the library.");
-      const result = await classroomService.placeLibraryActivity(classId, allocationId, {
-        requestId: placementRequestId.current, scope, nodeId: scope === "NODE" ? nodeId : null,
-        assetType: activityType, sourceAssetId: selectedAssetId, title: source.title,
-      });
+      const result = assignmentOnly
+        ? await classroomService.addPlacement(classId, allocationId, { requestId: placementRequestId.current, scope: "ROADMAP", nodeId: null, assetType, assetId: selectedAssetId, position: 0 })
+        : await classroomService.placeLibraryActivity(classId, allocationId, {
+          requestId: placementRequestId.current, scope, nodeId: scope === "NODE" ? nodeId : null,
+          assetType, sourceAssetId: selectedAssetId, title: source.title,
+        });
       setPlacements((current) => [...current, result]);
       onPlacementChanged?.();
-      setAssets((current) => [...current, { id: result.assetId, title: `${source.title} (class copy)`, type: activityType }]);
+      if (!assignmentOnly) setAssets((current) => [...current, { id: result.assetId, title: `${source.title} (class copy)`, type: assetType }]);
       placementRequestId.current = null;
-      setSuccess(`${TYPE_LABEL[activityType]} added to this class.`);
+      setSuccess(assignmentOnly ? `${source.title} was assigned to ${className || "this class"}.` : `${TYPE_LABEL[assetType]} added to this class.`);
+      if (assignmentOnly) onAssigned?.();
       setAddOpen(false); setActionError(""); setLibrarySearch(""); setLibraryPage(0); setSelectedAssetId("");
     } catch (error) { setActionError(classError(error)); }
     finally { setBusy(false); }
@@ -270,6 +277,22 @@ export default function ClassActivityPlacementPanel({ classId, className, alloca
       <span className="rounded-full border border-[var(--border)] px-2 py-1 text-xs text-[var(--foreground-muted)]">Shared roadmap</span>
     </li>)}
   </ul>;
+
+  if (assignmentOnly) return <section aria-label="Assign an existing assignment" className="space-y-4 text-[var(--foreground)]">
+    <p className="text-sm text-[var(--foreground-muted)]">Choose a published assignment from your library for <strong>{className || "this class"}</strong>.</p>
+    <div className="flex flex-wrap gap-3 rounded-xl bg-[var(--surface-muted)] p-3">
+      <label className="sr-only" htmlFor={`assignment-search-${allocationId}`}>Search library</label>
+      <input id={`assignment-search-${allocationId}`} value={librarySearch} disabled={busy} onChange={(event) => { setLibrarySearch(event.target.value); setLibraryPage(0); }} placeholder="Search your library" className="min-w-48 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2" />
+      <label className="sr-only" htmlFor={`assignment-asset-${allocationId}`}>Assignment</label>
+      <select id={`assignment-asset-${allocationId}`} value={selectedAssetId ? `ASSIGNMENT:${selectedAssetId}` : ""} disabled={busy || loadingLibrary} onChange={(event) => { setSelectedAssetId(event.target.value.replace(/^ASSIGNMENT:/, "")); placementRequestId.current = null; }} className="min-w-56 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2"><option value="">{loadingLibrary ? "Loading library…" : "Select from your library"}</option>{assets.filter((asset) => asset.type === "ASSIGNMENT").map((asset) => <option key={asset.id} value={`ASSIGNMENT:${asset.id}`}>{asset.title}</option>)}</select>
+      <div className="flex items-center gap-2 text-sm text-[var(--foreground-muted)]"><button type="button" onClick={() => setLibraryPage((page) => Math.max(0, page - 1))} disabled={libraryPage === 0 || busy} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 disabled:opacity-50">Previous</button><span>Page {libraryPage + 1} of {Math.max(libraryPageCount, 1)}</span><button type="button" onClick={() => setLibraryPage((page) => Math.min(Math.max(libraryPageCount - 1, 0), page + 1))} disabled={libraryPage + 1 >= libraryPageCount || busy} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 disabled:opacity-50">Next</button></div>
+      <button type="button" onClick={() => void addLibraryActivity()} disabled={busy || loadingLibrary || !selectedAssetId} className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--accent-fg)] disabled:opacity-50">{busy ? "Assigning…" : "Assign"}</button>
+    </div>
+    {success && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">{success}</p>}
+    {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
+    {libraryError && <p role="alert" className="text-sm text-red-700">{libraryError}</p>}
+    {!loadingLibrary && !libraryError && !assets.length && <p className="text-sm text-[var(--foreground-muted)]">No assignments found in your library.</p>}
+  </section>;
 
   return <section aria-label="Class activities" className="space-y-5 text-[var(--foreground)]">
     {initialNodeId === undefined && <>

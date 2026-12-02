@@ -82,9 +82,20 @@ export type AllocationLearningProgress = {
   nodes: Array<{ nodeId: string; status: "PENDING" | "IN_PROGRESS" | "DONE" | "SKIP" | string }>;
   items: Array<{ type: string; nodeId?: string | null; itemId: string; logicalActivityId?: string | null; status: "TO_LEARN" | "IN_PROGRESS" | "DONE" | string; required?: boolean | null }>;
 };
+export type ClassAssignmentContent = {
+  title: string; description: string; type: "TEXT_SUBMISSION" | "FILE_UPLOAD"; deadlineAt: string | null;
+};
+export type ClassAssignmentDraft = { id: string; revision: number; content: ClassAssignmentContent };
+export type ClassAssignmentCompose = {
+  destination: { className: string; roadmapId: string; roadmapName: string; audience: string };
+  drafts: ClassAssignmentDraft[];
+};
+type ClassAssignmentSave = { draftId?: string; revision?: number; content: ClassAssignmentContent };
 
 const path = "/roadmap/api/classes";
 const id = encodeURIComponent;
+const assignmentPath = (classId: string, allocationId: string) =>
+  `${path}/${id(classId)}/allocations/${id(allocationId)}/assignments`;
 async function result<T>(request: Promise<ApiResponse<T>>): Promise<T> {
   const response = await request;
   if (response.code !== 1000 || response.result === undefined) {
@@ -162,6 +173,13 @@ export const classroomService = {
     result<ActivityResultHistoryItem[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/${id(logicalActivityId)}/results/teacher`)),
   placements: (classId: string, allocationId: string) =>
     result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/teacher`)),
+  assignmentCompose: (classId: string, allocationId: string) =>
+    result<ClassAssignmentCompose>(axiosInstance.get(`${assignmentPath(classId, allocationId)}/compose`)),
+  saveAssignmentDraft: (classId: string, allocationId: string, input: ClassAssignmentSave) =>
+    result<ClassAssignmentDraft>(axiosInstance.post(`${assignmentPath(classId, allocationId)}/drafts`, input)),
+  publishAssignment: (classId: string, allocationId: string, input: ClassAssignmentSave & { requestId: string }) =>
+    result<{ assignmentId: string; logicalActivityId: string; effectiveDeadlineAt: string | null }>(
+      axiosInstance.post(`${assignmentPath(classId, allocationId)}/publish`, input)),
   studentPlacements: (classId: string, allocationId: string) =>
     result<ClassActivityPlacement[]>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/activities/student`)),
   addPlacement: (classId: string, allocationId: string, input: Omit<ClassActivityPlacement, "id" | "logicalActivityId" | "allocationId" | "roadmapId" | "active" | "creationRequestId"> & { requestId: string }) =>

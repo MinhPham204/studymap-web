@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useBlocker, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, FileText, Link2, Save } from "lucide-react";
 import { LoadingState } from "../../components/Spinner/Spinner";
 import AssignmentForm from "../../features/assignment/components/AssignmentForm";
+import ClassAssignmentComposer from "../../features/classes/ClassAssignmentComposer";
+import { isAxiosError } from "axios";
 import AssignmentService from "../../service/assignment.service";
 import { ContentLibraryService } from "../../service/content-library.service";
 import { RoadmapService } from "../../service/roadmap.service";
 import type { AssignmentFormData, AssignmentListItem } from "../../types/dto/assignment";
 import { isValidNewAssignment } from "./new-roadmap-assignment.validation";
 
-type TeacherFilter = "ALL" | "VISIBLE" | "HIDDEN";
+type TeacherFilter = "ALL" | "VISIBLE" | "HIDDEN" | "ASSIGNED" | "PUBLISHED" | "LEGACY";
 
 const statusConfig: Record<string, { bg: string; text: string; dot: string; border: string }> = {
   VISIBLE: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", border: "border-emerald-200" },
@@ -21,6 +23,12 @@ const STATUS_FILTERS: { key: TeacherFilter; label: string }[] = [
   { key: "ALL", label: "All" },
   { key: "VISIBLE", label: "Visible" },
   { key: "HIDDEN", label: "Hidden" },
+];
+const CLASS_FILTERS: { key: TeacherFilter; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "ASSIGNED", label: "Assigned" },
+  { key: "PUBLISHED", label: "Published" },
+  { key: "LEGACY", label: "Legacy" },
 ];
 
 const fadeUp = {
@@ -119,6 +127,17 @@ function AssignmentCreationWorkspace() {
   </section>;
 }
 
+// Current Published allocation rows carry a logical activity ID without a legacy version pin.
+const isPublishedAllocationAssignment = (assignment: AssignmentListItem, allocationId?: string) =>
+  Boolean(allocationId && assignment.allocationId === allocationId &&
+    assignment.logicalActivityId && !assignment.roadmapVersionId && assignment.canGrade);
+
+const assignmentVisibility = (assignment: AssignmentListItem, allocationId?: string) => {
+  if (assignment.assignmentSource === "CLASS_PLACEMENT") return "ASSIGNED";
+  if (assignment.assignmentSource === "LEGACY") return "LEGACY";
+  if (assignment.assignmentSource === "PUBLISHED_ROADMAP" || isPublishedAllocationAssignment(assignment, allocationId)) return "PUBLISHED";
+  return assignment.visibility === "visible" ? "VISIBLE" : "HIDDEN";
+};
 export default function TeacherAssignmentsWorkspacePage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -126,77 +145,94 @@ export default function TeacherAssignmentsWorkspacePage() {
   const roadmapId = searchParams.get("roadmapId") || undefined;
   const allocationId = searchParams.get("allocationId") || undefined;
   const editAssignmentId = searchParams.get("editAssignmentId") || undefined;
+  const classId = searchParams.get("classId") || undefined;
   const [assignments, setAssignments] = useState<AssignmentListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<TeacherFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "file" | "text">("ALL");
   const [editingAssignment, setEditingAssignment] = useState<AssignmentListItem | null>(null);
-
-  const fetchWorkspace = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await AssignmentService.getTeacherWorkspace({
-        roadmapId,
-        allocationId,
-        page: 1,
-        size: 100,
-      });
-      const mapped = AssignmentService.mapAssignments(response.result?.data ?? []);
-      setAssignments(mapped);
-      if (editAssignmentId) setEditingAssignment(mapped.find((assignment) => assignment.id === editAssignmentId) ?? null);
-    } catch (error) {
-      console.error("Failed to load teacher assignment workspace", error);
-      setAssignments([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [allocationId, editAssignmentId, roadmapId]);
-
-  useEffect(() => {
-    void fetchWorkspace();
-  }, [location.pathname, fetchWorkspace]);
-
   const closeEditor = () => {
     setEditingAssignment(null);
+    setUpdateError("");
     if (editAssignmentId) {
       const query = new URLSearchParams(location.search);
       query.delete("editAssignmentId");
       navigate(`${location.pathname}?${query.toString()}`, { replace: true });
     }
   };
+  const [updateError, setUpdateError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    setStatusFilter("ALL");
+    setEditingAssignment(null);
+    setUpdateError("");
+  }, [roadmapId, allocationId]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchWorkspace() {
+      setIsLoading(true);
+      setLoadError("");
+      try {
+        const items: AssignmentListItem[] = [];
+        let totalPages = 1;
+        for (let page = 1; page <= totalPages && active; page++) {
+          const response = await AssignmentService.getTeacherWorkspace({ roadmapId, allocationId, page, size: 100 });
+          items.push(...AssignmentService.mapAssignments(response.result?.data ?? []));
+          totalPages = response.result?.totalPages ?? 1;
+        }
+        if (active) {
+          setAssignments(items);
+          if (editAssignmentId) setEditingAssignment(items.find((assignment) => assignment.id === editAssignmentId) ?? null);
+        }
+      } catch {
+        if (active) { setAssignments([]); setLoadError("Unable to load assignments."); }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    void fetchWorkspace();
+    return () => { active = false; };
+  }, [roadmapId, allocationId, refresh, editAssignmentId]);
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((assignment) => {
-      const visibility: TeacherFilter = assignment.visibility === "hidden" ? "HIDDEN" : "VISIBLE";
+      const visibility = assignmentVisibility(assignment, allocationId);
       const matchesSearch =
         assignment.title.toLowerCase().includes(search.toLowerCase()) ||
-        assignment.description.toLowerCase().includes(search.toLowerCase()) ||
+        (assignment.description || "").toLowerCase().includes(search.toLowerCase()) ||
         (assignment.roadmapName || "").toLowerCase().includes(search.toLowerCase());
       const matchesStatus = statusFilter === "ALL" || visibility === statusFilter;
       const matchesType = typeFilter === "ALL" || assignment.type === typeFilter;
       return matchesSearch && matchesStatus && matchesType;
     });
-  }, [assignments, search, statusFilter, typeFilter]);
+  }, [assignments, search, statusFilter, typeFilter, allocationId]);
 
   const handleUpdateAssignment = async (data: AssignmentFormData) => {
     if (!editingAssignment) return;
+    setUpdateError("");
     try {
       await AssignmentService.updateAssignment(editingAssignment.id, data);
       closeEditor();
-      await fetchWorkspace();
+      setRefresh(count => count + 1);
     } catch (error) {
-      console.error("Failed to update assignment", error);
+      setUpdateError(isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message || "Unable to save the assignment. Please try again."
+        : "Unable to save the assignment. Please try again.");
     }
   };
 
   const stats = useMemo(() => {
+    const visible = assignments.filter((assignment) => assignmentVisibility(assignment, allocationId) === "VISIBLE").length;
     return {
       total: assignments.length,
-      visible: assignments.filter((a) => a.visibility === "visible").length,
-      hidden: assignments.filter((a) => a.visibility === "hidden").length,
+      visible,
+      hidden: assignments.length - visible,
     };
-  }, [assignments]);
+  }, [assignments, allocationId]);
 
   const isCreating = location.pathname === "/assignments/new";
   const showForm = Boolean(editingAssignment) || isCreating;
@@ -228,7 +264,7 @@ export default function TeacherAssignmentsWorkspacePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate(roadmapId ? `/roadmap/${roadmapId}` : "/dashboard")}
+              onClick={() => navigate(classId ? `/classes/${encodeURIComponent(classId)}` : roadmapId ? `/roadmap/${roadmapId}` : "/dashboard")}
               className="group inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-medium text-ink-700 shadow-sm transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-black/20 hover:shadow-md active:scale-[0.98]"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink-100 transition-transform duration-300 group-hover:-translate-x-0.5">
@@ -238,7 +274,7 @@ export default function TeacherAssignmentsWorkspacePage() {
               </span>
               Back
             </button>
-            <button
+            {!allocationId && <button
               type="button"
               onClick={() => navigate(roadmapId ? `/roadmap/edt/${encodeURIComponent(roadmapId)}` : "/content-library")}
               className="group/btn inline-flex items-center gap-2 rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
@@ -249,7 +285,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                 </svg>
               </span>
               Create in Roadmap Kit
-            </button>
+            </button>}
           </div>
         </motion.div>
 
@@ -262,14 +298,18 @@ export default function TeacherAssignmentsWorkspacePage() {
           className="mt-8"
         >
           <h1 className="text-4xl font-bold tracking-tight text-ink-950 sm:text-5xl">
-            Assignment ops
+            {allocationId ? "Class assignments" : "Assignments"}
           </h1>
-          <p className="mt-2 text-base text-ink-500">
+          {!allocationId && <p className="mt-2 text-base text-ink-500">
             Create, organize, and review assignments across your roadmaps.
-          </p>
+          </p>}
         </motion.div>
 
-        {!roadmapId && (
+        {classId && allocationId ? <div className="mt-5">
+          <ClassAssignmentComposer key={JSON.stringify([classId, allocationId, roadmapId])}
+            classId={classId} allocationId={allocationId} roadmapId={roadmapId}
+            onAssigned={() => { setStatusFilter("ALL"); setSearch(""); setTypeFilter("ALL"); setRefresh(count => count + 1); }} />
+        </div> : (
           <motion.div
             variants={fadeUp}
             initial="hidden"
@@ -277,12 +317,12 @@ export default function TeacherAssignmentsWorkspacePage() {
             custom={1.5}
             className="mt-4 rounded-2xl border border-amber-200/60 bg-amber-50 px-4 py-3 text-sm text-amber-700"
           >
-            Open this workspace from a roadmap to create assignments. Global mode is still useful for reviewing existing items.
+            To assign work to a class, <Link className="underline" to="/classes">choose a class</Link> and open Class assignments from its roadmap.
           </motion.div>
         )}
 
         {/* Stats bento */}
-        <motion.div
+        {!allocationId && <motion.div
           variants={fadeUp}
           initial="hidden"
           animate="show"
@@ -307,7 +347,7 @@ export default function TeacherAssignmentsWorkspacePage() {
               <p className="mt-1 text-xs text-ink-400">{stat.sub}</p>
             </motion.div>
           ))}
-        </motion.div>
+        </motion.div>}
 
         {/* Create / edit form panel */}
         <AnimatePresence>
@@ -329,7 +369,9 @@ export default function TeacherAssignmentsWorkspacePage() {
                     {isCreating ? "Assignment details" : "Update assignment details"}
                   </h2>
                 </div>
-                {isCreating ? <AssignmentCreationWorkspace /> : <AssignmentForm
+                {isCreating ? <AssignmentCreationWorkspace /> : <>
+                  {updateError && <p role="alert" className="mb-4 text-sm text-red-700">{updateError}</p>}
+                  <AssignmentForm
                   initialData={editingAssignment ? {
                     title: editingAssignment.title,
                     description: editingAssignment.description,
@@ -341,7 +383,8 @@ export default function TeacherAssignmentsWorkspacePage() {
                   onSubmit={handleUpdateAssignment}
                   onCancel={closeEditor}
                   isEditing
-                />}
+                  />
+                </>}
               </div>
             </motion.div>
           )}
@@ -356,11 +399,13 @@ export default function TeacherAssignmentsWorkspacePage() {
           className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-black/[0.06] bg-white p-1.5 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-            {STATUS_FILTERS.map((f) => (
+            {(allocationId ? CLASS_FILTERS.filter(({ key }) => key !== "LEGACY" ||
+              assignments.some(assignment => assignment.assignmentSource === "LEGACY")) : STATUS_FILTERS).map((f) => (
               <button
                 key={f.key}
                 type="button"
                 onClick={() => setStatusFilter(f.key)}
+                aria-pressed={statusFilter === f.key}
                 className={`flex-shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                   statusFilter === f.key
                     ? "bg-ink-900 text-white shadow-sm"
@@ -402,6 +447,11 @@ export default function TeacherAssignmentsWorkspacePage() {
             <div className="rounded-3xl border border-black/[0.06] bg-white px-6 py-20 shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
               <LoadingState size="md" label="Loading workspace…" description="Collecting assignment operations." />
             </div>
+          ) : loadError ? (
+            <div role="alert" className="rounded-xl bg-white p-5">
+              <p>{loadError}</p>
+              <button type="button" className="mt-2 underline" onClick={() => setRefresh(count => count + 1)}>Retry</button>
+            </div>
           ) : filteredAssignments.length === 0 ? (
             <motion.div
               variants={fadeUp}
@@ -421,7 +471,8 @@ export default function TeacherAssignmentsWorkspacePage() {
           ) : (
             <div className="grid gap-3">
               {filteredAssignments.map((assignment, i) => {
-                const state: TeacherFilter = assignment.visibility === "hidden" ? "HIDDEN" : "VISIBLE";
+                const state = assignmentVisibility(assignment, allocationId);
+                const readOnly = state === "PUBLISHED" || state === "ASSIGNED" || state === "LEGACY";
                 const sc = statusConfig[state] ?? statusConfig.VISIBLE;
 
                 return (
@@ -441,7 +492,7 @@ export default function TeacherAssignmentsWorkspacePage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${sc.bg} ${sc.text} ${sc.border}`}>
                                 <span className={`h-1.5 w-1.5 rounded-full ${sc.dot}`} />
-                                {state}
+                                {state === "PUBLISHED" ? "Published" : state === "ASSIGNED" ? "Assigned" : state === "LEGACY" ? "Legacy" : state}
                               </span>
                               <span className="rounded-full border border-black/[0.08] bg-ink-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500">
                                 {assignment.type === "file" ? "File upload" : "Text response"}
@@ -458,19 +509,23 @@ export default function TeacherAssignmentsWorkspacePage() {
                                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Roadmap</p>
                                 <p className="mt-1 truncate text-sm font-medium text-ink-900">{assignment.roadmapName || assignment.roadmapId}</p>
                               </div>
+                              {allocationId && assignment.effectiveDeadlineAt && <div className="rounded-2xl bg-ink-50 px-3.5 py-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Due date</p>
+                                <time className="text-sm" dateTime={assignment.effectiveDeadlineAt}>{new Date(assignment.effectiveDeadlineAt).toLocaleString()}</time>
+                              </div>}
                               {assignment.canGrade && <div className="rounded-2xl bg-primary-50 px-3.5 py-3"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-700">Review</p><p className="mt-1 text-sm font-medium text-primary-900">Submissions ready</p></div>}
                             </div>
                           </div>
 
                           {/* Actions */}
                           <div className="flex flex-row gap-2 sm:flex-col">
-                            <button
+                            {!readOnly && <button
                               type="button"
-              onClick={() => setEditingAssignment(assignment)}
+                              onClick={() => { setUpdateError(""); setEditingAssignment(assignment); }}
                               className="inline-flex items-center justify-center rounded-full border border-black/[0.1] bg-white px-4 py-2 text-sm font-medium text-ink-700 transition-all duration-300 hover:border-black/20 hover:bg-ink-50 active:scale-[0.98]"
                             >
                               Edit
-                            </button>
+                            </button>}
                             <button
                               type="button"
                               onClick={() => navigate(`/roadmap/${assignment.roadmapId}/assignments/${assignment.id}/submissions${assignment.allocationId ? `?allocationId=${encodeURIComponent(assignment.allocationId)}&logicalActivityId=${encodeURIComponent(assignment.logicalActivityId || "")}` : ""}`)}

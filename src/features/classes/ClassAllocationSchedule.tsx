@@ -38,9 +38,14 @@ export default function ClassAllocationSchedule({ allocation, owner, onSaved, in
   useEffect(() => {
     let active = true;
     setLoading(true); setLoadError("");
-    Promise.all([classroomService.publishedAllocation(allocation.classId, allocation.allocationId), classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([response, activities]) => {
-      if (!response.published) throw new Error("Published topics could not be loaded for this class.");
-      if (active) { setNodes((response.published.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }))); setItems(activities); setError(""); }
+    const publishedTopics = owner
+      ? classroomService.publishedAllocation(allocation.classId, allocation.allocationId).then(response => {
+        if (!response.published) throw new Error("Published topics could not be loaded for this class.");
+        return (response.published.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }));
+      })
+      : Promise.resolve([] as Array<{ id: string; label: string }>);
+    Promise.all([publishedTopics, classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([topics, activities]) => {
+      if (active) { setNodes(topics); setItems(activities); setError(""); }
     }).catch(e => { if (active) setLoadError(classError(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [allocation.roadmapId, allocation.classId, allocation.allocationId, owner, reload, inventoryRevision]);

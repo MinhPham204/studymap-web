@@ -36,7 +36,7 @@ export function useNotificationSSE({
     const unsubscribeStateChange = notificationSSEService.onStateChange(setIsConnected);
 
     // Connect to SSE
-    notificationSSEService.connect();
+    void notificationSSEService.connect();
 
     // Cleanup on unmount
     return () => {
