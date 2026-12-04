@@ -33,7 +33,7 @@ function CompactNavbar({ compact = true }: NavbarProps) {
   const visibleNavItems = useMemo(
     () => navItems
       .filter((item) => (!item.teacherOnly || isTeacher)
-        && !(isTeacher && (item.to === "/my-learning" || item.to === "/flashcards")))
+        && !(isTeacher && item.to === "/flashcards"))
       .map((item) => item.roleAware
         ? { ...item, to: isTeacher ? "/flashcards/teacher" : "/flashcards/student" }
         : item),

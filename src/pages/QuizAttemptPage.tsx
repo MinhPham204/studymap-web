@@ -3,7 +3,7 @@ import {
   FaBookmark,
   FaCheck,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import QuestionDisplay from "../features/learning/components/QuestionDisplay";
 import QuizAttemptHeader from "../features/learning/components/QuizAttemptHeader";
 import { useQuizAttempt } from "../features/learning/context/QuizAttemptContext";
@@ -108,6 +108,13 @@ const QuestionSidebar: React.FC = () => {
 
 const QuizContent: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnToState = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo = typeof returnToState === "string" && returnToState.startsWith("/") ? returnToState : undefined;
+  const goBack = () => {
+    if (returnTo) navigate(returnTo);
+    else navigate(-1);
+  };
   const {
     attempt,
     error,
@@ -117,6 +124,7 @@ const QuizContent: React.FC = () => {
     selectedOptionId,
     isQuestionFlagged,
     isSubmitting,
+    gradingPending,
     saveStatus,
     lastSavedAt,
     selectAnswer,
@@ -126,13 +134,29 @@ const QuizContent: React.FC = () => {
     submitQuiz,
   } = useQuizAttempt();
 
+  if (gradingPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-xl border border-blue-100 bg-white p-8 text-center shadow-sm">
+          <p className="mb-4 text-slate-700">Your Short Answer responses are still being graded. Retry to check for the completed result.</p>
+          <div className="flex justify-center gap-3">
+            <button disabled={isSubmitting} onClick={() => void submitQuiz()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+              {isSubmitting ? "Checking…" : "Retry grading"}
+            </button>
+            <button onClick={goBack} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Go back</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="mb-4 text-red-600">{error}</p>
           <button
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
           >
             Go back

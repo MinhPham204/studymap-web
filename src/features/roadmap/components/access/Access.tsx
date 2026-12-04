@@ -4,6 +4,7 @@ import { PiStudent, PiChalkboardTeacher } from "react-icons/pi";
 import GroupContent from "./GroupContent";
 import { useState } from "react";
 import { toast } from "react-toastify";
+import DirectionalTabPanel from "../../../../components/Transitions/DirectionalTabPanel";
 import { RoadmapService } from "../../../../service/roadmap.service";
 import { AccessStatusRoadmapEnum, type AccessStatusRoadmap } from "../../../../types/dto/roadmap.dto";
 
@@ -124,7 +125,9 @@ function Access({
 
       {/* Content Area */}
       <div className="w-full flex-1 min-h-0 bg-ink-50 border border-ink-200 rounded-xl p-4">
-        <GroupContent roadmapId={roadmapId} roleFilter={activeTab} />
+        <DirectionalTabPanel activeIndex={activeTab === "STUDENT" ? 0 : 1}>
+          <GroupContent roadmapId={roadmapId} roleFilter={activeTab} />
+        </DirectionalTabPanel>
       </div>
 
       {/* Footer */}

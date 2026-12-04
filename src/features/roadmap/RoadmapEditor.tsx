@@ -13,6 +13,7 @@ import {
   type EdgeChange,
   type Node,
   type NodeChange,
+  type NodeProps,
   type NodeTypes,
   type OnSelectionChangeParams,
 } from "@xyflow/react";
@@ -50,6 +51,14 @@ import { AlignmentGuides } from "./components/AlignmentGuides";
 import { NodeContextMenu } from "./components/NodeContextMenu";
 import { NodeSearch } from "./components/NodeSearch";
 import { toast } from "react-toastify";
+import NodeFloatingToolbar from "./components/editor-toolbar/NodeFloatingToolbar";
+
+export type NodeWorkspaceSection = "OVERVIEW" | "CONTENT" | "RESOURCES" | "ACTIVITIES" | "APPEARANCE";
+export type RoadmapEditorProps = {
+  roadmapId: string;
+  onOpenNodeWorkspace?: (nodeId: string, section: NodeWorkspaceSection) => void;
+  nodeWorkspaceOpen?: boolean;
+};
 
 type AwarenessUserData = {
   userId: string;
@@ -66,12 +75,28 @@ type ContextMenuState = {
   screenPosition: { x: number; y: number };
 };
 
+const EditDraftRectangleNode = (props: NodeProps<Node>) => (
+  <RoundedRectangleNode {...props} disableInlineLabelEdit />
+);
+const EditDraftLabelNode = (props: NodeProps<Node>) => (
+  <LabelNode {...props} disableInlineLabelEdit />
+);
+const EditDraftParagraphNode = (props: NodeProps<Node>) => (
+  <ParagraphNode {...props} disableInlineLabelEdit />
+);
+
 const nodeTypes: NodeTypes = {
   [CustomeNodeTypes.RECTANGLE_TOPIC]: RoundedRectangleNode,
   [CustomeNodeTypes.LABEL]: LabelNode,
   [CustomeNodeTypes.PARAGRAPH]: ParagraphNode,
   [CustomeNodeTypes.LABELED_GROUP]: LabeledGroupNode,
   [CustomeNodeTypes.RESOURCE]: ResourceNode,
+};
+const editDraftNodeTypes: NodeTypes = {
+  ...nodeTypes,
+  [CustomeNodeTypes.RECTANGLE_TOPIC]: EditDraftRectangleNode,
+  [CustomeNodeTypes.LABEL]: EditDraftLabelNode,
+  [CustomeNodeTypes.PARAGRAPH]: EditDraftParagraphNode,
 };
 const edgeTypes = {
   "straight-edge": StraightEdge,
@@ -109,7 +134,7 @@ const DEFAULT_NODE_SIZES: Record<string, { width: number; height: number }> = {
 const DEFAULT_TOPIC_STYLE =
   NODE_STYLE_PRESETS.find((preset) => preset.id === "roadmap")?.style ?? {};
 
-function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
+function RoadmapEditor({ roadmapId, onOpenNodeWorkspace, nodeWorkspaceOpen = false }: RoadmapEditorProps) {
   const reactFlow = useReactFlow();
   const undoRedoContext = useContext(UndoRedoContext);
   const takeSnapshot = undoRedoContext?.takeSnapshot;
@@ -159,25 +184,12 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
   const handleNodeClick = (_event: React.MouseEvent, node: Node) => {
     dispatch(setSelectedComponent({ id: node.id, type: "NODE" }));
     setContextMenu(null);
-
-    const focusNode = () => {
-      const latestNode = reactFlow.getNode(node.id) ?? node;
-      const defaultSize = DEFAULT_NODE_SIZES[latestNode.type ?? ""] ?? {
-        width: 184,
-        height: 44,
-      };
-      const width = latestNode.measured?.width ?? defaultSize.width;
-      const height = latestNode.measured?.height ?? defaultSize.height;
-      const centerX = latestNode.position.x + width / 2;
-      const centerY = latestNode.position.y + height / 2;
-      const { zoom } = reactFlow.getViewport();
-
-      reactFlow.setCenter(centerX, centerY, { zoom, duration: 250 });
-    };
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(focusNode);
-    });
+  };
+  const handleNodeDoubleClick = (_event: React.MouseEvent, node: Node) => {
+    if (!onOpenNodeWorkspace) return;
+    dispatch(setSelectedComponent({ id: node.id, type: "NODE" }));
+    setContextMenu(null);
+    onOpenNodeWorkspace(node.id, "OVERVIEW");
   };
   const handleEdgeClick = (_event: React.MouseEvent, edge: Edge) => {
     dispatch(setSelectedComponent({ id: edge.id, type: "EDGE" }));
@@ -194,9 +206,11 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
         dispatch(setSelectedComponent({ id: selectedNodes[0].id, type: "NODE" }));
       } else if (selectedEdges.length === 1 && selectedNodes.length === 0) {
         dispatch(setSelectedComponent({ id: selectedEdges[0].id, type: "EDGE" }));
+      } else if (onOpenNodeWorkspace) {
+        dispatch(setSelectedComponent({ id: null, type: null }));
       }
     },
-    [dispatch],
+    [dispatch, onOpenNodeWorkspace],
   );
 
   // ── Right-click context menu ─────────────────────────────────────────────
@@ -583,7 +597,7 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
 
   const mouseSenderAwareness = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!provider || !profile) return;
+      if (!provider?.awareness || !profile) return;
       const name = `${profile.firstName} ${profile.lastName}`.trim();
       const userId = profile.id;
       if (!reactFlow) return;
@@ -656,6 +670,9 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
   const selectedNodeCount = nodes.filter((n) => n.selected).length;
   const selectedEdgeCount = edges.filter((e) => e.selected).length;
   const totalSelected = selectedNodeCount + selectedEdgeCount;
+  const selectedNode = selectedNodeCount === 1 && selectedEdgeCount === 0
+    ? nodes.find((node) => node.selected)
+    : undefined;
 
   return (
     <div className="relative w-full h-full">
@@ -778,7 +795,7 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        nodeTypes={nodeTypes}
+        nodeTypes={onOpenNodeWorkspace ? editDraftNodeTypes : nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
@@ -786,6 +803,7 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
         onDragOver={onDragOver}
         onDrop={onDrop}
         onNodeClick={handleNodeClick}
+        onNodeDoubleClick={handleNodeDoubleClick}
         onEdgeClick={handleEdgeClick}
         onPaneClick={handlePaneClick}
         onSelectionChange={handleSelectionChange}
@@ -816,6 +834,15 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
         <MiniMap zoomable pannable />
         <AlignmentGuides draggingNodeId={draggingNodeId} />
       </ReactFlow>
+
+      {selectedNode && onOpenNodeWorkspace && (
+        <NodeFloatingToolbar
+          node={selectedNode}
+          hostRef={containerRef}
+          visible={!nodeWorkspaceOpen && !draggingNodeId}
+          onEdit={() => onOpenNodeWorkspace(selectedNode.id, "OVERVIEW")}
+        />
+      )}
 
       {/* Collaborator cursors */}
       {awareness.map((user) => {
@@ -854,13 +881,15 @@ function RoadmapEditor({ roadmapId }: { roadmapId: string }) {
               ? () => {
                   dispatch(setSelectedComponent({ id: contextMenu.nodeId, type: "NODE" }));
                   setContextMenu(null);
-                  // The right panel "Edit Content" button will be visible; programmatically open it
-                  // by dispatching a custom event the RightNodePanel listens to
-                  window.dispatchEvent(
-                    new CustomEvent("memap:open-content-editor", {
-                      detail: { nodeId: contextMenu.nodeId },
-                    }),
-                  );
+                  if (onOpenNodeWorkspace) {
+                    onOpenNodeWorkspace(contextMenu.nodeId, "CONTENT");
+                  } else {
+                    window.dispatchEvent(
+                      new CustomEvent("memap:open-content-editor", {
+                        detail: { nodeId: contextMenu.nodeId },
+                      }),
+                    );
+                  }
                 }
               : undefined
           }

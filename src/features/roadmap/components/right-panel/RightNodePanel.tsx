@@ -1,5 +1,6 @@
 import { useUpdateNodeInternals, type XYPosition } from "@xyflow/react";
 import { useEffect, useState, type CSSProperties } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   FaRegEdit,
   FaRegTrashAlt,
@@ -28,13 +29,15 @@ import LabelProperties from "./Properties/LabelProperties";
 import ParagraphProperties from "./Properties/ParagraphProperties";
 import ResourceProperties from "./Properties/ResourceProperties";
 import { CustomeNodeTypes } from "../../../../constants/roadmap-config";
-import { useAppDispatch } from "../../../../store/hooks";
+import { useAppDispatch, useAppSelector } from "../../../../store/hooks";
 import { setSelectedComponent } from "../../../../store/slices/roadmap/editorSlice";
 import { useHocuspocusContext } from "../../context/HocuspocusContext";
 import { useUndoRedoContext } from "../../context/UndoRedoContext";
 import { useUpdateNode } from "../../hooks/useUpdateNode";
 import { convertToNodeRequest } from "../../utils/convert-data";
 import type { Node } from "@xyflow/react";
+import NodeResourcesEditor from "./Properties/NodeResourcesEditor";
+import NodeActivityEditor from "./content/NodeActivityEditor";
 
 interface RightNodePanelProps {
   id: string;
@@ -43,6 +46,11 @@ interface RightNodePanelProps {
   measured?: { width?: number; height?: number };
   style: CSSProperties | undefined;
   type: string;
+  workspaceMode?: boolean;
+  workspaceSection?: "OVERVIEW" | "CONTENT" | "RESOURCES" | "ACTIVITIES" | "APPEARANCE";
+  onWorkspaceSectionChange?: (section: "OVERVIEW" | "CONTENT" | "RESOURCES" | "ACTIVITIES" | "APPEARANCE") => void;
+  onWorkspaceRiskChange?: (risk: { type: "task" | "form"; label: string } | null) => void;
+  onWorkspaceNavigate?: (navigate: () => void) => void;
 }
 
 // ── Shared sub-components ─────────────────────────────────────────────────
@@ -173,6 +181,16 @@ function RightNodePanel(props: RightNodePanelProps) {
   const updateNode = useUpdateNode();
   const { takeSnapshot } = useUndoRedoContext();
   const dispatch = useAppDispatch();
+  const roadmapId = useAppSelector((state) => state.roadmap.editor.roadmapId);
+  const workspaceSection = props.workspaceSection ?? "OVERVIEW";
+  const [visitedWorkspaceSections, setVisitedWorkspaceSections] = useState<Set<string>>(
+    () => new Set(["OVERVIEW", "CONTENT", workspaceSection]),
+  );
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    setVisitedWorkspaceSections((current) => new Set(current).add(workspaceSection));
+  }, [workspaceSection]);
 
   // Lock state derived from node.draggable (synced via Yjs)
   const currentNode = getNode(id);
@@ -294,6 +312,71 @@ function RightNodePanel(props: RightNodePanelProps) {
       type !== CustomeNodeTypes.PARAGRAPH &&
       type !== CustomeNodeTypes.RESOURCE) {
     return null;
+  }
+
+  if (props.workspaceMode) {
+    const section = workspaceSection;
+    const sectionOrder: RightNodePanelProps["workspaceSection"][] = ["OVERVIEW", "CONTENT", "RESOURCES", "ACTIVITIES", "APPEARANCE"];
+    const activeSectionIndex = sectionOrder.indexOf(section);
+    const sectionPanel = (children: React.ReactNode, contentFirst = false) => (
+      <div className={contentFirst ? "h-full min-h-0 overflow-hidden" : "h-full min-h-0 overflow-y-auto p-4 sm:p-6"}>{children}</div>
+    );
+    const workspaceView = (id: string, children: React.ReactNode, contentFirst = false) => visitedWorkspaceSections.has(id) && (
+      <motion.div key={id} data-workspace-section={id} aria-hidden={section !== id} initial={false} animate={section === id ? { opacity: 1, x: 0 } : { opacity: 0, x: sectionOrder.indexOf(id as RightNodePanelProps["workspaceSection"]) < activeSectionIndex ? -8 : 8 }} transition={{ duration: prefersReducedMotion ? 0.08 : 0.18, ease: "easeOut" }} style={{ display: section === id ? "block" : "none", height: "100%" }}>
+        {sectionPanel(children, contentFirst)}
+      </motion.div>
+    );
+    return (
+      <div className="h-full min-h-0 bg-white">
+        {workspaceView("OVERVIEW", <div className="mx-auto max-w-3xl space-y-6">
+            <header className="border-b border-ink-200 pb-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">{getNodeTypeName()}</p>
+              <h3 className="mt-1 text-2xl font-bold text-ink-900">{data.label || "Untitled"}</h3>
+              <p className="mt-2 text-sm text-ink-600">Manage this node in the Draft roadmap.</p>
+            </header>
+            <section aria-label="Quick Actions" className="space-y-3">
+              <h4 className="text-sm font-semibold text-ink-800">Quick Actions</h4>
+              <QuickActionsGrid onDuplicate={handleDuplicate} onDelete={handleDelete} isLocked={isLocked} onToggleLock={handleToggleLock} />
+            </section>
+          </div>)}
+        {workspaceView("CONTENT", <ContentEdit
+            id={id}
+            content={data.content}
+            setOpenContent={() => undefined}
+            nodeTitle={data.label}
+            nodeData={data}
+            workspaceMode
+            onWorkspaceRiskChange={props.onWorkspaceRiskChange}
+          />, true)}
+        {workspaceView("RESOURCES",
+          <div className="mx-auto max-w-4xl space-y-4">
+            <header><h3 className="text-xl font-bold text-ink-900">Learning Resources</h3><p className="mt-1 text-sm text-ink-600">Files and links attached to this node.</p></header>
+            <NodeResourcesEditor nodeId={id} data={data} onWorkspaceRiskChange={props.onWorkspaceRiskChange} />
+          </div>,
+        )}
+        {workspaceView("ACTIVITIES",
+          <div className="mx-auto max-w-4xl space-y-4">
+            <header><h3 className="text-xl font-bold text-ink-900">Learning Activities</h3><p className="mt-1 text-sm text-ink-600">Quizzes and other activities attached to this node.</p></header>
+            {roadmapId ? <NodeActivityEditor roadmapId={roadmapId} nodeId={id} nodeTitle={data.label} onWorkspaceRiskChange={props.onWorkspaceRiskChange} onNavigate={props.onWorkspaceNavigate} /> : <p role="status">Save this roadmap before adding learning activities.</p>}
+          </div>,
+        )}
+        {workspaceView("APPEARANCE",
+          <div className="mx-auto max-w-3xl space-y-6">
+            <section aria-label="Appearance" className="space-y-3">
+              <h3 className="text-xl font-bold text-ink-900">Appearance</h3>
+              {type === CustomeNodeTypes.RECTANGLE_TOPIC && <NodeProperties {...props} />}
+              {type === CustomeNodeTypes.RESOURCE && <ResourceProperties {...props} onManageResources={() => props.onWorkspaceSectionChange?.("RESOURCES")} />}
+              {(type === CustomeNodeTypes.LABEL || type === CustomeNodeTypes.LABELED_GROUP) && <LabelProperties {...props} />}
+              {type === CustomeNodeTypes.PARAGRAPH && <ParagraphProperties {...props} />}
+            </section>
+            <section aria-label="Layer" className="space-y-3 border-t border-ink-200 pt-5">
+              <h3 className="text-sm font-semibold text-ink-800">Layer</h3>
+              <LayerControlsGrid onBringToFront={handleBringToFront} onSendToBack={handleSendToBack} />
+            </section>
+          </div>,
+        )}
+      </div>
+    );
   }
 
   return (

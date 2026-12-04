@@ -16,7 +16,9 @@ export interface HocuspocusContextValue {
   edgesMap: Y.Map<EdgeResponse> | null;
   roadmapInfoMap: Y.Map<RoadmapInfo> | null;
   undoManager: Y.UndoManager | null;
-  persistenceStatus: "saved" | "saving" | "error";
+  persistenceStatus: "saved" | "saving" | "error" | "unconfirmed";
+  hasPendingLocalChanges: boolean;
+  connectionStatus: "connecting" | "connected" | "disconnected";
   savedCheckpoint: { checkpointId: string; checkpointSequence: number } | null;
 }
 
@@ -35,7 +37,9 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
   const [roadmapInfoMap, setRoadmapInfoMap] =
     useState<Y.Map<RoadmapInfo> | null>(null);
   const [undoManager, setUndoManager] = useState<Y.UndoManager | null>(null);
-  const [persistenceStatus, setPersistenceStatus] = useState<"saved" | "saving" | "error">("saving");
+  const [persistenceStatus, setPersistenceStatus] = useState<"saved" | "saving" | "error" | "unconfirmed">("unconfirmed");
+  const [hasPendingLocalChanges, setHasPendingLocalChanges] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [savedCheckpoint, setSavedCheckpoint] = useState<{ checkpointId: string; checkpointSequence: number } | null>(null);
   const localEditsSinceAck = useRef(false);
   const { keycloak } = useKeycloak();
@@ -55,7 +59,9 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
     }
 
     localEditsSinceAck.current = false;
-    setPersistenceStatus("saving");
+    setPersistenceStatus("unconfirmed");
+    setHasPendingLocalChanges(false);
+    setConnectionStatus("connecting");
     setSavedCheckpoint(null);
 
     const nextProvider = getProvider(hocuspocusUrl, roadmapId, getToken);
@@ -67,11 +73,12 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
     const onDocumentUpdate = (_update: Uint8Array, origin: unknown) => {
       if (origin !== nextProvider) {
         localEditsSinceAck.current = true;
+        setHasPendingLocalChanges(true);
         setPersistenceStatus("saving");
       }
     };
-    const onSynced = () => {
-      if (!localEditsSinceAck.current) setPersistenceStatus("saved");
+    const onStatus = ({ status }: { status: "connecting" | "connected" | "disconnected" }) => {
+      setConnectionStatus(status);
     };
     const toBase64 = (bytes: Uint8Array) =>
       btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
@@ -85,6 +92,7 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
             checkpointSequence: Number(message.checkpointSequence),
           });
           localEditsSinceAck.current = !isCurrentStateSaved;
+          setHasPendingLocalChanges(!isCurrentStateSaved);
           setPersistenceStatus(isCurrentStateSaved ? "saved" : "saving");
         } else if (message.type === "checkpoint_failed") {
           setPersistenceStatus("error");
@@ -95,7 +103,7 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
     };
     ydoc.on("update", onDocumentUpdate);
     nextProvider.on("stateless", onStateless);
-    nextProvider.on("synced", onSynced);
+    nextProvider.on("status", onStatus);
 
     setProvider(nextProvider);
     setNodesMap(nextNodesMap);
@@ -107,7 +115,7 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
       nextUndoManager.destroy();
       ydoc.off("update", onDocumentUpdate);
       nextProvider.off("stateless", onStateless);
-      nextProvider.off("synced", onSynced);
+      nextProvider.off("status", onStatus);
       removeProvider(hocuspocusUrl, roadmapId);
       nextProvider.disconnect();
     };
@@ -120,6 +128,8 @@ export const HocusProvider: React.FC<HocuspocusProviderProps> = ({
     roadmapInfoMap,
     undoManager,
     persistenceStatus,
+    hasPendingLocalChanges,
+    connectionStatus,
     savedCheckpoint,
   };
 

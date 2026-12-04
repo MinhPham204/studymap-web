@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Question } from "../../../types/dto/quiz";
 import { normalizeQuizEditSession } from "./quiz-edit-session";
 
-const settings = { title: "Quiz", description: "Notes", durationMinutes: "15", maxAttempts: "2", startDate: "", endDate: "" };
+const settings = { title: "Quiz", description: "Notes", durationMinutes: "15", passingScore: "80", maxAttempts: "2", startDate: "", endDate: "" };
 const question = (id: string, optionId: string, flipKeys = false): Question => ({
   id,
   quizId: "quiz",
@@ -23,6 +23,7 @@ describe("normalizeQuizEditSession", () => {
   it("includes question order, option illustration and quiz settings in the comparison", () => {
     const baseline = normalizeQuizEditSession(settings, [question("q1", "o1")]);
     expect(normalizeQuizEditSession({ ...settings, title: "Changed" }, [question("q1", "o1")])).not.toBe(baseline);
+    expect(normalizeQuizEditSession({ ...settings, passingScore: "70" }, [question("q1", "o1")])).not.toBe(baseline);
     expect(normalizeQuizEditSession(settings, [{ ...question("q1", "o1"), imageUrl: "/files/q.png" }])).not.toBe(baseline);
     expect(normalizeQuizEditSession(settings, [{ ...question("q1", "o1"), options: [{ ...question("q1", "o1").options[0], imageUrl: "/files/o.png" }] }])).not.toBe(baseline);
   });

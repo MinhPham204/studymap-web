@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { ClassStudent } from "./class.service";
 import ClassMemberAvatar from "./ClassMemberAvatar";
 
-export default function ClassStudentRoster({ students, profiles, count, owner, busy, onRemove }: {
-  students: ClassStudent[]; profiles?: Record<string, { avatarUrl?: string | null }>; count: number; owner: boolean; busy: boolean; onRemove: (student: ClassStudent) => void;
+export default function ClassStudentRoster({ students, profiles, count, owner, busy, onRemove, onSelect }: {
+  students: ClassStudent[]; profiles?: Record<string, { avatarUrl?: string | null }>; count: number; owner: boolean; busy: boolean; onRemove: (student: ClassStudent) => void; onSelect?: (student: ClassStudent) => void;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -30,9 +30,9 @@ export default function ClassStudentRoster({ students, profiles, count, owner, b
       <table className="w-full table-fixed text-left text-sm">
         <thead className="bg-[var(--surface-muted)] text-xs text-[var(--foreground-muted)]"><tr><th scope="col" className="p-4">Student</th><th scope="col" className="hidden w-[38%] p-4 sm:table-cell">Enrolled</th>{owner && <th scope="col" className="w-24 p-4 text-right">Action</th>}</tr></thead>
         <tbody>{rows.map(student => <tr key={student.userId} className="border-t border-[var(--border)] hover:bg-[var(--surface-muted)]/50">
-          <td className="p-4"><div className="flex items-center gap-3"><ClassMemberAvatar name={student.displayName} src={profiles?.[student.userId]?.avatarUrl}/><div className="min-w-0"><p className="wrap-anywhere font-semibold">{student.displayName}</p><p className="mt-1 break-all font-mono text-[11px] text-[var(--foreground-muted)]">ID: •••{student.userId.slice(-3)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)] sm:hidden">{joined(student.joinedAt)}</p></div></div></td>
+          <td className="p-4"><div className="flex items-center gap-3"><ClassMemberAvatar name={student.displayName} src={profiles?.[student.userId]?.avatarUrl}/><div className="min-w-0"><button type="button" onClick={() => onSelect?.(student)} className="wrap-anywhere text-left font-semibold text-[var(--accent)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">{student.displayName}</button><p className="mt-1 break-all font-mono text-[11px] text-[var(--foreground-muted)]">ID: •••{student.userId.slice(-3)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)] sm:hidden">{joined(student.joinedAt)}</p></div></div></td>
           <td className="hidden p-4 text-xs text-[var(--foreground-muted)] sm:table-cell">{joined(student.joinedAt)}</td>
-          {owner && <td className="p-3 text-right"><button type="button" disabled={busy} aria-label={"Remove " + student.displayName} onClick={() => onRemove(student)} className="rounded-lg px-2 py-2 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950">Remove</button></td>}
+          {owner && <td className="p-3 text-right">{onSelect && <button type="button" onClick={() => onSelect(student)} className="mr-2 rounded-lg px-2 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]">Progress</button>}<button type="button" disabled={busy} aria-label={"Remove " + student.displayName} onClick={() => onRemove(student)} className="rounded-lg px-2 py-2 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950">Remove</button></td>}
         </tr>)}</tbody>
       </table>
       {!rows.length && <div role="status" className="space-y-2 p-6 text-center text-sm text-[var(--foreground-muted)]"><p>{students.length ? "No students match your search." : "No students have joined yet."}</p>{query && <button type="button" onClick={() => { setQuery(""); setPage(0); }} className="font-semibold text-[var(--accent)] underline">Clear search</button>}</div>}

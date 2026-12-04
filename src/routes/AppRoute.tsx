@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { LoadingState } from "../components/Spinner/Spinner";
 import { USER_ROLES } from "../constants/app-config";
 import { QuizAttemptProvider } from "../features/learning/context/QuizAttemptProvider";
@@ -23,6 +24,7 @@ const QuizCopyStartPage = lazy(() => import("../pages/content-library/QuizCopySt
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const ClassesPage = lazy(() => import("../pages/classes/ClassesPage"));
 const ClassDetailPage = lazy(() => import("../pages/classes/ClassDetailPage"));
+const ClassAllocationWorkspacePage = lazy(() => import("../pages/classes/ClassAllocationWorkspacePage"));
 const JoinClassPage = lazy(() => import("../pages/classes/JoinClassPage"));
 const EditorRoadmapPage = lazy(() => import("../pages/EditorRoadmapPage"));
 const PublishedRoadmapPreviewPage = lazy(() => import("../pages/PublishedRoadmapPreviewPage"));
@@ -47,7 +49,6 @@ const StudentAssignmentsWorkspacePage = lazy(
 const TeacherAssignmentsWorkspacePage = lazy(
   () => import("../pages/assignment/TeacherAssignmentsWorkspacePage"),
 );
-const NewRoadmapAssignmentPage = lazy(() => import("../pages/assignment/NewRoadmapAssignmentPage"));
 const GenerateRoadmapPage = lazy(() => import("../pages/roadmap/GenerateRoadmapPage"));
 const GenerationProgressPage = lazy(() => import("../pages/roadmap/GenerationProgressPage"));
 const GenerationHistoryPage = lazy(() => import("../pages/roadmap/GenerationHistoryPage"));
@@ -59,6 +60,9 @@ const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossary
 const RoadmapContentDemoPage = lazy(() => import("../pages/demo/RoadmapContentDemoPage"));
 
 function AppRoute() {
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
+
   return (
     <div>
       <Suspense
@@ -71,7 +75,16 @@ function AppRoute() {
           />
         }
       >
-      <Routes>
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+        className="min-h-[inherit]"
+      >
+      <Routes location={location}>
         <Route path="/demo/roadmap-content" element={<RoadmapContentDemoPage />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />}></Route>
@@ -85,7 +98,7 @@ function AppRoute() {
             }
           />
           <Route path="/community" element={<CommunityPage />} />
-          <Route path="/my-learning" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]} forbiddenRoles={[USER_ROLES.TEACHER]}><MyLearningPage /></ProtectedRoute>} />
+          <Route path="/my-learning" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><MyLearningPage /></ProtectedRoute>} />
           <Route path="/community/topics/:topicId" element={<CommunityTopicPage />} />
           <Route path="/community/posts/:postId" element={<CommunityPostPage />} />
           <Route path="/content-library" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><ContentLibraryPage /></ProtectedRoute>} />
@@ -94,6 +107,7 @@ function AppRoute() {
           <Route path="/content-library/copy-quiz/:assetId" element={<ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}><QuizCopyStartPage /></ProtectedRoute>} />
           <Route path="/classes" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassesPage /></ProtectedRoute>} />
           <Route path="/classes/join" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT]}><JoinClassPage /></ProtectedRoute>} />
+          <Route path="/classes/:classId/roadmaps/:allocationId" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassAllocationWorkspacePage /></ProtectedRoute>} />
           <Route path="/classes/:classId" element={<ProtectedRoute requiredRoles={[USER_ROLES.STUDENT, USER_ROLES.TEACHER]}><ClassDetailPage /></ProtectedRoute>} />
           <Route path="/community/:id" element={<ViewRoadmapPage />} />
           <Route
@@ -210,7 +224,7 @@ function AppRoute() {
             path="/assignments/new"
             element={
               <ProtectedRoute requiredRoles={[USER_ROLES.TEACHER]}>
-                <NewRoadmapAssignmentPage />
+                <TeacherAssignmentsWorkspacePage />
               </ProtectedRoute>
             }
           />
@@ -329,6 +343,8 @@ function AppRoute() {
         <Route path="/invite" element={<Register />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </motion.div>
+      </AnimatePresence>
       </Suspense>
     </div>
   );

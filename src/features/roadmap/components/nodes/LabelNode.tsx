@@ -2,8 +2,10 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { useState } from "react";
 import { useUpdateNode } from "../../hooks/useUpdateNode";
 
-export const LabelNode = (props: NodeProps<Node>) => {
-  const { id, data, selected } = props;
+export const LabelNode = (
+  props: NodeProps<Node> & { disableInlineLabelEdit?: boolean },
+) => {
+  const { id, data, selected, disableInlineLabelEdit = false } = props;
 
   const updateNode = useUpdateNode();
 
@@ -39,7 +41,7 @@ export const LabelNode = (props: NodeProps<Node>) => {
         transition: "box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease",
       }}
       className="roadmap-node-surface py-2 px-6 text-center"
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={disableInlineLabelEdit ? undefined : handleDoubleClick}
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
     >

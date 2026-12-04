@@ -32,7 +32,7 @@ it('keeps the Quiz closed and names missing videos when the server rejects start
   const gateError = Object.assign(new Error('Conflict'), {
     isAxiosError: true,
     response: { data: { code: 3529, message: 'Video gate not met', result: [
-      { resourceId: 'video-1', title: 'Bài giảng mở đầu', coveredMillis: 5999, durationMillis: 9000 },
+      { resourceId: 'video-1', title: 'Bài giảng mở đầu', maxWatchedMillis: 5999, durationMillis: 9000 },
     ] } },
   });
   startQuizAttempt.mockRejectedValue(gateError);

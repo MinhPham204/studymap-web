@@ -191,13 +191,13 @@ export default function ContentLibraryPage() {
 
   const attach = async (asset: Asset) => { setSelectedAttachAsset(asset); setDestinationMode("DRAFT"); setAttachScope(asset.kind === "QUIZ" ? "NODE" : "ROADMAP"); setNodeId(""); setMessage(""); setError(""); };
 
-  const createLibraryAsset = async (targetKind: AssetKind, title: string, description: string, assignmentType: "TEXT_SUBMISSION" | "FILE_UPLOAD", _durationMinutes?: number, _maxAttempts?: number, selectedRoadmapId?: string) => {
+  const createLibraryAsset = async (targetKind: AssetKind, title: string, description: string, assignmentType: "TEXT_SUBMISSION" | "FILE_UPLOAD", _durationMinutes?: number) => {
     if (targetKind === "QUIZ") {
       navigate("/quizzes/new/questions", {
         state: {
           pendingQuizCreation: {
             context: "LIBRARY",
-            quiz: { title, description: description || undefined, durationMinutes: _durationMinutes, maxAttempts: _maxAttempts, visible: false },
+            quiz: { title, description: description || undefined, durationMinutes: _durationMinutes, visible: false },
             requestId: crypto.randomUUID(),
           },
         },
@@ -206,15 +206,14 @@ export default function ContentLibraryPage() {
     }
     if (targetKind === "ASSIGNMENT") {
       navigate("/assignments/new", { state: { pendingRoadmapAssignment: {
-        context: "LIBRARY", roadmapId: selectedRoadmapId,
-        roadmapName: roadmaps.find((item) => item.id === selectedRoadmapId)?.name,
+        context: "LIBRARY",
         title, description, assignmentType,
       } } });
       return;
     }
     navigate("/flashcards/teacher/new", { state: { pendingRoadmapFlashcard: {
-      context: "LIBRARY", roadmapId: selectedRoadmapId,
-      roadmapName: roadmaps.find((item) => item.id === selectedRoadmapId)?.name,
+      context: "LIBRARY", roadmapId,
+      roadmapName: roadmaps.find((item) => item.id === roadmapId)?.name,
       title, description,
     } } });
     return;

@@ -107,6 +107,13 @@ export const RoadmapService = {
   },
   attachActivityToDraft: (id: string, attachment: AttachRoadmapActivityRequest): Promise<ApiResponse<RoadmapDraftResponse>> =>
     axiosInstance.post(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments`, attachment),
+  detachDraftQuiz: (id: string, logicalActivityId: string, request: {
+    expectedAssetId: string;
+    expectedNodeId: string;
+    expectedCheckpointId: string;
+    expectedCheckpointSequence: number;
+  }): Promise<ApiResponse<RoadmapDraftResponse>> =>
+    axiosInstance.delete(`${CONTEXT_PATH}/api/roadmap/${id}/draft/attachments/${encodeURIComponent(logicalActivityId)}`, { data: request }),
   createAndAttachDraftActivity: (id: string, request: {
     requestId: string;
     assetType: "QUIZ" | "ASSIGNMENT" | "FLASHCARD";
@@ -135,7 +142,7 @@ export const RoadmapService = {
     expectedCheckpointId: string;
     expectedCheckpointSequence: number;
     expectedNodeId: string;
-    quiz: { title: string; description?: string; durationMinutes?: number; maxAttempts?: number };
+    quiz: { title: string; description?: string; durationMinutes?: number; passingScore?: number; maxAttempts?: number };
     questions: Array<{
       questionText: string;
       questionType: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER";
@@ -203,6 +210,16 @@ export const RoadmapService = {
     const params = allocationId ? { allocationId } : undefined;
     return axiosInstance.get(url, { params });
   },
+  getLearningProgress: (roadmapId: string, allocationId?: string): Promise<ApiResponse<{
+    roadmapId: string;
+    allocationId: string | null;
+    roadmapVersionId?: string | null;
+    nodes: Array<{ nodeId: string; status: string }>;
+    items: Array<{ type: string; nodeId?: string | null; itemId: string; logicalActivityId?: string | null; status: string; required?: boolean | null }>;
+  }>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}/learning-progress`;
+    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
+  },
   getStatusOfANode: (
     roadmapId: string,
     nodeId: string,
@@ -216,6 +233,14 @@ export const RoadmapService = {
   ): Promise<ApiResponse<boolean>> => {
     const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}`;
     return axiosInstance.patch(url, nodeTracking);
+  },
+  reconcileNodeCompletion: (
+    roadmapId: string,
+    nodeId: string,
+    allocationId?: string,
+  ): Promise<ApiResponse<NodeTrackingResponse>> => {
+    const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}/${nodeId}/reconcile-completion`;
+    return axiosInstance.post(url, undefined, { params: allocationId ? { allocationId } : undefined });
   },
   getRoadmapPermission(
     roadmapId: string,

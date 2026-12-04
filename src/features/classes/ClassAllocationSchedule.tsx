@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, CheckCircle2, ChevronDown } from "lucide-react";
-import { RoadmapService } from "../../service/roadmap.service";
 import { classroomService, classError, type ClassRoadmapAllocation, type AllocationActivity } from "./class.service";
 
 function localInput(value?: string | null) {
@@ -11,10 +10,13 @@ function localInput(value?: string | null) {
 function instant(value: string, original?: string | null) {
   return !value ? null : value === localInput(original) ? original! : new Date(value).toISOString();
 }
+function laterThan(child?: string | null, parent?: string | null) {
+  return Boolean(child && parent && new Date(child).getTime() > new Date(parent).getTime());
+}
 const inputStyle = "mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50";
 
-export default function ClassAllocationSchedule({ allocation, owner, onSaved }: {
-  allocation: ClassRoadmapAllocation; owner: boolean; onSaved: (value: ClassRoadmapAllocation) => void;
+export default function ClassAllocationSchedule({ allocation, owner, onSaved, inventoryRevision = 0 }: {
+  allocation: ClassRoadmapAllocation; owner: boolean; onSaved: (value: ClassRoadmapAllocation) => void; inventoryRevision?: number;
 }) {
   const [start, setStart] = useState(() => localInput(allocation.startAt));
   const [deadline, setDeadline] = useState(() => localInput(allocation.deadlineAt));
@@ -36,12 +38,17 @@ export default function ClassAllocationSchedule({ allocation, owner, onSaved }: 
   useEffect(() => {
     let active = true;
     setLoading(true); setLoadError("");
-    Promise.all([RoadmapService.getCurrentPublishedRoadmap(allocation.roadmapId), classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([response, activities]) => {
-      if (!response.result) throw new Error("Published topics could not be loaded.");
-      if (active) { setNodes((response.result.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }))); setItems(activities); setError(""); }
+    const publishedTopics = owner
+      ? classroomService.publishedAllocation(allocation.classId, allocation.allocationId).then(response => {
+        if (!response.published) throw new Error("Published topics could not be loaded for this class.");
+        return (response.published.nodes ?? []).map(node => ({ id: node.nodeId, label: node.label || "Untitled topic" }));
+      })
+      : Promise.resolve([] as Array<{ id: string; label: string }>);
+    Promise.all([publishedTopics, classroomService.learningItems(allocation.classId, allocation.allocationId)]).then(([topics, activities]) => {
+      if (active) { setNodes(topics); setItems(activities); setError(""); }
     }).catch(e => { if (active) setLoadError(classError(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [allocation.roadmapId, allocation.classId, allocation.allocationId, owner, reload]);
+  }, [allocation.roadmapId, allocation.classId, allocation.allocationId, owner, reload, inventoryRevision]);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -75,7 +82,7 @@ export default function ClassAllocationSchedule({ allocation, owner, onSaved }: 
     <h3 className="flex items-center gap-2 font-bold"><CalendarDays size={20} aria-hidden="true" className="text-[var(--accent)]" />Schedule &amp; deadlines</h3>
     <p>Start: {allocation.startAt ? new Date(allocation.startAt).toLocaleString() : "Available now"}</p>
     <p>Deadline: {allocation.deadlineAt ? new Date(allocation.deadlineAt).toLocaleString() : "No deadline"}</p>
-    <p>Time zone: {zone}. Topic deadlines override the allocation deadline; activity deadlines override topic deadlines.</p>
+    <p>Time zone: {zone}. Nodes inherit the allocation deadline; activities inherit their node deadline or the allocation deadline.</p>
     {loading && <p role="status">Loading learning activities…</p>}
     {loadError && <p role="alert">{loadError} <button type="button" onClick={() => setReload(n => n + 1)} className="underline">Reload topics</button></p>}
     {!loading && !loadError && <ul className="divide-y divide-[var(--border)]">{items.map(item => <li key={item.logicalActivityId} className="flex flex-wrap justify-between gap-2 py-3"><span className="min-w-0 wrap-anywhere font-medium">{item.title || item.assetType}</span><span className="text-[var(--foreground-muted)]">Due: {item.effectiveDeadlineAt ? new Date(item.effectiveDeadlineAt).toLocaleString() : "No deadline"}</span></li>)}</ul>}
@@ -86,19 +93,19 @@ export default function ClassAllocationSchedule({ allocation, owner, onSaved }: 
 
   const removedNodes = Object.keys(nodeDates).filter(key => !nodes.some(node => node.id === key));
   const removedActivities = Object.keys(activityDates).filter(key => !items.some(item => item.logicalActivityId === key));
-  return <div className="space-y-4"><details open className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]">
+  return <div className="space-y-4"><details id="allocation-deadlines" open className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]">
     <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-bold"><CalendarDays size={20} aria-hidden="true" className="text-[var(--accent)]"/><span className="flex-1">Schedule &amp; deadlines</span><ChevronDown size={18} aria-hidden="true" className="group-open:rotate-180" /></summary>
     <form aria-label="Allocation schedule" onSubmit={save} className="space-y-4 border-t border-[var(--border)] p-4">
-    <p className="text-sm text-[var(--foreground-muted)]">Time zone: {zone}. Leave a date empty to remove it. Activity deadlines override topic deadlines; a topic without its own deadline uses the allocation deadline.</p>
+    <p className="text-sm text-[var(--foreground-muted)]">Time zone: {zone}. Leave a date empty to inherit. Nodes inherit the allocation deadline; activities inherit their node deadline or the allocation deadline.</p>
     {loading && <p role="status">Loading Published topics…</p>}
     {loadError && <p role="alert">{loadError} <button type="button" onClick={() => setReload(n => n + 1)} className="underline">Reload topics</button></p>}
     <fieldset disabled={busy || loading || !!loadError} className="grid min-w-0 gap-4 sm:grid-cols-2 [&>label]:min-w-0 [&>label]:text-sm [&>label]:font-medium">
       <label>Start date<input type="datetime-local" step="1" value={start} onChange={event => { setStart(event.target.value); setSaved(false); }} className={inputStyle}/></label>
       <label>Allocation deadline<input type="datetime-local" step="1" value={deadline} min={start || undefined} onChange={event => { setDeadline(event.target.value); setSaved(false); }} className={inputStyle}/></label>
       <p className="mt-2 text-sm font-bold sm:col-span-2">Topic deadlines ({nodes.length})</p>
-      {nodes.map(node => <label key={node.id} className="grid items-center gap-2 border-b border-[var(--border)] pb-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]"><span className="wrap-anywhere">Deadline: {node.label}</span><input type="datetime-local" step="1" min={start || undefined} value={nodeDates[node.id] ?? ""} onChange={event => { setNodeDates(current => ({ ...current, [node.id]: event.target.value })); setSaved(false); }} className={inputStyle}/></label>)}
+      {nodes.map(node => { const parent = deadline; const current = nodeDates[node.id]; return <label key={node.id} className="grid items-center gap-2 border-b border-[var(--border)] pb-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]"><span className="wrap-anywhere"><span className="block">{node.label}</span><span className="mt-1 block text-xs font-normal text-[var(--foreground-muted)]">{current ? "Custom deadline" : deadline ? "Inherited from roadmap" : "No deadline"}</span>{laterThan(current, parent) && <span className="mt-1 block text-xs font-medium text-amber-700">This node deadline is later than the allocation deadline.</span>}</span><input aria-label={`Deadline: ${node.label}`} type="datetime-local" step="1" min={start || undefined} value={current ?? ""} onChange={event => { setNodeDates(value => ({ ...value, [node.id]: event.target.value })); setSaved(false); }} className={inputStyle}/></label>; })}
       <details className="rounded-xl border border-[var(--border)] p-3 sm:col-span-2"><summary className="cursor-pointer text-sm font-semibold">Activity deadlines ({items.length})</summary><div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
-      {items.map((item, index) => <label key={item.logicalActivityId} className="min-w-0 text-sm">Activity deadline: {item.title || item.assetType} · {nodes.find(node => node.id === item.nodeId)?.label || "Roadmap"} ({index + 1})<input type="datetime-local" step="1" min={start || undefined} value={activityDates[item.logicalActivityId] ?? ""} onChange={event => { setActivityDates(current => ({ ...current, [item.logicalActivityId]: event.target.value })); setSaved(false); }} className={inputStyle}/></label>)}
+      {items.map((item, index) => { const nodeDeadline = item.nodeId ? (nodeDates[item.nodeId] !== undefined ? nodeDates[item.nodeId] : localInput(allocation.nodeDeadlines?.[item.nodeId])) : ""; const parent = item.nodeId ? nodeDeadline || deadline : deadline; const current = activityDates[item.logicalActivityId]; return <label key={item.logicalActivityId} className="min-w-0 text-sm">{item.title || item.assetType} · {nodes.find(node => node.id === item.nodeId)?.label || "Roadmap"} ({index + 1})<span className="mt-1 block text-xs font-normal text-[var(--foreground-muted)]">{current ? "Custom deadline" : item.nodeId && nodeDeadline ? "Inherited from node" : deadline ? "Inherited from roadmap" : "No deadline"}</span>{laterThan(current, parent) && <span className="mt-1 block text-xs font-medium text-amber-700">This activity deadline is later than its parent deadline.</span>}<input aria-label={`Deadline: ${item.title || item.assetType}`} type="datetime-local" step="1" min={start || undefined} value={current ?? ""} onChange={event => { setActivityDates(value => ({ ...value, [item.logicalActivityId]: event.target.value })); setSaved(false); }} className={inputStyle}/></label>; })}
       {!items.length && <p className="text-sm text-[var(--foreground-muted)]">No activities to schedule.</p>}
       </div></details>
       {removedNodes.map(key => <label key={key}>Deadline for a removed topic<input type="datetime-local" step="1" value={nodeDates[key]} onChange={event => setNodeDates(current => ({ ...current, [key]: event.target.value }))} className={inputStyle}/><span className="text-sm">Clear this override before saving; the topic is no longer in Published.</span></label>)}

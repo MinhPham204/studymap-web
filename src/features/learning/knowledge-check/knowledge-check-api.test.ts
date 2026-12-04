@@ -20,6 +20,13 @@ describe("Knowledge check HTTP adapter with mocked axios", () => {
     expect(axiosInstance.post).toHaveBeenCalledWith("/roadmap/api/v1/knowledge-check/drafts/d%2F1/regenerate",
       { source, types: ["FLASHCARD"], difficulty: "EASY" }, { timeout: 75_000 });
   });
+  it("generates an unsaved Quiz preview through the transient endpoint", async () => {
+    const result = { id: "preview-1", source, items: [] };
+    vi.mocked(axiosInstance.post).mockResolvedValue({ code: 1000, result });
+    const request = { source, types: ["MULTIPLE_CHOICE" as const], difficulty: "MEDIUM" as const };
+    await expect(knowledgeCheckApi.quizPreview(request)).resolves.toEqual(result);
+    expect(axiosInstance.post).toHaveBeenCalledWith("/roadmap/api/v1/knowledge-check/quiz-preview", request, { timeout: 75_000 });
+  });
   it("maps safe backend reasons without leaking response text", async () => {
     vi.mocked(axiosInstance.get).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: "SOURCE_CHANGED" } } });
     await expect(knowledgeCheckApi.source("r", "n")).rejects.toMatchObject({ code: "SOURCE_CHANGED", message: "SOURCE_CHANGED" });

@@ -76,7 +76,6 @@ export function buildSaveCopyPayload(type: CopyAssetKind, sourceAssetId: string,
   if (type === "QUIZ") return {
     ...shared,
     durationMinutes: payload.durationMinutes,
-    maxAttempts: payload.maxAttempts,
     questions: structuredClone(payload.questions ?? []),
   };
   if (type === "ASSIGNMENT") return { ...shared, assignmentType: payload.assignmentType };

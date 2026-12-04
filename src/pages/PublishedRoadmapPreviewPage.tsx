@@ -123,8 +123,8 @@ export default function PublishedRoadmapPreviewPage() {
               edges={edges}
               roadmapId={id}
               publishedSnapshot={published}
-            focusRequest={focusRequest}
-            autoOpenRequest={autoOpenRequest}
+              focusRequest={focusRequest}
+              autoOpenRequest={autoOpenRequest}
               readOnly
               contentReadOnly
               historyReadOnly

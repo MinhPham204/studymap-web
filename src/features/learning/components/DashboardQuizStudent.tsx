@@ -22,7 +22,7 @@ export default function QuizListStudent({
   // Get unique roadmaps from quizzes
   const uniqueRoadmaps: RoadmapInfoBrief[] = Array.from(
     new Map(
-      quizzes.map((q) => [
+      quizzes.filter((q): q is Quiz & { roadmapId: string } => Boolean(q.roadmapId)).map((q) => [
         q.roadmapId,
         {
           id: q.roadmapId,

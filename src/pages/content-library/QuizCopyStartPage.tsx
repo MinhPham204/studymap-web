@@ -37,5 +37,5 @@ export default function QuizCopyStartPage() {
   if (error) return <main className="mx-auto max-w-xl p-8"><section role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900"><p>{error}</p><button className="mt-4 underline" onClick={() => navigate("/content-library")}>Quay lại thư viện</button></section></main>;
   if (!source) return <main className="p-8" role="status">Đang tải Quiz…</main>;
 
-  return <CreateQuizModal isOpen onClose={() => navigate("/content-library")} onCreate={continueToEditor} isCreating={creating} contextLabel="Content Library" initialData={{ title: `${source.title} (Copy)`, description: source.description ?? "", durationMinutes: source.durationMinutes ?? undefined, maxAttempts: source.maxAttempts ?? undefined }} />;
+  return <CreateQuizModal isOpen onClose={() => navigate("/content-library")} onCreate={continueToEditor} isCreating={creating} contextLabel="Content Library" initialData={{ title: `${source.title} (Copy)`, description: source.description ?? "", durationMinutes: source.durationMinutes ?? undefined }} />;
 }

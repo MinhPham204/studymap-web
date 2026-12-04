@@ -21,6 +21,7 @@ export const ContentLibraryService = {
     title: string;
     description?: string;
     durationMinutes?: number;
+    passingScore?: number;
     maxAttempts?: number;
     questions: Array<{
       questionText: string;

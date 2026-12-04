@@ -8,8 +8,11 @@ import {
 } from "@xyflow/react";
 import { useState } from "react";
 
-export const ParagraphNode = (props: NodeProps<Node>) => {
+export const ParagraphNode = (
+  props: NodeProps<Node> & { disableInlineLabelEdit?: boolean },
+) => {
   const { id, data, selected } = props;
+  const { disableInlineLabelEdit = false } = props;
 
   const nodes = useNodes();
   const node = nodes.find((n) => n.id === id); 
@@ -56,7 +59,7 @@ export const ParagraphNode = (props: NodeProps<Node>) => {
         overflow: "visible",
       }}
       className="roadmap-node-surface relative text-center"
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={disableInlineLabelEdit ? undefined : handleDoubleClick}
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
     >

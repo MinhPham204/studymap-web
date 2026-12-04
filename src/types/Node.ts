@@ -15,4 +15,5 @@ export type Resource = {
   purpose?: string;
   required?: boolean;
   order?: number;
+  effectiveDeadlineAt?: string | null;
 };

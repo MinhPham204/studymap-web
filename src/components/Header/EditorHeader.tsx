@@ -48,7 +48,7 @@ function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderPro
   const importInputRef = useRef<HTMLInputElement>(null);
   const isOwner = useIsRoadmapOwner(roadmap.ownerId);
 
-  const { provider, nodesMap, edgesMap, roadmapInfoMap, persistenceStatus } =
+  const { provider, nodesMap, edgesMap, roadmapInfoMap, persistenceStatus, connectionStatus } =
     useHocuspocusContext();
 
   const publishWithRedoRequests = useCallback(async (
@@ -367,11 +367,9 @@ function EditorHeader({ roadmap, setRoadmap, onOpenRoadmapKit }: EditorHeaderPro
           <IoEyeOutline className="h-4 w-4" />
           Preview Published Roadmap
         </button>
-        <div className={`inline-flex min-w-28 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${persistenceStatus === "error" ? "bg-red-50 text-red-700" : persistenceStatus === "saving" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`} role="status" aria-live="polite">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${persistenceStatus === "error" ? "bg-red-600" : persistenceStatus === "saving" ? "animate-pulse bg-amber-500" : "bg-emerald-600"}`} />
-          {persistenceStatus === "saving" && "Saving Draft…"}
-          {persistenceStatus === "error" && "Draft save failed"}
-          {persistenceStatus === "saved" && "Draft saved"}
+        <div className={`inline-flex min-w-28 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${persistenceStatus === "error" || connectionStatus === "disconnected" ? "bg-red-50 text-red-700" : persistenceStatus === "saved" && connectionStatus === "connected" ? "bg-emerald-50 text-emerald-700" : persistenceStatus === "unconfirmed" ? "bg-ink-100 text-ink-600" : "bg-amber-50 text-amber-800"}`} role="status" aria-live="polite">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${persistenceStatus === "error" || connectionStatus === "disconnected" ? "bg-red-600" : persistenceStatus === "saved" && connectionStatus === "connected" ? "bg-emerald-600" : persistenceStatus === "unconfirmed" ? "bg-ink-400" : "animate-pulse bg-amber-500"}`} />
+          {connectionStatus === "disconnected" ? "Connection lost" : persistenceStatus === "saving" ? "Saving Draft…" : persistenceStatus === "error" ? "Draft save failed" : persistenceStatus === "unconfirmed" ? "Checkpoint unconfirmed" : "Draft saved"}
         </div>
         {isOwner ? <button
           onClick={handlePublish}

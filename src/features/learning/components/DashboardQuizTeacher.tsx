@@ -57,7 +57,7 @@ export default function QuizListTeacher({
 
   const uniqueRoadmaps: RoadmapInfoBrief[] = Array.from(
     new Map(
-      quizzes.map((q) => [
+      quizzes.filter((q): q is Quiz & { roadmapId: string } => Boolean(q.roadmapId)).map((q) => [
         q.roadmapId,
         { id: q.roadmapId, name: q.roadmapName || "" },
       ]),
@@ -148,7 +148,7 @@ export default function QuizListTeacher({
                             <div className="mt-2 flex items-start justify-between gap-4">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${difficultyColors[quiz.difficulty]}`}
+                                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${difficultyColors[quiz.difficulty ?? DifficultyQuiz.MEDIUM]}`}
                                 >
                                   {quiz.difficulty}
                                 </span>
@@ -191,11 +191,11 @@ export default function QuizListTeacher({
                               <div className="mt-auto space-y-1 border-t border-ink-100 pt-3">
                                 <div className="flex items-center gap-2 text-xs text-ink-600">
                                   <span className="font-medium">Start:</span>
-                                  {formatDate(quiz.startDate)}
+                                  {quiz.startDate ? formatDate(quiz.startDate) : "—"}
                                 </div>
                                 <div className="flex items-center gap-2 text-xs text-ink-600">
                                   <span className="font-medium">End:</span>
-                                  {formatDate(quiz.endDate)}
+                                  {quiz.endDate ? formatDate(quiz.endDate) : "—"}
                                 </div>
                               </div>
                             </div>

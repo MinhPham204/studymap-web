@@ -1,0 +1,223 @@
+.learning-mascot {
+  position: absolute;
+  z-index: 25;
+  right: clamp(0.5rem, 1.5vw, 1.25rem);
+  bottom: max(0.25rem, env(safe-area-inset-bottom));
+  width: 6.75rem;
+  height: 7.5rem;
+  pointer-events: none;
+  animation: learning-mascot-enter 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.learning-mascot__button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.learning-mascot__button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.learning-mascot__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.learning-mascot__float {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: learning-mascot-idle 3.6s ease-in-out infinite;
+}
+
+.learning-mascot__head {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.learning-mascot__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: learning-mascot-blink 5.8s linear infinite;
+}
+
+.learning-mascot__wave-arm {
+  transform-box: view-box;
+  transform-origin: 98px 83px;
+  animation: learning-mascot-wave 12s ease-in-out infinite;
+}
+
+.learning-mascot__bubble {
+  position: absolute;
+  top: 0.4rem;
+  right: 3.6rem;
+  width: max-content;
+  max-width: min(9rem, 52vw);
+  padding: 0.48rem 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  box-shadow: 0 5px 18px rgb(var(--shadow-color) / 12%);
+  font: 600 0.78rem/1.25 var(--font-sans, sans-serif);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.35rem) scale(.96);
+  pointer-events: none;
+  animation: learning-mascot-speech 12s ease-in-out infinite;
+}
+
+.learning-mascot__bubble::after {
+  position: absolute;
+  right: -0.32rem;
+  bottom: 0.38rem;
+  width: 0.56rem;
+  height: 0.56rem;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-elevated);
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.learning-mascot--welcome {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 7rem;
+  height: 7.875rem;
+  flex: 0 0 auto;
+  animation: none;
+}
+
+.learning-mascot--welcome .learning-mascot__display {
+  width: 100%;
+  height: 100%;
+}
+
+.learning-mascot--welcome .learning-mascot__bubble {
+  display: none;
+}
+
+.learning-mascot:hover .learning-mascot__bubble,
+.learning-mascot:focus-within .learning-mascot__bubble {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: learning-mascot-speech-hover 180ms ease-out both;
+}
+
+.learning-mascot:hover .learning-mascot__head,
+.learning-mascot:focus-within .learning-mascot__head {
+  animation: learning-mascot-tilt 520ms ease-in-out;
+}
+
+.learning-mascot:hover .learning-mascot__wave-arm,
+.learning-mascot:focus-within .learning-mascot__wave-arm {
+  animation: learning-mascot-wave-hover 1.2s ease-in-out;
+}
+
+@keyframes learning-mascot-enter {
+  from { opacity: 0; transform: translateY(0.6rem) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes learning-mascot-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.6px); }
+}
+
+@keyframes learning-mascot-blink {
+  0%, 2%, 48%, 50%, 52%, 100% { transform: scaleY(1); }
+  1%, 49%, 51% { transform: scaleY(.08); }
+}
+
+@keyframes learning-mascot-wave {
+  0%, 12%, 100% { transform: rotate(0); }
+  2% { transform: rotate(-16deg); }
+  4% { transform: rotate(12deg); }
+  6% { transform: rotate(-14deg); }
+  8% { transform: rotate(10deg); }
+  10% { transform: rotate(-5deg); }
+}
+
+@keyframes learning-mascot-wave-hover {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-18deg); }
+  40%, 80% { transform: rotate(12deg); }
+}
+
+@keyframes learning-mascot-speech {
+  0%, 17%, 100% { opacity: 0; transform: translateY(0.35rem) scale(.96); }
+  2%, 13% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes learning-mascot-speech-hover {
+  from { opacity: 0; transform: translateY(0.35rem) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes learning-mascot-tilt {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-5deg); }
+  70% { transform: rotate(3deg); }
+}
+
+@media (max-width: 640px) {
+  .learning-mascot {
+    right: 0.4rem;
+    bottom: max(0.25rem, env(safe-area-inset-bottom));
+    width: 5rem;
+    height: 5.6rem;
+  }
+
+  .learning-mascot__bubble {
+    top: -0.3rem;
+    right: 2.6rem;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.72rem;
+  }
+
+  .learning-mascot--welcome {
+    width: 5.75rem;
+    height: 6.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-mascot,
+  .learning-mascot__float,
+  .learning-mascot__eyes,
+  .learning-mascot__wave-arm,
+  .learning-mascot__bubble,
+  .learning-mascot--welcome .learning-mascot__float,
+  .learning-mascot--welcome .learning-mascot__eyes,
+  .learning-mascot--welcome .learning-mascot__wave-arm,
+  .learning-mascot:hover .learning-mascot__wave-arm,
+  .learning-mascot:focus-within .learning-mascot__wave-arm,
+  .learning-mascot:hover .learning-mascot__head,
+  .learning-mascot:focus-within .learning-mascot__head {
+    animation: none;
+  }
+
+  .learning-mascot__bubble {
+    opacity: 0;
+    transform: none;
+  }
+
+  .learning-mascot:hover .learning-mascot__bubble,
+  .learning-mascot:focus-within .learning-mascot__bubble {
+    opacity: 1;
+    transform: none;
+  }
+}

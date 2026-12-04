@@ -10,7 +10,7 @@ import { KnowledgeCheckClientError } from "../features/learning/knowledge-check/
 vi.mock("../service/roadmap.service",()=>({RoadmapService:{getMyRoadmap:vi.fn(),getRoadmapById:vi.fn(),getRoadmapDraft:vi.fn()}}));
 vi.mock("../store/hooks",()=>({useAppSelector:vi.fn()}));
 vi.mock("../features/learning/knowledge-check/KnowledgeCheckChoiceEditor",()=>({default:()=>null}));
-vi.mock("../features/learning/knowledge-check/knowledge-check-api",()=>({knowledgeCheckApi:{source:vi.fn(),list:vi.fn(),versions:vi.fn(),publish:vi.fn(),client:{generate:vi.fn(),regenerate:vi.fn(),save:vi.fn(),load:vi.fn(),delete:vi.fn()}}}));
+vi.mock("../features/learning/knowledge-check/knowledge-check-api",()=>({knowledgeCheckApi:{source:vi.fn(),list:vi.fn(),versions:vi.fn(),publish:vi.fn(),quizPreview:vi.fn(),client:{generate:vi.fn(),regenerate:vi.fn(),save:vi.fn(),load:vi.fn(),delete:vi.fn()}}}));
 const source:KnowledgeCheckSource={roadmapId:"r",nodeId:"n",kind:"DRAFT",revision:"rev"};
 const roadmap={id:"r",name:"Java",permission:"OWNER",nodes:[{nodeId:"n",label:"Old Collections"}]};
 const draft={name:"Java Draft",nodes:[{nodeId:"n",label:"Collections"},{nodeId:"new",label:"New Draft lesson"}],edges:[]};
@@ -22,21 +22,25 @@ beforeEach(()=>{
  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({code:1000,result:roadmap} as never);
  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({code:1000,result:draft} as never);
  vi.mocked(knowledgeCheckApi.source).mockResolvedValue(source); vi.mocked(knowledgeCheckApi.versions).mockResolvedValue([]); vi.mocked(knowledgeCheckApi.list).mockResolvedValue([]);
+ vi.mocked(knowledgeCheckApi.quizPreview).mockImplementation(async req=>({id:"preview-1",source,items:req.types.map((type,i)=>({id:String(i),type,prompt:"Q",answer:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?"a":"A",explanation:"Why",options:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?[{id:"a",text:"Yes",correct:true},{id:"b",text:"No",correct:false}]:[]}))}));
  vi.mocked(knowledgeCheckApi.client.generate).mockImplementation(async req=>({id:`new-${req.types.join("-")}`,source,items:req.types.map((type,i)=>({id:String(i),type,prompt:"Q",answer:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?"a":"A",explanation:"Why",options:type==="MULTIPLE_CHOICE"||type==="TRUE_FALSE"?[{id:"a",text:"Yes",correct:true},{id:"b",text:"No",correct:false}]:[]}))}));
 });
 const mount=()=>render(<MemoryRouter initialEntries={["/materials?roadmapId=r&nodeId=n"]}><MaterialsWorkspace /></MemoryRouter>);
-it("loads source and catalogue without generating and separates quiz/flashcard creation",async()=>{
+it("routes new Quiz AI generation through the transient preview",async()=>{
  mount(); fireEvent.click(await screen.findByRole("button",{name:"New AI quiz"}));
  expect(screen.queryByLabelText("Flashcard")).toBeNull(); expect(screen.getByLabelText("Multiple choice")).toBeTruthy();
- fireEvent.click(screen.getByRole("button",{name:"Generate questions"}));
- await waitFor(()=>expect(knowledgeCheckApi.client.generate).toHaveBeenCalled());
- expect(vi.mocked(knowledgeCheckApi.client.generate).mock.calls[0][0].types).toEqual(["MULTIPLE_CHOICE","TRUE_FALSE","SHORT_ANSWER"]);
- await screen.findByText("Draft saved automatically. Review the content below.");
- fireEvent.click(screen.getByRole("button",{name:"New AI flashcards"}));
- expect(screen.queryByLabelText("Multiple choice")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Generate 3 questions"}));
+ await waitFor(()=>expect(knowledgeCheckApi.quizPreview).toHaveBeenCalled());
+ expect(vi.mocked(knowledgeCheckApi.quizPreview).mock.calls[0][0].types).toEqual(["MULTIPLE_CHOICE","TRUE_FALSE","SHORT_ANSWER"]);
+ expect(knowledgeCheckApi.client.generate).not.toHaveBeenCalled();
+ expect(knowledgeCheckApi.client.regenerate).not.toHaveBeenCalled();
+});
+it("keeps the independent AI Flashcard generation flow unchanged",async()=>{
+ render(<MemoryRouter><MaterialsWorkspace embedded kind="FLASHCARD" initialRoadmapId="r" initialNodeId="n" /></MemoryRouter>);
+ await screen.findByRole("button",{name:"Generate flashcards"});
  fireEvent.click(screen.getByRole("button",{name:"Generate flashcards"}));
- await waitFor(()=>expect(knowledgeCheckApi.client.generate).toHaveBeenCalledTimes(2));
- expect(vi.mocked(knowledgeCheckApi.client.generate).mock.calls[1][0].types).toEqual(["FLASHCARD"]);
+ await waitFor(()=>expect(knowledgeCheckApi.client.generate).toHaveBeenCalledTimes(1));
+ expect(vi.mocked(knowledgeCheckApi.client.generate).mock.calls[0][0].types).toEqual(["FLASHCARD"]);
  expect(knowledgeCheckApi.client.regenerate).not.toHaveBeenCalled();
 });
 it("preserves mixed legacy records and confirms dirty source changes",async()=>{
@@ -60,12 +64,33 @@ it("pins list requests to Published",async()=>{
 });
 it("embedded quiz is fixed to its node and exposes no flashcard creation",async()=>{
  render(<MemoryRouter initialEntries={["/roadmap/edt/r"]}><MaterialsWorkspace embedded kind="QUIZ" initialRoadmapId="r" initialNodeId="n" /></MemoryRouter>);
- await screen.findByRole("button",{name:"Generate questions"});
+ await screen.findByRole("button",{name:"Generate 3 questions"});
  expect(screen.getByText("Collections")).toBeTruthy();
  expect(screen.queryByLabelText("Roadmap")).toBeNull();
  expect(screen.queryByLabelText("Lesson")).toBeNull();
  expect(screen.queryByRole("button",{name:"New AI flashcards"})).toBeNull();
  expect(knowledgeCheckApi.client.generate).not.toHaveBeenCalled();
+});
+it("uses transient Quiz preview and hands generated questions to the quiz editor",async()=>{
+ const generated=vi.fn();
+ render(<MemoryRouter><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId="r" initialNodeId="n" onQuizGenerated={generated} /></MemoryRouter>);
+ await screen.findByRole("button",{name:"Generate 3 questions"});
+ expect(screen.queryByText(/private draft/i)).toBeNull();
+ expect(screen.queryByRole("button",{name:/Continue to publish/i})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Generate 3 questions"}));
+ await waitFor(()=>expect(knowledgeCheckApi.quizPreview).toHaveBeenCalled());
+ expect(knowledgeCheckApi.client.generate).not.toHaveBeenCalled();
+ expect(knowledgeCheckApi.list).not.toHaveBeenCalled();
+ expect(generated).toHaveBeenCalledWith(expect.objectContaining({id:"preview-1"}),"Collections");
+});
+it("keeps the transient Quiz generation form open when preview generation fails",async()=>{
+ const generated=vi.fn();
+ vi.mocked(knowledgeCheckApi.quizPreview).mockRejectedValueOnce(new KnowledgeCheckClientError("AI_TIMEOUT"));
+ render(<MemoryRouter><MaterialsWorkspace embedded quizModal kind="QUIZ" initialRoadmapId="r" initialNodeId="n" onQuizGenerated={generated} /></MemoryRouter>);
+ fireEvent.click(await screen.findByRole("button",{name:"Generate 3 questions"}));
+ expect(await screen.findByRole("alert")).toBeTruthy();
+ expect(generated).not.toHaveBeenCalled();
+ expect(screen.getByLabelText("Multiple choice count")).toBeTruthy();
 });
 it("embedded quiz refuses unsaved local HTML before listing or generating", async () => {
  vi.spyOn(sync, "ensureNodePersisted").mockRejectedValueOnce(new KnowledgeCheckClientError("SOURCE_CHANGED"));

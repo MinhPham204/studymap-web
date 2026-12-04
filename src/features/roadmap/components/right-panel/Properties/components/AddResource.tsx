@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FaCloudUploadAlt, FaFile, FaCheck, FaTimes } from "react-icons/fa";
 
 import { toast } from "react-toastify";
+import { inferRoadmapAssetType } from "../../../../utils/roadmap-upload";
 
 export type ResourceResult = {
   file: File | null;
@@ -36,7 +37,7 @@ export default function AddResourceModal({
   okLabel = "Upload",
   cancelLabel = "Cancel",
   isUploading = false,
-  uploadProgress = 0,
+  uploadProgress,
   heading = "Add Resource",
   subheading = "Upload a file to this node",
   allowExternalUrl = false,
@@ -52,9 +53,12 @@ export default function AddResourceModal({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogTitleId = useId();
 
   useEffect(() => {
     if (open) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setFile(null);
       setTitle(initialTitle);
       setKind("PDF");
@@ -68,6 +72,7 @@ export default function AddResourceModal({
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
+      if (previousFocusRef.current?.isConnected) previousFocusRef.current.focus();
     }
     return () => {
       document.body.style.overflow = "";
@@ -99,11 +104,24 @@ export default function AddResourceModal({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (!open || isUploading) return;
+      if (!open) return;
+      const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
+      if (dialogs.item(dialogs.length - 1) !== overlayRef.current) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        e.stopPropagation();
+        if (!isUploading) onClose();
+        return;
       }
+      if (e.key === "Tab") {
+        const focusable = Array.from(overlayRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])') ?? []).filter((element) => element.offsetParent !== null);
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first) { e.preventDefault(); return; }
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      if (isUploading) return;
       if (
         e.key === "Enter" &&
         (e.ctrlKey || e.metaKey === false) &&
@@ -114,12 +132,28 @@ export default function AddResourceModal({
         handleSubmit();
       }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [open, title, file, handleSubmit, isUploading, onClose]);
 
   const handleChooseFile = () => {
     fileInputRef.current?.click();
+  };
+
+  const selectFile = (selectedFile: File | null) => {
+    setFile(selectedFile);
+    if (!selectedFile) return;
+
+    const assetType = inferRoadmapAssetType(selectedFile.type, selectedFile.name).toUpperCase();
+    if (["PDF", "DOCX", "IMAGE", "VIDEO"].includes(assetType)) {
+      setKind(assetType);
+    }
+
+    if (!title) {
+      const name = selectedFile.name.replace(/\.[^/.]+$/, "");
+      setTitle(name);
+      setTimeout(() => titleInputRef.current?.focus(), 50);
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -137,25 +171,13 @@ export default function AddResourceModal({
     setIsDragging(false);
     const f = e.dataTransfer.files[0];
     if (f) {
-      setFile(f);
-      if (!title) {
-        const name = f.name.replace(/\.[^/.]+$/, "");
-        setTitle(name);
-        setTimeout(() => titleInputRef.current?.focus(), 50);
-      }
+      selectFile(f);
     }
   };
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-    setFile(f);
-    // if title is empty, populate with filename (without extension)
-    if (f && !title) {
-      const name = f.name.replace(/\.[^/.]+$/, "");
-      setTitle(name);
-      // focus title so user can edit
-      setTimeout(() => titleInputRef.current?.focus(), 50);
-    }
+    selectFile(f);
   };
 
   const handleOverlayClick = (e: React.MouseEvent) => {
@@ -171,11 +193,12 @@ export default function AddResourceModal({
       className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 backdrop-blur-sm"
       aria-modal="true"
       role="dialog"
+      aria-labelledby={dialogTitleId}
     >
       <div className="bg-white rounded-xl shadow-lg w-full max-w-md mx-4 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-ink-100">
-          <h3 className="text-ink-900 font-semibold text-base">{heading}</h3>
+          <h3 id={dialogTitleId} className="text-ink-900 font-semibold text-base">{heading}</h3>
           {subheading && <p className="mt-1 text-sm text-ink-500">{subheading}</p>}
         </div>
 
@@ -234,7 +257,7 @@ export default function AddResourceModal({
                   <p className="text-sm text-ink-500 mt-1">or click to browse</p>
                 </div>
                 <span className="px-3 py-1 bg-ink-200 text-ink-600 text-xs rounded-full">
-                  PDF files supported
+                  Supported file types
                 </span>
               </div>
             )}
@@ -286,15 +309,15 @@ export default function AddResourceModal({
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-ink-600">Uploading...</span>
-                <span className="text-primary-600 font-medium">{uploadProgress}%</span>
+                <span className="text-ink-600" role="status">Uploading...</span>
+                {typeof uploadProgress === "number" && <span className="text-primary-600 font-medium">{uploadProgress}%</span>}
               </div>
-              <div className="h-2 bg-ink-200 rounded-full overflow-hidden">
+              <div className="h-2 bg-ink-200 rounded-full overflow-hidden" role="progressbar" aria-label="Resource upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={typeof uploadProgress === "number" ? uploadProgress : undefined}>
                 <div
-                  className="h-full bg-primary-500 rounded-full transition-all duration-300 relative"
-                  style={{ width: `${uploadProgress}%` }}
+                  className={`h-full bg-primary-500 rounded-full transition-all duration-300 relative ${typeof uploadProgress === "number" ? "" : "w-1/3 animate-pulse"}`}
+                  style={typeof uploadProgress === "number" ? { width: `${uploadProgress}%` } : undefined}
                 >
-                  <div className="absolute inset-0 bg-white/30 animate-shimmer"></div>
+                  {typeof uploadProgress === "number" && <div className="absolute inset-0 bg-white/30 animate-shimmer"></div>}
                 </div>
               </div>
             </div>

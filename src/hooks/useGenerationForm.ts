@@ -62,7 +62,6 @@ export const useGenerationForm = (options: UseGenerationFormOptions = {}) => {
         topic: formData.topic,
         description: formData.description,
         maxNodes: formData.maxNodes,
-        difficulty: formData.difficulty,
       });
 
       if (response.result?.jobId) {

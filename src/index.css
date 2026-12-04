@@ -118,6 +118,48 @@ body {
   color: var(--foreground);
 }
 
+@keyframes class-modal-origin-scale {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.class-modal-origin-scale {
+  transform-origin: var(--class-modal-origin, 50% 50%);
+  animation: class-modal-origin-scale 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+article,
+[data-ui="card"] {
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgb(var(--shadow-color) / .07);
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+article:hover,
+[data-ui="card"]:hover {
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  box-shadow: 0 8px 20px rgb(var(--shadow-color) / .1);
+  transform: translateY(-1px);
+}
+
+:is(a, button, [role="button"])[class*="rounded-"][class*="border"]:not(:disabled) {
+  transition: box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+:is(a, button, [role="button"])[class*="rounded-"][class*="border"]:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgb(var(--shadow-color) / .1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .class-modal-origin-scale,
+  article,
+  [data-ui="card"] {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
 .roadmap-category-picker { position: relative; width: 100%; }
 .roadmap-category-picker__trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 12px 14px; color: var(--foreground); text-align: left; transition: border-color 160ms ease,background-color 160ms ease,box-shadow 160ms ease; }
 .roadmap-category-picker__trigger:hover:not(:disabled) { border-color: var(--primary); background: color-mix(in srgb,var(--primary) 3%,var(--surface)); }
@@ -727,4 +769,46 @@ iframe[src*="youtube.com"] {
 
 .font-display {
   font-family: 'Noto Serif', Georgia, serif;
+}
+
+.node-workspace-toolbar .tiptap-button {
+  padding: 0.375rem;
+}
+
+.node-workspace-toolbar button,
+.node-workspace-toolbar select {
+  white-space: nowrap;
+}
+
+.node-workspace-content .ProseMirror {
+  min-width: 100%;
+  min-height: 100%;
+  width: 100%;
+}
+
+.node-workspace-content .ProseMirror table {
+  display: block;
+  width: max-content;
+  max-width: none;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.node-workspace-content .ProseMirror th,
+.node-workspace-content .ProseMirror td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+}
+
+.node-workspace-content .ProseMirror img,
+.node-workspace-content .ProseMirror video,
+.node-workspace-content .ProseMirror iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+.node-workspace-content .ProseMirror pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
 }

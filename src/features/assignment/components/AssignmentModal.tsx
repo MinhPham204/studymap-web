@@ -635,7 +635,7 @@ export default function AssignmentModal({
                                   >
                                     {mySubmissions.get(assignment.id)
                                       ? isAssignmentStillEditable(assignment)
-                                        ? "Edit submission"
+                                        ? "Submit another attempt"
                                         : "View submission"
                                       : "Submit"}
                                   </button>

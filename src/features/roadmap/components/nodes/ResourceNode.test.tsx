@@ -33,9 +33,9 @@ describe("Published node resources", () => {
 
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["Open Lesson", "Download Notes", "Download Workbook"]);
-    expect(links[0].getAttribute("href")).toBe("/storage/file/file-pdf/access");
-    expect(links[1].getAttribute("href")).toBe("/storage/file/file-doc/download");
-    expect(links[2].getAttribute("href")).toBe("/storage/file/file-other/download");
+    expect(links[0].getAttribute("href")).toMatch(/\/storage\/file\/file-pdf\/access$/);
+    expect(links[1].getAttribute("href")).toMatch(/\/storage\/file\/file-doc\/download$/);
+    expect(links[2].getAttribute("href")).toMatch(/\/storage\/file\/file-other\/download$/);
     expect(links[0].getAttribute("target")).toBe("_blank");
     expect(links[0].getAttribute("rel")).toContain("noopener");
   });

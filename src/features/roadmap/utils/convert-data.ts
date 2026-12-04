@@ -1,4 +1,5 @@
 import type { Edge, EdgeChange, Node, NodeChange } from '@xyflow/react';
+import type { CSSProperties } from 'react';
 import { CustomeNodeTypes } from '../../../constants/roadmap-config';
 import type {
   EdgeResponse,
@@ -33,7 +34,7 @@ const DEFAULT_NODE_SIZES: Record<string, { width: number; height: number }> = {
   [CustomeNodeTypes.RESOURCE]: { width: 220, height: 100 },
 };
 
-const getDefaultNodeStyle = (nodeType: string | undefined) => ({
+const getDefaultNodeStyle = (nodeType: string | undefined): CSSProperties => ({
   ...(nodeType === CustomeNodeTypes.RECTANGLE_TOPIC
     ? DEFAULT_TOPIC_STYLE
     : DEFAULT_CARD_STYLE),

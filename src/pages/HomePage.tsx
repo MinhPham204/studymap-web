@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import DirectionalTabPanel from "../components/Transitions/DirectionalTabPanel";
 import type { IconType } from "react-icons";
 import {
   HiArrowRight,
@@ -140,11 +141,12 @@ function RoleTabs() {
         ))}
       </div>
 
+      <DirectionalTabPanel activeIndex={active} className="mt-10">
       <div
         id={`role-panel-${tab.id}`}
         role="tabpanel"
         aria-labelledby={`role-tab-${tab.id}`}
-        className="mt-10 grid items-center gap-10 lg:grid-cols-2 lg:gap-16"
+        className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16"
       >
         <div>
           <h3 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">{tab.heading}</h3>
@@ -161,6 +163,7 @@ function RoleTabs() {
         </div>
         <div>{tab.mock}</div>
       </div>
+      </DirectionalTabPanel>
     </div>
   );
 }

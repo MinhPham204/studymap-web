@@ -3,7 +3,7 @@ import RightNodePanel from "./RightNodePanel";
 import RightEdgePanel from "./RightEdgePanel";
 import { useAppSelector } from "../../../../store/hooks";
 
-function RightPanel() {
+function RightPanel({ edgesOnly = false }: { edgesOnly?: boolean }) {
   const componentId = useAppSelector(
     (state) => state.roadmap.editor.selectedComponent.id,
   );
@@ -20,7 +20,7 @@ function RightPanel() {
 
   return (
     <div className="h-full overflow-y-auto bg-white">
-      {componentType === "NODE" && selectedNode ? (
+      {!edgesOnly && componentType === "NODE" && selectedNode ? (
         <RightNodePanel
           id={selectedNode.id}
           data={selectedNode.data}
