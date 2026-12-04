@@ -150,6 +150,16 @@ describe("Dashboard states", () => {
     expect(await screen.findByText("After retry")).toBeTruthy();
   });
 
+  it("renders one card for a roadmap reached through several sources", async () => {
+    vi.mocked(RoadmapService.getAccessibleRoadmaps).mockResolvedValue(page([{ id: "r1", name: "Grouped roadmap", ownerId: "o", sources: [
+      { kind: "CLASS", classId: "c1", className: "Alpha", allocationId: "a1" },
+      { kind: "CLASS", classId: "c2", className: "Beta", allocationId: "a2" },
+    ] }]) as never);
+    renderAt();
+
+    expect(await screen.findAllByText("Grouped roadmap")).toHaveLength(1);
+  });
+
   it("shows the empty state for an empty list", async () => {
     vi.mocked(RoadmapService.getAccessibleRoadmaps).mockResolvedValue(page([]) as never);
     renderAt();

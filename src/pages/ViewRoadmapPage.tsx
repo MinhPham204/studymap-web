@@ -23,10 +23,12 @@ import StarButton from "../components/StarButton/StarButton";
 import { CustomeNodeTypes } from "../constants/roadmap-config";
 import Access from "../features/roadmap/components/access/Access";
 import RoadmapResourcesPanel from "../features/roadmap/components/resources/RoadmapResourcesPanel";
+import LearningKitPanel from "../features/roadmap/components/resources/LearningKitPanel";
 import StudentLearningPlan from "../features/classes/StudentLearningPlan";
 import { FlashcardService } from "../service/flashcard.service";
 import { configuredResource, loadClassResources, loadItemConfigs } from "../features/roadmap/class-resources";
 import { useComments } from "../features/roadmap/hooks/useComments";
+import { useIsRoadmapOwner } from "../features/roadmap/hooks/useIsRoadmapOwner";
 import {
   useFocusMode,
   type PomodoroPhase,
@@ -114,6 +116,7 @@ function ViewRoadmapPage() {
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [showFocusSummary, setShowFocusSummary] = useState(false);
   const [showResources, setShowResources] = useState(false);
+  const [showLearningKit, setShowLearningKit] = useState(false);
   const [outlineProgressRevision, setOutlineProgressRevision] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -490,6 +493,7 @@ function ViewRoadmapPage() {
     setIsNoteSaved(true);
   };
 
+  const isRoadmapOwner = useIsRoadmapOwner(roadmap?.ownerId);
   const resourcesAction = {
     icon: <HiOutlineDocumentText className="w-[14px] h-[14px]" />,
     label: "Resources",
@@ -1439,6 +1443,28 @@ function ViewRoadmapPage() {
           </div>
         </div>
       )}
+      {showLearningKit && id && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-2 sm:p-5" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowLearningKit(false);
+        }}>
+          <LearningKitPanel
+            roadmapId={id}
+            roadmapName={roadmap?.name}
+            classId={classId}
+            allocationId={allocationId}
+            isTeacher={userRole === "TEACHER"}
+            // In a class view `ownerId` is rebuilt from the last publisher, so it cannot prove ownership.
+            canManagePublished={!(classId && allocationId) && isRoadmapOwner}
+            onClose={() => setShowLearningKit(false)}
+            onNavigateToNode={(nodeId) => {
+              setShowLearningKit(false);
+              setFocusRequest({ nodeId, nonce: Date.now() });
+              setContinueRequest({ nodeId, nonce: Date.now() });
+            }}
+          />
+        </div>
+      )}
+
       {/* Header Section */}
       <div
         className={`bg-gray-50 relative border-b border-ink-200 shadow-xs transition-all duration-700 relative z-40 ${
@@ -1505,6 +1531,13 @@ function ViewRoadmapPage() {
               >
                 <FaCommentDots className="w-3.5 h-3.5 text-sky-500 transition-colors" />
                 Comments
+              </button>
+              <button
+                onClick={() => setShowLearningKit(true)}
+                className="group flex cursor-pointer items-center gap-2 px-3 py-1.5 border border-ink-200 bg-white text-ink-700 text-xs font-medium rounded-lg hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors shadow-sm"
+              >
+                <HiOutlineDocumentText className="w-3.5 h-3.5 text-primary-500 transition-colors" />
+                Learning Kit
               </button>
               <button
                 onClick={handleOpenNotes}

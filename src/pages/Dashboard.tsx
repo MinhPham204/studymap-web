@@ -492,7 +492,7 @@ function Dashboard() {
             {yourSharedRoadmap.map((roadmap) => (
               <RoadmapItem
                 roadmap={roadmap}
-                key={roadmap.allocationId ? `${roadmap.id}:${roadmap.allocationId}` : roadmap.id}
+                key={roadmap.id}
                 owner={emails[roadmap.id] ?? undefined}
                 variant="shared"
               />

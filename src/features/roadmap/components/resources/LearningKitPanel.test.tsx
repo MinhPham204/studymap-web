@@ -5,7 +5,7 @@ import LearningKitPanel from "./LearningKitPanel";
 
 const mocks = vi.hoisted(() => ({
   studentPlacements: vi.fn(), placements: vi.fn(), publishedAllocation: vi.fn(), learningItems: vi.fn(),
-  getAvailableQuizzes: vi.fn(), getStudentAttemptsForQuiz: vi.fn(), getActiveQuizAttempt: vi.fn(),
+  getAvailableQuizzes: vi.fn(), getQuizById: vi.fn(), getStudentAttemptsForQuiz: vi.fn(), getActiveQuizAttempt: vi.fn(),
   getStudentWorkspace: vi.fn(), getAvailableSets: vi.fn(), startSession: vi.fn(),
   studyOpen: vi.fn(), studyEvidence: vi.fn(), classResources: vi.fn(),
 }));
@@ -15,6 +15,7 @@ vi.mock("../../../classes/class.service", () => ({ classroomService: {
 } }));
 vi.mock("../../../../service/quiz.service", () => ({ QuizService: {
   getAvailableQuizzes: mocks.getAvailableQuizzes,
+  getQuizById: mocks.getQuizById,
   getStudentAttemptsForQuiz: mocks.getStudentAttemptsForQuiz,
   getActiveQuizAttempt: mocks.getActiveQuizAttempt,
 } }));
@@ -34,11 +35,15 @@ vi.mock("./TrackedVideoPlayer", () => ({ default: ({ onEvidenceChange, onClose }
   onEvidenceChange?: (value: { completedAt: string | null }) => void; onClose: () => void;
 }) => <><button type="button" onClick={() => onEvidenceChange?.({ completedAt: "2026-11-25T12:04:22.026Z" })}>Emit completed video evidence</button>
   <button type="button" onClick={onClose}>Close video player</button></> }));
+vi.mock("./VideoGateEditor", () => ({
+  default: ({ attachment }: { attachment: { assetId: string } }) => <div data-testid="video-gate">{attachment.assetId}</div>,
+}));
 
 describe("LearningKitPanel class allocation projection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.learningItems.mockResolvedValue([]);
+    mocks.getQuizById.mockImplementation(async (id: string) => ({ result: { id, title: id } }));
     mocks.classResources.mockResolvedValue([]);
     mocks.studentPlacements.mockResolvedValue([
       { logicalActivityId: "shared-assignment", scope: "ROADMAP", nodeId: null, assetType: "ASSIGNMENT", assetId: "class-replacement", position: 0, active: true, overridesSharedActivity: true },
@@ -103,6 +108,30 @@ describe("LearningKitPanel class allocation projection", () => {
     expect(screen.getByRole("button", { name: /Review quiz/ })).toBeTruthy();
     expect(mocks.getStudentAttemptsForQuiz).toHaveBeenCalledWith("quiz-copy", "allocation-2", "class-quiz");
     expect(mocks.getActiveQuizAttempt).toHaveBeenCalledWith("quiz-copy", "allocation-2", undefined, "class-quiz");
+  });
+
+  const quizSnapshot = {
+    roadmapId: "roadmap-1", checkpointId: "cp-1", checkpointSequence: 1, name: "Biology", category: null, nodes: [], edges: [],
+    attachments: [{ logicalActivityId: "shared-quiz", scope: "ROADMAP" as const, nodeId: null, assetType: "QUIZ" as const, assetId: "shared-quiz", position: 0 }],
+  };
+
+  it.each([[true, 1], [false, 0]])("offers the shared video condition only to the roadmap owner (%s)", async (canManagePublished, controls) => {
+    render(<MemoryRouter><LearningKitPanel roadmapId="roadmap-1" publishedSnapshot={quizSnapshot} isTeacher
+      canManagePublished={canManagePublished} onClose={vi.fn()} onNavigateToNode={vi.fn()} /></MemoryRouter>);
+
+    expect(await screen.findByText("Roadmap activities")).toBeTruthy();
+    expect(screen.queryAllByTestId("video-gate")).toHaveLength(controls);
+  });
+
+  it("lets a class teacher who is not the owner configure only the class quiz", async () => {
+    mocks.placements.mockResolvedValue([
+      { id: "placement-1", logicalActivityId: "class-quiz", scope: "ROADMAP", nodeId: null, assetType: "QUIZ", assetId: "class-quiz", position: 1, active: true },
+    ]);
+    render(<MemoryRouter><LearningKitPanel roadmapId="roadmap-1" classId="class-1" allocationId="allocation-2"
+      publishedSnapshot={quizSnapshot} isTeacher onClose={vi.fn()} onNavigateToNode={vi.fn()} /></MemoryRouter>);
+
+    expect(await screen.findByText("Roadmap activities")).toBeTruthy();
+    expect(screen.getAllByTestId("video-gate").map((item) => item.textContent)).toEqual(["class-quiz"]);
   });
 
   it("keeps teacher preview outside learner activity tracking", async () => {
