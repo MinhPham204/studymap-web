@@ -50,6 +50,19 @@ export type ClassDashboard = {
   pendingReviewCount: number;
   overdueStudents: number;
 };
+export type ClassLearningProgress = {
+  classId: string; calculatedAt: string;
+  classProgress: { completed: number; total: number; status: "AVAILABLE" | "UNAVAILABLE" | "NO_DATA" };
+  allocations: Array<{ allocationId: string; roadmapId: string; title: string; status: string; eligibleStudents: number; completed: number; total: number; overdue: number }>;
+  allocation: null | {
+    allocationId: string; roadmapId: string; roadmapVersionId: string | null; title: string; status: "AVAILABLE" | "UNAVAILABLE"; eligibleStudents: number;
+    progress: { completed: number; total: number; status: string };
+    nodes: Array<{ nodeId: string; label: string; eligible: number; completed: number; inProgress: number; notStarted: number; overdue: number }>;
+    students: Array<{ studentId: string; studentName: string; completed: number; total: number; progressPercent: number; learningStatus: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "NO_ELIGIBLE_NODES"; overdue: number; lastLearningActivityAt: string | null; cells: Array<{ nodeId: string; learningStatus: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED"; deadlineStatus: "NO_DEADLINE" | "NOT_DUE" | "OVERDUE" | "UNKNOWN" | "ON_TIME" | "LATE" }> }>;
+  };
+  page: number; size: number; totalStudents: number;
+};
+export type ClassLearningProgressQuery = { allocationId?: string; q?: string; learningStatus?: string; overdue?: boolean; page?: number; size?: number };
 export type ClassInput = { name: string; description: string; classColor?: string; bannerId?: string; academicTerm?: string | null; requestId?: string; expectedRevision?: number };
 export type Invitation = { name: string; description: string; joined: boolean };
 export type ClassGroup = {
@@ -115,9 +128,13 @@ export const classroomService = {
   upcoming: () => result<ClassesUpcoming>(axiosInstance.get(`${path}/dashboard/upcoming`)),
   recentContent: () => result<RecentClassItem[]>(axiosInstance.get(`${path}/dashboard/recent-content`)),
   submissions: (classId: string) => result<ClassSubmissionRow[]>(axiosInstance.get(`${path}/${id(classId)}/submissions`)),
-  studentLearning: (classId: string, studentId: string) => result<StudentLearningDetail>(axiosInstance.get(`${path}/${id(classId)}/students/${id(studentId)}/learning`)),
+  studentLearning: (classId: string, studentId: string, allocationId?: string) => result<StudentLearningDetail>(axiosInstance.get(`${path}/${id(classId)}/students/${id(studentId)}/learning`, { params: allocationId ? { allocationId } : undefined })),
   leaderboard: (classId: string) => result<ClassLeaderboardEntry[]>(axiosInstance.get(`${path}/${id(classId)}/leaderboard`)),
   dashboard: (classId: string) => result<ClassDashboard>(axiosInstance.get(`${path}/${id(classId)}/dashboard`)),
+  classLearningProgress: (classId: string, query: ClassLearningProgressQuery = {}) =>
+    result<ClassLearningProgress>(axiosInstance.get(`${path}/${id(classId)}/learning-progress`, { params: query })),
+  teacherLearningProgress: (classId: string, allocationId: string, studentId: string) =>
+    result<AllocationLearningProgress>(axiosInstance.get(`${path}/${id(classId)}/allocations/${id(allocationId)}/students/${id(studentId)}/learning-progress`)),
   list: () => result<Classroom[]>(axiosInstance.get(path)),
   get: (classId: string) => result<Classroom>(axiosInstance.get(`${path}/${id(classId)}`)),
   create: (input: ClassInput) => result<Classroom>(axiosInstance.post(path, input)),

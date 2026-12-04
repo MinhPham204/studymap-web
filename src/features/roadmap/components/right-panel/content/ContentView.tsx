@@ -1,7 +1,8 @@
 import NodeSavedActions from "../../../../learning/my-learning/NodeSavedActions";
 import DOMPurify from "dompurify";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useAnimationControls, useReducedMotion } from "framer-motion";
+import DirectionalTabPanel from "../../../../../components/Transitions/DirectionalTabPanel";
 import { FaBookOpen, FaCheckCircle, FaClipboardCheck, FaCommentDots, FaHistory, FaLayerGroup, FaPlay, FaPlus, FaQuestionCircle, FaTimesCircle } from "react-icons/fa";
 import { IoChevronBack, IoChevronForward, IoCloseSharp } from "react-icons/io5";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -203,6 +204,7 @@ function ContentView({
   const workspaceMainRef = useRef<HTMLElement>(null);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<"content" | "resources" | "activities" | "discussion">(resourcesOnly ? "resources" : initialWorkspaceSection);
+  const workspaceSectionControls = useAnimationControls();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [nodeQuizzes, setNodeQuizzes] = useState<Quiz[]>([]);
   const [nodeLearningItems, setNodeLearningItems] = useState<AllocationActivity[]>([]);
@@ -624,6 +626,23 @@ function ContentView({
   }, [id, resourcesOnly, initialWorkspaceSection, readOnly, historyReadOnly]);
 
   const selectWorkspaceSection = (section: "content" | "resources" | "activities" | "discussion") => {
+    const sectionOrder = ["content", "resources", "activities", "discussion"] as const;
+    const previousIndex = sectionOrder.indexOf(activeSection);
+    const nextIndex = sectionOrder.indexOf(section);
+    if (workspaceMode && section !== activeSection && !reduceMotion) {
+      const direction = nextIndex >= previousIndex ? 1 : -1;
+      workspaceSectionControls.stop();
+      workspaceSectionControls.set({ x: direction * 24, opacity: 0 });
+      requestAnimationFrame(() => {
+        void workspaceSectionControls.start({
+          x: 0,
+          opacity: 1,
+          transition: { duration: 0.22, ease: "easeOut" },
+        });
+      });
+    } else {
+      workspaceSectionControls.set({ x: 0, opacity: 1 });
+    }
     setActiveSection(section);
     setOpenLearningPanel(section === "resources" || section === "activities" ? section : null);
     if (section === "discussion") {
@@ -869,7 +888,7 @@ function ContentView({
           </button>)}
         </aside>}
         <main ref={workspaceMainRef} className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <motion.div animate={workspaceSectionControls} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-row gap-4 p-4 sm:p-6">
         <div className="flex min-w-0 w-full min-h-0 flex-col gap-3 transition-all duration-300">
           <div className="flex flex-row items-start justify-between gap-4 border-b border-ink-200 pb-4">
@@ -1014,7 +1033,7 @@ function ContentView({
               : <div className="tiptap-content mx-auto mt-1 min-h-0 w-full max-w-[900px] flex-1 overflow-y-auto rounded-xl border border-ink-200 bg-[var(--surface-muted)] px-6 py-6 text-base leading-[1.7]" style={{ display: workspaceMode && activeSection !== "content" ? "none" : undefined }}
                 dangerouslySetInnerHTML={{ __html: sanitizeNodeContent(content) }} />)}
         </div>
-      </div>
+        </div>
       {openLearningPanel && canOpenLearningPanels && (!resourcesOnly || workspaceMode) && <motion.section initial={reduceMotion ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} aria-label={openLearningPanel === "resources" ? "Learning Resources panel" : "Learning Activity panel"} className={`absolute inset-0 z-30 flex min-h-0 flex-col bg-[var(--surface)] shadow-2xl ${workspaceMode ? "" : "p-5 sm:p-7"}`}>
         {!workspaceMode && <header className="flex shrink-0 items-center justify-between gap-4 border-b border-ink-200 pb-5">
           <div className="flex min-w-0 items-center gap-3">
@@ -1152,7 +1171,7 @@ function ContentView({
           onReply={(parentId, value) => comments.addNodeComment(id, value, parentId)}
           onReact={(commentId, reaction) => comments.toggleNodeReaction(id, commentId, reaction)} />
       </motion.section>}
-      </div>
+        </motion.div>
       {workspaceMode && isAIChatOpen && !readOnly && !historyReadOnly && <div
         role="separator"
         aria-label="Resize AI assistant panel"
@@ -1207,7 +1226,7 @@ function ContentView({
               }}>Quizzes</button>
               <button className="rounded-lg border px-3 py-2 text-sm" aria-pressed={aiLibrary} onClick={() => setAiLibrary(true)}>AI drafts</button>
             </nav>}
-            <div className="flex-1 overflow-y-auto p-5">
+            <DirectionalTabPanel activeIndex={aiLibrary ? 1 : 0} className="flex-1 overflow-y-auto p-5">
               {isTeacher && aiLibrary && roadmapId ? <MaterialsWorkspace embedded kind="QUIZ" initialView="library" initialRoadmapId={roadmapId} initialNodeId={id}
                 onActivityChange={setAiLibraryActive} onPublished={handleAiPublished} onDone={() => { setAiLibraryActive(false); setIsQuizListOpen(false); }} /> : isLoadingQuizzes ? (
                 <div className="flex justify-center py-8 text-ink-400 text-sm">Loading quizzes…</div>
@@ -1359,7 +1378,7 @@ function ContentView({
                   })}
                 </div>
               )}
-            </div>
+            </DirectionalTabPanel>
           </div>
         </div>
       )}

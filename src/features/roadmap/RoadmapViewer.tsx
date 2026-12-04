@@ -93,6 +93,18 @@ function RoadmapViewer({
   const appliedZoomRef = useRef<number | null>(null);
   const hasInitializedViewportRef = useRef(false);
 
+  const setOriginFromNodeElement = (element: HTMLElement | null) => {
+    const rect = element?.getBoundingClientRect();
+    if (!rect || !window.innerWidth || !window.innerHeight) {
+      setModalOrigin(null);
+      return;
+    }
+    setModalOrigin({
+      x: Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100),
+      y: Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100),
+    });
+  };
+
   const hasNodes = nodes.length > 0;
 
   const currentOutlineIndex = outlineNodes && idNode
@@ -159,6 +171,12 @@ function RoadmapViewer({
     const node = nodes.find((n) => n.id === nodeId);
     if (!node) return;
     setWorkspaceInitialSection(initialSection);
+    if (!openContent) {
+      const invokingElement = Array.from(document.querySelectorAll<HTMLElement>(".react-flow__node"))
+        .find((element) => element.dataset.id === nodeId) ?? null;
+      invokingNodeRef.current = invokingElement;
+      setOriginFromNodeElement(invokingElement);
+    }
     if (!invokingNodeRef.current) {
       invokingNodeRef.current = Array.from(document.querySelectorAll<HTMLElement>(".react-flow__node"))
         .find((element) => element.dataset.id === nodeId) ?? null;
@@ -238,13 +256,7 @@ function RoadmapViewer({
     const targetElement = _event.target instanceof Element ? _event.target.closest<HTMLElement>(".react-flow__node") : null;
     invokingNodeRef.current = targetElement ?? _event.currentTarget as HTMLElement;
     setWorkspaceInitialSection("content");
-    const originRect = invokingNodeRef.current?.getBoundingClientRect();
-    if (originRect && window.innerWidth && window.innerHeight) {
-      setModalOrigin({
-        x: Math.round(((originRect.left + originRect.width / 2) / window.innerWidth) * 100),
-        y: Math.round(((originRect.top + originRect.height / 2) / window.innerHeight) * 100),
-      });
-    }
+    setOriginFromNodeElement(invokingNodeRef.current);
     if (!openContent) savedViewportRef.current = reactFlowInstance?.getViewport() ?? null;
     onActiveNodeChange?.(node.id);
 

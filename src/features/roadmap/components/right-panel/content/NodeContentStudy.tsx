@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { resourceStudyService, type StudyEvidence } from '../../../../../service/resource-study.service';
 import { mapReadingManifest, textFingerprint, visibleFractions, type ReadingManifestDiagnostic, type ReadingUnit } from './node-content-reading';
@@ -55,6 +56,7 @@ function getLocation(units: ReadingUnit[], container: HTMLElement) {
 }
 
 export default function NodeContentStudy({ roadmapId, nodeId, allocationId, sourceHtml, learningScope, sanitizedHtml, registerExitHandler }: Props) {
+  const reduceMotion = useReducedMotion();
   const target = useMemo(() => ({ roadmapId, nodeId, allocationId, resourceId: '__node_content__' }),
     [roadmapId, nodeId, allocationId]);
   const [evidence, setEvidence] = useState<StudyEvidence | null>(null);
@@ -772,7 +774,13 @@ export default function NodeContentStudy({ roadmapId, nodeId, allocationId, sour
           Reading segment {activeBlockIndex + 1}: {readingUnits.find((unit) => unit.block.blockIndex === activeBlockIndex)?.label || readingUnits.find((unit) => unit.block.blockIndex === activeBlockIndex)?.block.type} · {countdownSecond}s left
         </span>}
       </div>
-      {outlineOpen && <nav aria-label="Reading outline" className="mb-2 max-h-64 overflow-y-auto rounded-lg border border-ink-200 bg-[var(--surface)] p-2">
+      <AnimatePresence initial={false}>
+      {outlineOpen && <motion.nav key="reading-outline" aria-label="Reading outline"
+        initial={reduceMotion ? false : { height: 0, opacity: 0, y: -8 }}
+        animate={{ height: 'auto', opacity: 1, y: 0 }}
+        exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -8 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeInOut' }}
+        className="mb-2 max-h-64 overflow-y-auto rounded-lg border border-ink-200 bg-[var(--surface)] p-2">
         <div className="mb-2 flex items-center justify-between text-xs text-ink-600"><span>Section progress is weighted by reading time</span><span>{readingUnits.length} segments</span></div>
         {readingSections.slice(sectionListOffset, sectionListOffset + 20).map((section) => {
           const totalWeight = section.units.reduce((total, unit) => total + unit.block.requiredMillis, 0);
@@ -794,17 +802,25 @@ export default function NodeContentStudy({ roadmapId, nodeId, allocationId, sour
               {firstIncomplete && <button type="button" className="text-xs text-primary-700 underline" onClick={() => navigateToUnit(firstIncomplete)}>Go to unread</button>}
             </div>
             <div className="mt-1 h-1 overflow-hidden rounded bg-ink-100" role="progressbar" aria-label={`${section.title} confirmed progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(confirmedWeight / Math.max(1, totalWeight) * 100)}><div className="h-full bg-success-600" style={{ width: `${Math.floor(confirmedWeight / Math.max(1, totalWeight) * 100)}%` }} /></div>
-            {expanded && <div className="mt-1 grid gap-1 sm:grid-cols-2">{section.units.slice(sectionOffset[section.key] ?? 0, (sectionOffset[section.key] ?? 0) + 20).map((unit) => {
+            <AnimatePresence initial={false}>
+            {expanded && <motion.div key={`outline-section-${section.key}`}
+              initial={reduceMotion ? false : { height: 0, opacity: 0, y: -5 }}
+              animate={{ height: 'auto', opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -5 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeInOut' }}
+              className="mt-1 grid gap-1 overflow-hidden sm:grid-cols-2">{section.units.slice(sectionOffset[section.key] ?? 0, (sectionOffset[section.key] ?? 0) + 20).map((unit) => {
               const status = unitStatus(unit);
               const isActive = activeBlockIndex === unit.block.blockIndex;
               return <button key={unit.block.blockIndex} type="button" onClick={() => navigateToUnit(unit)} aria-current={isActive ? 'location' : undefined} className="flex min-w-0 items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs hover:bg-ink-50 focus-visible:outline focus-visible:outline-2">
                 <span className="truncate">{unit.label || `${unit.block.type} ${unit.block.blockIndex + 1}`}</span><span className="shrink-0">{status === 'completed' ? '✓ Completed' : status === 'syncing' ? '↻ Syncing' : status === 'reading' ? '● Reading' : status === 'paused' ? '◐ Paused' : '○ Unread'}</span>
               </button>;
-            })}{section.units.length > (sectionOffset[section.key] ?? 0) + 20 && <button type="button" className="text-left text-xs text-primary-700 underline" onClick={() => setSectionOffset((current) => ({ ...current, [section.key]: (current[section.key] ?? 0) + 20 }))}>Show next 20 segments</button>}</div>}
+            })}{section.units.length > (sectionOffset[section.key] ?? 0) + 20 && <button type="button" className="text-left text-xs text-primary-700 underline" onClick={() => setSectionOffset((current) => ({ ...current, [section.key]: (current[section.key] ?? 0) + 20 }))}>Show next 20 segments</button>}</motion.div>}
+            </AnimatePresence>
           </section>;
         })}
         {readingSections.length > sectionListOffset + 20 && <button type="button" className="mt-2 text-xs text-primary-700 underline" onClick={() => setSectionListOffset((offset) => offset + 20)}>Show next 20 sections</button>}
-      </nav>}
+      </motion.nav>}
+      </AnimatePresence>
       {reloadAvailable && <button type="button" onClick={() => window.location.reload()}
         className="mb-2 text-xs font-semibold text-primary-700 underline">Reload updated content</button>}
     </div>}

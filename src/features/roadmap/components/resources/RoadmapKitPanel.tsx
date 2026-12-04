@@ -7,6 +7,7 @@ import type { QuizFormData } from "../../../../types/dto/quiz";
 import { CreateQuizModal } from "../quizz/CreateQuizModal";
 import { useNavigate } from "react-router-dom";
 import LearningActivityStartDialog from "../../../learning/components/LearningActivityStartDialog";
+import DirectionalTabPanel from "../../../../components/Transitions/DirectionalTabPanel";
 
 type ActivityType = LibraryAsset["assetType"];
 const tabs: Array<{ type: ActivityType; label: string }> = [
@@ -80,7 +81,7 @@ export default function RoadmapKitPanel({ roadmapId, roadmapName, onClose }: { r
     <div role="tablist" aria-label="Roadmap activity type" className="grid grid-cols-3 gap-1 border-b border-[var(--border)] bg-[var(--surface-muted)] p-2">
       {tabs.map((tab) => <button key={tab.type} type="button" role="tab" aria-selected={kind === tab.type} onClick={() => setKind(tab.type)} className={`rounded-lg px-2 py-2 text-xs font-bold transition-colors hover:bg-[var(--surface)] hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${kind === tab.type ? "bg-[var(--surface)] text-primary-700 shadow-sm" : "text-[var(--foreground-muted)]"}`}>{tab.label}<span className="ml-1 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5">{attachments.filter((item) => item.assetType === tab.type).length}</span></button>)}
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <DirectionalTabPanel activeIndex={tabs.findIndex((tab) => tab.type === kind)} className="min-h-0 flex-1 overflow-y-auto p-4">
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <section aria-label={`Attached ${kind.toLowerCase()} activities`} className="space-y-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--foreground-muted)]">On this roadmap</h3>
@@ -95,7 +96,7 @@ export default function RoadmapKitPanel({ roadmapId, roadmapName, onClose }: { r
           return <div key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-3 transition hover:border-primary-200 hover:shadow-sm"><div className="min-w-0"><p className="truncate text-sm font-semibold text-[var(--foreground)]">{asset.title}</p><p className="mt-0.5 truncate text-xs text-[var(--foreground-muted)]">{asset.description || "No description"}</p></div><button type="button" disabled={busyId === asset.id || alreadyAttached} onClick={() => void attach(asset)} className="shrink-0 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-bold text-primary-800 transition hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50">{alreadyAttached ? "Added" : busyId === asset.id ? "Adding…" : "Add"}</button></div>;
         })}
       </section>
-    </div>
+    </DirectionalTabPanel>
     <footer className="flex flex-wrap gap-2 border-t border-[var(--border)] bg-[var(--surface-muted)] p-4">
       <button type="button" onClick={() => kind === "QUIZ" ? setCreateQuizOpen(true) : setCreateRoadmapActivityOpen(true)} className="flex-1 rounded-xl bg-primary-700 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">Create {kind === "QUIZ" ? "Quiz" : kind === "ASSIGNMENT" ? "Assignment" : "Flashcard"}</button>
     </footer>

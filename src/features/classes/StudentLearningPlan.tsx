@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import {
   AlertCircle,
@@ -32,6 +33,10 @@ type Props = {
   classId?: string;
   allocationId?: string;
   roadmapId?: string;
+  studentId?: string;
+  studentName?: string;
+  readOnly?: boolean;
+  focusNodeId?: string | null;
   refreshKey?: number;
   onOpenNode?: (nodeId: string, section: "content" | "resources" | "activities") => void;
   onOpenActivity?: (item: AllocationActivity) => void;
@@ -87,7 +92,7 @@ function activityIcon(assetType: string) {
   return <BookOpen className="shrink-0 text-[var(--primary)]" size={17} aria-hidden="true" />;
 }
 
-export default function StudentLearningPlan({ allocation, classId: classIdProp, allocationId: allocationIdProp, roadmapId: roadmapIdProp, refreshKey = 0, onOpenNode, onOpenActivity, onProgressChange }: Props) {
+export default function StudentLearningPlan({ allocation, classId: classIdProp, allocationId: allocationIdProp, roadmapId: roadmapIdProp, studentId, studentName, readOnly = false, focusNodeId, refreshKey = 0, onOpenNode, onOpenActivity, onProgressChange }: Props) {
   const classId = allocation?.classId ?? classIdProp ?? "";
   const allocationId = allocation?.allocationId ?? allocationIdProp ?? "";
   const roadmapId = allocation?.roadmapId ?? roadmapIdProp ?? "";
@@ -105,7 +110,8 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const initializedExpansion = useRef(false);
-  const topicRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
+  const topicRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const reduceMotion = useReducedMotion();
 
   const load = useCallback(async () => {
     try {
@@ -123,8 +129,8 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
         setConfigs([]);
         try {
           const progressResult = await RoadmapService.getLearningProgress(roadmapId);
-          setProgress(progressResult.data.result ?? null);
-          const itemProgress = progressResult.data.result?.items ?? [];
+          setProgress(progressResult.result ?? null);
+          const itemProgress = progressResult.result?.items ?? [];
           setActivities(previous => previous.map(item => ({
             ...item,
             required: itemProgress.find(progressItem => progressItem.type === item.assetType
@@ -149,7 +155,9 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
         setResources((r as unknown as { result: Placement[] }).result ?? []);
         setConfigs((c as unknown as { result: Config[] }).result ?? []);
         try {
-          setProgress(await classroomService.learningProgress(classId, allocationId));
+          setProgress(studentId
+            ? await classroomService.teacherLearningProgress(classId, allocationId, studentId)
+            : await classroomService.learningProgress(classId, allocationId));
           setError("");
         } catch (progressError) {
           setProgress(null);
@@ -162,9 +170,20 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
     } finally {
       setLoading(false);
     }
-  }, [allocationId, base, classId, personal, roadmapId]);
+  }, [allocationId, base, classId, personal, roadmapId, studentId]);
 
   useEffect(() => { void load(); }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (!focusNodeId || !published?.nodes?.some(node => node.nodeId === focusNodeId)) return;
+    setExpanded(previous => ({ ...previous, [focusNodeId]: true }));
+  }, [focusNodeId, published]);
+
+  useEffect(() => {
+    if (!focusNodeId || !expanded[focusNodeId]) return;
+    const frame = requestAnimationFrame(() => topicRefs.current[focusNodeId]?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [expanded, focusNodeId]);
 
   const nodeStatuses = useMemo(() => new Map((progress?.nodes ?? []).map(item => [item.nodeId, normalizeNodeStatus(item.status)])), [progress]);
   const itemStatuses = useMemo(() => new Map((progress?.items ?? []).map(item => [`${item.type}|${item.nodeId ?? ""}|${item.itemId}|${item.logicalActivityId ?? ""}`, item.status])), [progress]);
@@ -172,7 +191,8 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
   const configOf = (type: Config["type"], nodeId: string | null, itemId: string | null) => configs.find(item => item.type === type && item.nodeId === nodeId && item.itemId === itemId);
 
   const summary = useMemo(() => {
-    const nodeRows = published?.nodes ?? [];
+    const publishedNodes = published?.nodes ?? [];
+    const nodeRows = personal ? publishedNodes : publishedNodes.filter(node => node.nodeType === "TOPIC_NODE");
     const counts = { total: nodeRows.length, done: 0, inProgress: 0, toLearn: 0 };
     nodeRows.forEach(node => {
       const state = nodeStatuses.get(node.nodeId) ?? "TO_LEARN";
@@ -181,17 +201,18 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
       else counts.toLearn += 1;
     });
     return counts;
-  }, [nodeStatuses, published]);
+  }, [nodeStatuses, personal, published]);
 
   useEffect(() => {
     if (loading || !published || initializedExpansion.current) return;
-    const nodes = published.nodes ?? [];
+    const publishedNodes = published.nodes ?? [];
+    const nodes = personal ? publishedNodes : publishedNodes.filter(node => node.nodeType === "TOPIC_NODE");
     if (!progress) return;
     const first = nodes.find(node => nodeStatuses.get(node.nodeId) === "IN_PROGRESS")
       ?? nodes.find(node => !nodeStatuses.get(node.nodeId) || nodeStatuses.get(node.nodeId) === "TO_LEARN");
     setExpanded(Object.fromEntries(nodes.map(node => [node.nodeId, node.nodeId === first?.nodeId])));
     initializedExpansion.current = true;
-  }, [loading, nodeStatuses, progress, published]);
+  }, [loading, nodeStatuses, personal, progress, published]);
 
   const lowerQuery = query.trim().toLocaleLowerCase();
   const nodeItems = (nodeId: string) => activities.filter(item => (item.nodeId ?? null) === nodeId);
@@ -249,7 +270,9 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
       <div key={`${type}-${itemId}`} className={itemBase}>
         <FileText className="shrink-0 text-[var(--primary)]" size={17} aria-hidden="true" />
         <div className="min-w-40 flex-1">
-          <ResourceStudyLink resource={trackedResource} target={nodeId ? { roadmapId, nodeId, resourceId: itemId, ...(allocationId ? { allocationId } : {}) } : undefined} label={resource.title} className="text-left text-sm font-semibold text-[var(--foreground)] underline-offset-2 hover:underline" onEvidenceChange={() => onProgressChange?.()} />
+          {readOnly
+            ? <span className="text-sm font-semibold text-[var(--foreground)]">{resource.title}</span>
+            : <ResourceStudyLink resource={trackedResource} target={nodeId ? { roadmapId, nodeId, resourceId: itemId, ...(allocationId ? { allocationId } : {}) } : undefined} label={resource.title} className="text-left text-sm font-semibold text-[var(--foreground)] underline-offset-2 hover:underline" onEvidenceChange={() => onProgressChange?.()} />}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--foreground-muted)]">
             <span>{source} resource</span>
             <span aria-hidden="true">·</span>
@@ -270,7 +293,9 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
       <div key={item.logicalActivityId} className={itemBase}>
         {activityIcon(item.assetType)}
         <div className="min-w-40 flex-1">
-          <button type="button" onClick={() => onOpenActivity?.(item)} className="text-left text-sm font-semibold text-[var(--foreground)] underline-offset-2 hover:underline">{item.title}</button>
+          {readOnly
+            ? <span className="text-sm font-semibold text-[var(--foreground)]">{item.title}</span>
+            : <button type="button" onClick={() => onOpenActivity?.(item)} className="text-left text-sm font-semibold text-[var(--foreground)] underline-offset-2 hover:underline">{item.title}</button>}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--foreground-muted)]">
             <span>{item.placementId ? "Class only" : "Published"} {item.assetType.toLocaleLowerCase()}</span>
             <span aria-hidden="true">·</span>
@@ -306,8 +331,9 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
   const overallPercent = progress && summary.total ? Math.round(summary.done / summary.total * 100) : 0;
   const inProgressPercent = progress && summary.total ? Math.round(summary.inProgress / summary.total * 100) : 0;
   const allocationDeadline = getDeadlineMeta(effectiveAllocation?.deadlineAt);
-  const nextTopic = nodes.find(node => nodeStatuses.get(node.nodeId) === "IN_PROGRESS")
-    ?? nodes.find(node => !nodeStatuses.get(node.nodeId) || nodeStatuses.get(node.nodeId) === "TO_LEARN");
+  const learningNodes = personal ? nodes : nodes.filter(node => node.nodeType === "TOPIC_NODE");
+  const nextTopic = learningNodes.find(node => nodeStatuses.get(node.nodeId) === "IN_PROGRESS")
+    ?? learningNodes.find(node => !nodeStatuses.get(node.nodeId) || nodeStatuses.get(node.nodeId) === "TO_LEARN");
 
   const filterOptions: Array<{ value: StatusFilter; label: string; count: number }> = [
     { value: "ALL", label: "All topics", count: summary.total },
@@ -340,7 +366,7 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
                 <Sparkles size={12} aria-hidden="true" />
-                Roadmap Outline
+                {readOnly ? (studentName ? `Student Outline · ${studentName}` : "Student Outline") : "Roadmap Outline"}
               </span>
               <span className="text-xs font-semibold text-[var(--foreground-muted)]">{published?.name ?? "Roadmap"}</span>
             </div>
@@ -358,7 +384,7 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
                 <p className="mt-0.5">{allocationDeadline.short}{allocationDeadline.tag ? ` · ${allocationDeadline.tag}` : ""}</p>
               </div>
             </div>}
-            {nextTopic && (
+            {!readOnly && nextTopic && (
               <button
                 type="button"
                 onClick={jumpToNextTopic}
@@ -498,17 +524,16 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
                 {visibleIdx < visibleNodes.length - 1 && (
                   <div aria-hidden="true" className="absolute bottom-[-14px] left-[27px] top-12 hidden w-px bg-[var(--border)] sm:block" />
                 )}
-                <details
+                <div
                   ref={el => { topicRefs.current[node.nodeId] = el; }}
-                  open={open || Boolean(needleMatch)}
-                  onToggle={event => {
-                    if (needleMatch) return;
-                    const isOpen = event.currentTarget.open;
-                    setExpanded(previous => previous[node.nodeId] === isOpen ? previous : { ...previous, [node.nodeId]: isOpen });
-                  }}
-                  className={`group flex-1 overflow-hidden rounded-2xl border bg-[var(--surface)] transition-colors ${isCurrentFocus ? "border-[var(--primary)]/50 shadow-sm" : "border-[var(--border)]"}`}
+                  className={`group flex-1 overflow-hidden rounded-2xl border bg-[var(--surface)] transition-[box-shadow,border-color] hover:border-[var(--accent)] hover:shadow-sm ${isCurrentFocus ? "border-[var(--primary)]/50 shadow-sm" : "border-[var(--border)]"}`}
                 >
-                  <summary className="flex cursor-pointer list-none items-center gap-3.5 px-4 py-3.5 outline-none transition-colors hover:bg-[var(--surface-muted)]/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:px-5">
+                  <button type="button" aria-expanded={open || Boolean(needleMatch)} aria-controls={`student-outline-node-${node.nodeId}`}
+                    onClick={() => {
+                      if (needleMatch) return;
+                      setExpanded(previous => ({ ...previous, [node.nodeId]: !open }));
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left outline-none transition-colors hover:bg-[var(--surface-muted)]/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:px-5">
                     <span className={`relative z-10 grid size-9 shrink-0 place-items-center rounded-full border text-sm font-bold ${stepCircleClass}`}>
                       {publishedIndex + 1}
                     </span>
@@ -531,9 +556,15 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
                     </span>
                     {statusBadge(nodeStatus)}
                     <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-[var(--foreground-muted)] transition-transform duration-200 group-open:rotate-180" />
-                  </summary>
+                  </button>
 
-                  <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--background)]/50">
+                  <AnimatePresence initial={false}>
+                  {(open || Boolean(needleMatch)) && <motion.div id={`student-outline-node-${node.nodeId}`} key={`student-outline-node-${node.nodeId}`}
+                    initial={reduceMotion ? false : { height: 0, opacity: 0, y: -6 }}
+                    animate={{ height: "auto", opacity: 1, y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -6 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+                    className="divide-y divide-[var(--border)] overflow-hidden border-t border-[var(--border)] bg-[var(--background)]/50">
                     {node.content && (
                       <div className={itemBase}>
                         <BookOpen className="shrink-0 text-[var(--primary)]" size={17} aria-hidden="true" />
@@ -556,8 +587,9 @@ export default function StudentLearningPlan({ allocation, classId: classIdProp, 
                     {totalItems === 0 && (
                       <p className="px-5 py-4 text-xs text-[var(--foreground-muted)]">No learning items attached to this topic yet.</p>
                     )}
-                  </div>
-                </details>
+                  </motion.div>}
+                  </AnimatePresence>
+                </div>
               </div>
             );
           })}

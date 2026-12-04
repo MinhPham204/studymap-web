@@ -5,6 +5,7 @@ import {
   classError, classroomService, type ActivityResultHistoryItem, type AllocationActivity,
   type ClassProgress, type ClassRoadmapAllocation, type StudentLeaderboardMode, type StudentLeaderboardResult,
 } from "./class.service";
+import ClassLeaderboardCard from "./ClassLeaderboardCard";
 
 type Section = "overview" | "deadlines" | "submissions" | "leaderboard";
 type Row = { allocation: ClassRoadmapAllocation; item: AllocationActivity; history: ActivityResultHistoryItem[] };
@@ -153,6 +154,7 @@ export default function StudentClassWorkspace({ classId, section, progress, prog
       <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><p className="text-sm text-[var(--foreground-muted)]">Đã quá hạn, chưa nộp</p><p className="mt-2 text-3xl font-bold">{loading ? "—" : overdue.length}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">Bạn vẫn có thể tiếp tục nộp</p></article>
       <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><p className="text-sm text-[var(--foreground-muted)]">Lượt nộp đã ghi nhận</p><p className="mt-2 text-3xl font-bold">{loading ? "—" : submitted.length}</p><Link to="?section=submissions" className="mt-1 inline-flex text-xs font-semibold text-[var(--accent)] hover:underline">Xem bài đã nộp</Link></article>
     </section>
+    <ClassLeaderboardCard classId={classId} isOwner={false} />
     {error ? <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">{error} <button type="button" onClick={retry} className="font-semibold text-[var(--accent)] underline">Thử tải lại</button></p> : loading ? <p role="status" className="text-sm text-[var(--foreground-muted)]">Đang tổng hợp bài học và deadline…</p> : null}
   </div>;
 

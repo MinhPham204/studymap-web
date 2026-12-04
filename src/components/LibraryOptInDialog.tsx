@@ -18,7 +18,7 @@ export default function LibraryOptInDialog({ title, destination, saving = false,
   }, [onChoose, saving]);
 
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-950/45 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onChoose(false); }}>
-    <section role="dialog" aria-modal="true" aria-labelledby="library-opt-in-title" className="w-full max-w-md overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl">
+    <section role="dialog" aria-modal="true" aria-labelledby="library-opt-in-title" className="class-modal-origin-scale w-full max-w-md overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl">
       <div className="h-1.5 bg-gradient-to-r from-primary-500 via-primary-600 to-sky-400" />
       <div className="p-5 sm:p-6">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-700">Reuse this activity</p>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { LoadingState } from "../components/Spinner/Spinner";
 import { USER_ROLES } from "../constants/app-config";
 import { QuizAttemptProvider } from "../features/learning/context/QuizAttemptProvider";
@@ -59,6 +60,9 @@ const RoadmapGlossaryPage = lazy(() => import("../pages/glossary/RoadmapGlossary
 const RoadmapContentDemoPage = lazy(() => import("../pages/demo/RoadmapContentDemoPage"));
 
 function AppRoute() {
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
+
   return (
     <div>
       <Suspense
@@ -71,7 +75,16 @@ function AppRoute() {
           />
         }
       >
-      <Routes>
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+        className="min-h-[inherit]"
+      >
+      <Routes location={location}>
         <Route path="/demo/roadmap-content" element={<RoadmapContentDemoPage />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />}></Route>
@@ -330,6 +343,8 @@ function AppRoute() {
         <Route path="/invite" element={<Register />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </motion.div>
+      </AnimatePresence>
       </Suspense>
     </div>
   );

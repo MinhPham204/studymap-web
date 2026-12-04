@@ -210,15 +210,15 @@ export const RoadmapService = {
     const params = allocationId ? { allocationId } : undefined;
     return axiosInstance.get(url, { params });
   },
-  getLearningProgress: (roadmapId: string, allocationId?: string) => {
+  getLearningProgress: (roadmapId: string, allocationId?: string): Promise<ApiResponse<{
+    roadmapId: string;
+    allocationId: string | null;
+    roadmapVersionId?: string | null;
+    nodes: Array<{ nodeId: string; status: string }>;
+    items: Array<{ type: string; nodeId?: string | null; itemId: string; logicalActivityId?: string | null; status: string; required?: boolean | null }>;
+  }>> => {
     const url = `${CONTEXT_PATH}/api/roadmap-tracking-progress/${roadmapId}/learning-progress`;
-    return axiosInstance.get<ApiResponse<{
-      roadmapId: string;
-      allocationId: string | null;
-      roadmapVersionId?: string | null;
-      nodes: Array<{ nodeId: string; status: string }>;
-      items: Array<{ type: string; nodeId?: string | null; itemId: string; logicalActivityId?: string | null; status: string; required?: boolean | null }>;
-    }>>(url, { params: allocationId ? { allocationId } : undefined });
+    return axiosInstance.get(url, { params: allocationId ? { allocationId } : undefined });
   },
   getStatusOfANode: (
     roadmapId: string,

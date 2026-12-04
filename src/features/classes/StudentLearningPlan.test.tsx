@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import StudentLearningPlan from "./StudentLearningPlan";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), published: vi.fn(), items: vi.fn(), progress: vi.fn(), currentPublished: vi.fn(), personalProgress: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), published: vi.fn(), items: vi.fn(), progress: vi.fn(), teacherProgress: vi.fn(), currentPublished: vi.fn(), personalProgress: vi.fn() }));
 vi.mock("../../service/axios-instance", () => ({ default: { get: mocks.get } }));
 vi.mock("./class.service", () => ({
-  classroomService: { publishedAllocation: mocks.published, learningItems: mocks.items, learningProgress: mocks.progress },
+  classroomService: { publishedAllocation: mocks.published, learningItems: mocks.items, learningProgress: mocks.progress, teacherLearningProgress: mocks.teacherProgress },
   classError: (error: Error) => error.message,
 }));
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: mocks.currentPublished, getLearningProgress: mocks.personalProgress } }));
@@ -17,8 +17,9 @@ describe("StudentLearningPlan", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.published.mockResolvedValue({ published: { name: "Published roadmap", nodes: [
-      { nodeId: "node-1", label: "First topic", content: "Lesson text", resources: [{ resourceId: "resource-1", title: "Reading", url: "https://example.test", required: true }] },
-      { nodeId: "node-2", label: "Second topic", content: "More lesson" },
+      { nodeId: "node-1", nodeType: "TOPIC_NODE", label: "First topic", content: "Lesson text", resources: [{ resourceId: "resource-1", title: "Reading", url: "https://example.test", required: true }] },
+      { nodeId: "node-2", nodeType: "TOPIC_NODE", label: "Second topic", content: "More lesson" },
+      { nodeId: "decoration", nodeType: "NO_TOPIC_NODE", label: "Outline separator" },
     ] } });
     mocks.items.mockResolvedValue([{ logicalActivityId: "quiz-1", assetId: "quiz-asset", assetType: "QUIZ", nodeId: "node-2", title: "Practice quiz", required: false, effectiveDeadlineAt: "2026-12-11T12:00:00Z" }]);
     mocks.progress.mockResolvedValue({ roadmapId: "roadmap-a", allocationId: "allocation-a", nodes: [
@@ -37,11 +38,28 @@ describe("StudentLearningPlan", () => {
     expect(screen.getByText("1 / 2")).toBeTruthy();
     expect(screen.getAllByText("Done").length).toBeGreaterThan(0);
     expect(screen.getByText("Second topic")).toBeTruthy();
+    expect(screen.getByText("Outline separator")).toBeTruthy();
     expect(screen.getByText("Practice quiz")).toBeTruthy();
     expect(mocks.progress).toHaveBeenCalledTimes(1);
     expect(mocks.progress).toHaveBeenCalledWith("class-a", "allocation-a");
     expect(screen.queryByText("Add resource")).toBeNull();
     expect(screen.queryByText("Add activity")).toBeNull();
+  });
+
+  it("loads another learner through the teacher read endpoint without tracking controls", async () => {
+    mocks.teacherProgress.mockResolvedValue({ roadmapId: "roadmap-a", allocationId: "allocation-a", nodes: [
+      { nodeId: "node-1", status: "IN_PROGRESS" }, { nodeId: "node-2", status: "PENDING" },
+    ], items: [
+      { type: "CONTENT", nodeId: "node-1", itemId: "__node_content__", status: "IN_PROGRESS", required: true },
+      { type: "PUBLISHED_RESOURCE", nodeId: "node-1", itemId: "resource-1", status: "IN_PROGRESS", required: true },
+      { type: "QUIZ", nodeId: "node-2", itemId: "quiz-asset", logicalActivityId: "quiz-1", status: "TO_LEARN", required: false },
+    ] });
+    render(<StudentLearningPlan classId="class-a" allocationId="allocation-a" roadmapId="roadmap-a" studentId="student-b" readOnly />);
+    expect(await screen.findByText("Published roadmap")).toBeTruthy();
+    expect(mocks.teacherProgress).toHaveBeenCalledWith("class-a", "allocation-a", "student-b");
+    expect(mocks.progress).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Reading" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Practice quiz" })).toBeNull();
   });
 
   it("preserves Published order while search and status filters only narrow the list", async () => {
@@ -86,16 +104,18 @@ describe("StudentLearningPlan", () => {
       { nodeId: "public-node", label: "Public topic", content: "Lesson body", resources: [] },
     ], attachments: [{ logicalActivityId: "published-quiz-logical", assetType: "QUIZ", assetId: "published-quiz",
       scope: "ROADMAP", position: 0 }] } });
-    mocks.personalProgress.mockResolvedValue({ data: { result: { roadmapId: "public-roadmap", allocationId: null,
+    mocks.personalProgress.mockResolvedValue({ result: { roadmapId: "public-roadmap", allocationId: null,
       nodes: [{ nodeId: "public-node", status: "IN_PROGRESS" }],
       items: [
         { type: "CONTENT", nodeId: "public-node", itemId: "__node_content__", status: "IN_PROGRESS", required: true },
         { type: "QUIZ", nodeId: null, itemId: "published-quiz", logicalActivityId: "published-quiz-logical", status: "TO_LEARN", required: true },
-      ] } } });
+      ] } });
     const onOpenNode = vi.fn();
     const onOpenActivity = vi.fn();
     render(<StudentLearningPlan roadmapId="public-roadmap" onOpenNode={onOpenNode} onOpenActivity={onOpenActivity} />);
     expect(await screen.findByText("Public roadmap")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Public topic/ }));
     fireEvent.click(screen.getByRole("button", { name: "Learning Content" }));
     expect(onOpenNode).toHaveBeenCalledWith("public-node", "content");
     expect(screen.getAllByText("Required")).toHaveLength(2);

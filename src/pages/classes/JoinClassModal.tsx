@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Dialog from "@mui/material/Dialog";
+import ClassModalTransition from "../../features/classes/ClassModalTransition";
 import { X } from "lucide-react";
 import JoinClassPage from "./JoinClassPage";
 
@@ -7,6 +8,7 @@ export default function JoinClassModal({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   return <Dialog open fullWidth maxWidth="sm" onClose={() => { if (!busy) onClose(); }}
     aria-labelledby="join-class-title" aria-describedby="join-class-description"
+    slots={{ transition: ClassModalTransition }}
     slotProps={{ paper: { sx: { position: "relative", borderRadius: 4, margin: 2,
       width: "calc(100% - 32px)", backgroundColor: "var(--surface)", color: "var(--foreground)",
       border: "1px solid var(--border)", padding: { xs: 3, sm: 4 } } } }}>

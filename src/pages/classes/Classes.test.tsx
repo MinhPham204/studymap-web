@@ -16,6 +16,7 @@ vi.mock("../../features/classes/class.service", () => ({
   classError: (e: Error) => e.message,
 }));
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getMyRoadmap: vi.fn(), getCurrentPublishedRoadmap: vi.fn() } }));
+vi.mock("../../features/classes/StudentLearningPlan", () => ({ default: ({ allocationId, studentId, readOnly }: { allocationId: string; studentId: string; readOnly: boolean }) => <p>{`Teacher outline for ${studentId} at ${allocationId}${readOnly ? " (read-only)" : ""}`}</p> }));
 vi.mock("../../service/quiz.service", () => ({ QuizService: { getQuizzes: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/assignment.service", () => ({ AssignmentService: { getTeacherWorkspace: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
 vi.mock("../../service/content-library.service", () => ({ ContentLibraryService: { list: vi.fn().mockResolvedValue({ result: { data: [] } }) } }));
@@ -88,7 +89,7 @@ describe("Classes overview", () => {
     expect(await screen.findByText("No recent resources or roadmaps.")).toBeTruthy();
   });
 
-  it("uses generated class initials and preserves the allocation and resource in a recent-content link", async () => {
+  it("shows the teacher profile and preserves the allocation and resource in a recent-content link", async () => {
     vi.mocked(classroomService.list).mockResolvedValue([{ ...classroom,
       teacherProfile: { displayName: "Cô Lan", avatarUrl: "/missing-avatar.png" } }]);
     vi.mocked(classroomService.recentContent).mockResolvedValue([{
@@ -99,7 +100,7 @@ describe("Classes overview", () => {
     open("/classes");
     const link = await screen.findByRole("link", { name: /^Resource Java/ });
     expect(link.getAttribute("href")).toBe("/roadmap/roadmap?classId=class-1&allocationId=allocation&nodeId=topic&resourceId=pdf");
-    expect(screen.getByText("JA").className).toContain("bg-primary-100");
+    expect(screen.getByText("Cô Lan")).toBeTruthy();
   });
 
   it("renders a long assigned roadmap title when there are no recent resources", async () => {
@@ -123,7 +124,7 @@ describe("Classes overview", () => {
     open("/classes");
     expect(screen.getByText("Loading assignments…")).toBeTruthy();
     await screen.findByText(/Unable to load upcoming assignments/);
-    expect(screen.getAllByText("Class teacher")).toHaveLength(1);
+    expect(screen.getAllByText("Class teacher")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Open class Java A" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open class Python B" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -155,7 +156,8 @@ describe("class management", () => {
     expect(screen.getByRole("link", { name: "Open roadmap for this class" }).getAttribute("href")).toBe("/roadmap/draft-roadmap?classId=class-1&allocationId=allocation-1");
     expect(screen.queryByRole("link", { name: "Open editor to publish" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Class assignments" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href"))
+      .toBe("/assignments/teacher?classId=class-1&roadmapId=draft-roadmap&allocationId=allocation-1&tab=activities");
     expect(screen.queryByRole("button", { name: "Save schedule" })).toBeNull();
     expect(RoadmapService.getCurrentPublishedRoadmap).not.toHaveBeenCalled();
     expect(classroomService.learningItems).not.toHaveBeenCalled();
@@ -206,7 +208,7 @@ describe("class management", () => {
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Learn together" } });
     fireEvent.click(screen.getByRole("button", { name: "Save class" }));
     await screen.findByRole("heading", { name: "Java A" });
-    expect(classroomService.create).toHaveBeenCalledWith({ name: "Java A", description: "Learn together", classColor: "blue" });
+    expect(classroomService.create).toHaveBeenCalledWith({ name: "Java A", description: "Learn together", classColor: "blue", bannerId: "mathematics" });
     fireEvent.click(screen.getByRole("link", { name: "Students" }));
     expect(await screen.findByText("Student One")).toBeTruthy();
   });
@@ -232,7 +234,7 @@ describe("class management", () => {
     expect(screen.getByText("AV").className).toContain("bg-rose-100");
     fireEvent.click(screen.getByRole("button", { name: "Save class" }));
     await screen.findByRole("heading", { name: longName });
-    expect(classroomService.create).toHaveBeenCalledWith({ name: longName, description: "", classColor: "rose" });
+    expect(classroomService.create).toHaveBeenCalledWith({ name: longName, description: "", classColor: "rose", bannerId: "mathematics" });
   });
 
   it("shows errors and retries loading classes", async () => {
@@ -362,28 +364,18 @@ describe("class management", () => {
     expect(screen.getByRole("link", { name: "Pending review 2 Current assignment submissions" })).toBeTruthy();
   });
 
-  it("opens a student detail page with current learning activity history", async () => {
-    vi.mocked(classroomService.studentLearning).mockResolvedValue({
-      studentId: "s1", studentName: "Student One", roadmaps: [], submissions: [],
-      activityHistory: [
-        { activityId: "resource-state-1", allocationId: "allocation-1", logicalActivityId: null,
-          type: "RESOURCE", title: "Java arrays", status: "COMPLETED", score: null, round: null,
-          recordedAt: "2026-11-29T10:00:00Z", deadlineAt: null, late: false },
-        { activityId: "quiz-1", allocationId: "allocation-1", logicalActivityId: "quiz-activity",
-          type: "QUIZ", title: "Arrays quiz", status: "SUBMITTED", score: "90", round: 1,
-          recordedAt: "2026-11-29T11:00:00Z", deadlineAt: null, late: false },
-      ],
-    });
-    open("/classes/class-1?section=students&studentId=s1");
-    expect(await screen.findByRole("heading", { name: "Student One" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All students" }).getAttribute("href")).toBe("/classes/class-1?section=students");
-    expect(screen.getByRole("heading", { name: "Activity history" })).toBeTruthy();
-    expect(screen.getByText("Java arrays")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Activity History" }));
-    fireEvent.change(screen.getByLabelText("Filter activity type"), { target: { value: "QUIZ" } });
-    expect(screen.getByText("Arrays quiz")).toBeTruthy();
-    expect(screen.queryByText("Java arrays")).toBeNull();
-    expect(classroomService.studentLearning).toHaveBeenCalledWith("class-1", "s1");
+  it("integrates the read-only learning outline without calling the failing student history API", async () => {
+    vi.mocked(classroomService.allocations).mockResolvedValue([{
+      allocationId: "allocation-1", classId: "class-1", roadmapId: "roadmap-1", assignedBy: "teacher-1", createdAt: "", updatedAt: "",
+    }]);
+    open("/classes/class-1?section=students");
+    expect(await screen.findByRole("heading", { name: "Students (1)" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Progress" }));
+    expect(await screen.findByRole("heading", { name: "Student One · Learning progress" })).toBeTruthy();
+    expect(await screen.findByText("Teacher outline for s1 at allocation-1 (read-only)")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Students (1)" })).toBeTruthy();
+    expect(screen.queryByText("Uncategorized error")).toBeNull();
+    expect(classroomService.studentLearning).not.toHaveBeenCalled();
   });
 
   it("keeps section navigation keyboard focusable with a visible focus style", async () => {
@@ -419,10 +411,11 @@ describe("class management", () => {
     const { container } = open("/classes/class-1");
     await screen.findByRole("heading", { name: "Java A" });
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Learning Progress" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "My classes" })).toBeTruthy();
-    expect(screen.getByText("JA").className).toContain("bg-teal-100");
-    expect(container.querySelector("header img")).toBeNull();
-    expect(screen.queryByRole("link", { name: /Groups|Announcements/ })).toBeNull();
+    expect(screen.getByText("JA").className).toContain("bg-white/15");
+    expect(container.querySelector("header img")?.getAttribute("alt")).toBe("");
+    expect(screen.getByRole("link", { name: "Announcements" })).toBeTruthy();
 
     cleanup();
     auth.keycloak.tokenParsed.realm_access.roles = ["STUDENT"];
@@ -432,6 +425,7 @@ describe("class management", () => {
     expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Roadmaps" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Students" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Learning Progress" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
     expect(screen.queryByText("Student One")).toBeNull();
   });
@@ -479,7 +473,8 @@ describe("class management", () => {
     expect(screen.getByText("Current Published")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Published version" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Switch version" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Class assignments" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Class assignments" }).getAttribute("href"))
+      .toBe("/assignments/teacher?classId=class-1&roadmapId=roadmap-1&allocationId=allocation-1&tab=activities");
     expect(screen.getByRole("link", { name: "Open roadmap for this class" }).getAttribute("href")).toContain("classId=class-1");
     expect(screen.getByRole("link", { name: "Open roadmap for this class" }).getAttribute("href")).toContain("allocationId=allocation-1");
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
@@ -508,7 +503,10 @@ describe("class management", () => {
     await screen.findAllByText("Course roadmap-shared");
 
     expect(screen.queryAllByRole("link", { name: "Manage" })).toHaveLength(0);
-    expect(screen.queryAllByRole("link", { name: "Class assignments" })).toHaveLength(0);
+    const assignmentLinks = screen.getAllByRole("link", { name: "Class assignments" });
+    expect(assignmentLinks).toHaveLength(2);
+    expect(assignmentLinks[0].getAttribute("href")).toContain("allocationId=allocation-1");
+    expect(assignmentLinks[1].getAttribute("href")).toContain("allocationId=allocation-2");
     const openLinks = screen.getAllByRole("link", { name: "Open roadmap for this class" });
     expect(openLinks[0].getAttribute("href")).toContain("classId=class-1");
     expect(openLinks[0].getAttribute("href")).toContain("allocationId=allocation-1");

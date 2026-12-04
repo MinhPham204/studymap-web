@@ -1,5 +1,6 @@
 import type { Edge, Node, Viewport } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BsPencilSquare, BsThreeDotsVertical } from "react-icons/bs";
 import { FaCommentDots, FaRegEdit } from "react-icons/fa";
 import { FaBookOpen } from "react-icons/fa6";
@@ -145,6 +146,8 @@ function ViewRoadmapPage() {
   const [savedActiveNodeId, setSavedActiveNodeId] = useState<string>();
   const [savedViewport, setSavedViewport] = useState<Viewport | null>(null);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+  const [outlineOrigin, setOutlineOrigin] = useState<{ x: number; y: number } | null>(null);
+  const reduceMotion = useReducedMotion();
   const outlineDialogRef = useRef<HTMLDivElement>(null);
   const outlineCloseButtonRef = useRef<HTMLButtonElement>(null);
   const [focusRequest, setFocusRequest] = useState<{
@@ -2078,12 +2081,21 @@ function ViewRoadmapPage() {
           </div>
         )}
 
-        {isOutlineOpen && createPortal(
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-3 sm:p-6" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setIsOutlineOpen(false);
-        }}>
-        <div ref={outlineDialogRef} role="dialog" aria-modal="true" aria-labelledby="outline-dialog-title" tabIndex={-1}
-          className="flex h-[min(92dvh,900px)] w-[min(96vw,1100px)] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl">
+        {createPortal(
+        <AnimatePresence initial={false}>
+        {isOutlineOpen && <>
+        <motion.div key="outline-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-3 sm:p-6" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsOutlineOpen(false);
+          }} />
+        <motion.div key="outline-dialog" ref={outlineDialogRef} role="dialog" aria-modal="true" aria-labelledby="outline-dialog-title" tabIndex={-1}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+          transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+          style={{ transformOrigin: `${outlineOrigin?.x ?? 50}% ${outlineOrigin?.y ?? 50}%` }}
+          className="fixed inset-0 z-[121] m-auto flex h-[min(92dvh,900px)] w-[min(96vw,1100px)] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl">
           {userRole === "STUDENT" && id ? (
             <>
             <div className="flex shrink-0 items-center justify-between border-b border-ink-200 px-5 py-3">
@@ -2300,6 +2312,8 @@ function ViewRoadmapPage() {
                     <section key={group.key}>
                       <button
                         type="button"
+                        aria-expanded={!isCollapsed}
+                        aria-controls={`outline-group-${group.key}`}
                         onClick={() => handleToggleOutlineSection(group.key)}
                         className="mb-2 flex w-full items-center gap-2"
                       >
@@ -2315,8 +2329,14 @@ function ViewRoadmapPage() {
                         </span>
                       </button>
 
+                      <AnimatePresence initial={false}>
                       {!isCollapsed && (
-                        <div className="ml-2.5 space-y-1 border-l border-ink-200 pl-3">
+                        <motion.div id={`outline-group-${group.key}`} key={`outline-group-${group.key}`}
+                          initial={reduceMotion ? false : { height: 0, opacity: 0, y: -6 }}
+                          animate={{ height: "auto", opacity: 1, y: 0 }}
+                          exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -6 }}
+                          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+                          className="ml-2.5 space-y-1 overflow-hidden border-l border-ink-200 pl-3">
                           {group.nodes.map((node) => {
                             const isActive = node.id === activeOutlineNodeId;
                             const trackingStatus = node.data?.trackingStatus as string | undefined;
@@ -2364,8 +2384,9 @@ function ViewRoadmapPage() {
                               </div>
                             );
                           })}
-                        </div>
+                        </motion.div>
                       )}
+                      </AnimatePresence>
                     </section>
                   );
                 })}
@@ -2373,8 +2394,9 @@ function ViewRoadmapPage() {
             )}
           </div>
           </>}
-        </div>
-        </div>,
+        </motion.div>
+        </>}
+        </AnimatePresence>,
         document.body,
         )}
 
@@ -2399,7 +2421,14 @@ function ViewRoadmapPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsOutlineOpen(true)}
+                      onClick={(event) => {
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setOutlineOrigin({
+                          x: Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100),
+                          y: Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100),
+                        });
+                        setIsOutlineOpen(true);
+                      }}
                       className="flex items-center gap-2 rounded-xl border border-ink-300 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:border-ink-900 hover:text-ink-900"
                     >
                       <HiOutlineDocumentText className="h-4 w-4" />

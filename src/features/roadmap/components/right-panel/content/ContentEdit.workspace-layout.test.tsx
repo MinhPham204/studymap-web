@@ -24,7 +24,7 @@ describe("ContentEdit in Node Workspace", () => {
     expect(screen.queryByRole("heading", { name: "Content" })).toBeNull();
     expect(screen.queryByText("Write like a normal document.")).toBeNull();
     expect(screen.queryByText("Quick sections:")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Generate Draft/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Generate Draft" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Insert Structure" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import file" })).toBeTruthy();
     expect(container.querySelector(".node-workspace-toolbar")).toBeTruthy();

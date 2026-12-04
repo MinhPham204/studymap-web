@@ -523,7 +523,7 @@ export default function UnifiedLearningPlan({ allocation, owner, onSaved }: Prop
 
       {adding && (
         <div role="dialog" aria-modal="true" aria-labelledby="add-resource-title" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
+          <div className="class-modal-origin-scale w-full max-w-md space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 id="add-resource-title" className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
                 <Plus size={18} className="text-[var(--accent)]" aria-hidden="true" />
@@ -584,7 +584,7 @@ export default function UnifiedLearningPlan({ allocation, owner, onSaved }: Prop
 
       {addingActivity && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-auto bg-black/40 p-4 backdrop-blur-[1px] sm:p-6">
-          <div className="mx-auto max-w-5xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl">
+          <div className="class-modal-origin-scale mx-auto max-w-5xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl">
             <div className="mb-3 flex justify-end">
               <button
                 type="button"

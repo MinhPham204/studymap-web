@@ -1,6 +1,7 @@
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import DirectionalTabPanel from "../components/Transitions/DirectionalTabPanel";
 import { RoadmapService } from "../service/roadmap.service";
 import { useAppSelector } from "../store/hooks";
 import type { RoadmapResponse } from "../types/dto/roadmap.dto";
@@ -184,7 +185,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
         </button>
       ))}
     </nav>}
-    <div className={libraryCreation ? "space-y-6 px-5 pb-8 sm:px-10 sm:pb-10" : "space-y-6"}>
+    <DirectionalTabPanel activeIndex={view === "create" ? 0 : view === "library" ? 1 : 2} className={libraryCreation ? "space-y-6 px-5 pb-8 sm:px-10 sm:pb-10" : "space-y-6"}>
 
     {libraryCreation && view === "create" && source && !editingSource ? (
       <section className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-5">
@@ -282,7 +283,7 @@ export function MaterialsWorkspace({ embedded = false, quizModal = false, librar
           delete: async (id) => { await knowledgeCheckApi.client.delete(id); if (currentScope.current === scope) setDrafts(ds => ds.filter(d => d.id !== id)); },
         }} renderChoiceEditor={(item, id, onChange) => <KnowledgeCheckChoiceEditor item={item} draftId={id} onChange={onChange} />} />}
     </>}
-    </div>
+    </DirectionalTabPanel>
     {libraryCreation && view === "create" && !source && (
       <footer className="flex flex-wrap items-center gap-3 bg-[var(--surface-muted)] px-5 py-4 sm:px-10">
         <button type="button" onClick={onDone} className="rounded border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold">Cancel</button>

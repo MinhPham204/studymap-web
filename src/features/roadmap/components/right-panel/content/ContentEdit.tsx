@@ -510,6 +510,19 @@ function ContentEdit({
             </button>
           </div>}
 
+          {workspaceMode && (
+            <div className="flex shrink-0 justify-end">
+              <button
+                type="button"
+                onClick={handleGenerateDraft}
+                disabled={isGenerating}
+                className="min-h-10 rounded-lg border border-primary-600 bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:border-primary-700 hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isGenerating ? "Generating..." : "Generate Draft"}
+              </button>
+            </div>
+          )}
+
           {editor ? (
             <MenuBar
               editor={editor}
