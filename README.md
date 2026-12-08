@@ -79,7 +79,7 @@ npm install
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). Keeping the port fixed matches StudyMap's local Keycloak redirect/origin registration. Root StudyMap Compose starts the backend/infrastructure, not this frontend; follow the [StudyMap setup guide](https://github.com/MinhPham204/StudyMap#readme).
+Open [localhost:5173](http://localhost:5173). Keeping the port fixed matches StudyMap's local Keycloak redirect/origin registration. Root StudyMap Compose starts the backend/infrastructure, not this frontend; follow the [StudyMap setup guide](https://github.com/MinhPham204/studymap-platform#readme).
 >>>>>>> origin/main
 
 Create/review `.env.local`:
@@ -183,4 +183,4 @@ tests/e2e/           # Browser scripts requiring external setup
 
 [notify-studymap.yml](.github/workflows/notify-studymap.yml) sends `memap-frontend-main-updated` after `main` pushes or manual runs when `STUDYMAP_DISPATCH_TOKEN` is present. Missing credentials warn and skip sending.
 
-StudyMap's published updater records the latest frontend `main` commit on its default branch, with scheduled checks every 15 minutes and manual runs. [Frontend main](https://github.com/MinhPham204/memap-frontend/tree/main) opens the branch directly; submodule entries open recorded commits.
+StudyMap's published updater records the latest frontend `main` commit on its default branch, with scheduled checks every 15 minutes and manual runs. [Frontend main](https://github.com/MinhPham204/studymap-web/tree/main) opens the branch directly; submodule entries open recorded commits.

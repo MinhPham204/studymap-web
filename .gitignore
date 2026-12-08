@@ -68,3 +68,9 @@ skills-lock.json
 
 yarn.lock
 /community-demo.local.json
+
+# Local environment files (examples are tracked)
+.env
+.env.*
+!.env.example
+.~lock.*
