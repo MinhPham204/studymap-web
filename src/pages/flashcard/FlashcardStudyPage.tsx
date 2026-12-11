@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { IoArrowBackOutline, IoCheckmarkOutline, IoRefreshOutline } from "react-icons/io5";
 import { toast } from "react-toastify";
 import { LoadingState } from "../../components/Spinner/Spinner";
@@ -15,6 +15,11 @@ const ratingButtons: { rating: FlashcardRating; label: string; className: string
 export default function FlashcardStudyPage() {
   const { sessionId = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnToState = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo = typeof returnToState === "string" && returnToState.startsWith("/")
+    ? returnToState
+    : "/flashcards/student";
   const [session, setSession] = useState<FlashcardSession | null>(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -69,14 +74,14 @@ export default function FlashcardStudyPage() {
     try {
       await FlashcardService.completeSession(session.id);
       toast.success("Study session completed.");
-      navigate("/flashcards/student");
+      navigate(returnTo);
     } catch {
       toast.error("Unable to complete this study session.");
     }
   };
 
   if (isLoading) return <LoadingState fullScreen label="Preparing your study session..." />;
-  if (!session || !currentCard) return <main className="flex min-h-dvh items-center justify-center bg-stone-50"><div className="text-center"><h1 className="text-xl font-semibold">No cards available to study</h1><button onClick={() => navigate("/flashcards/student")} className="mt-4 text-sm text-blue-700">Back to flashcard sets</button></div></main>;
+  if (!session || !currentCard) return <main className="flex min-h-dvh items-center justify-center bg-stone-50"><div className="text-center"><h1 className="text-xl font-semibold">No cards available to study</h1><button onClick={() => navigate(returnTo)} className="mt-4 text-sm text-blue-700">Back to flashcard sets</button></div></main>;
 
   const percent = Math.round(((index + 1) / cards.length) * 100);
 
@@ -84,7 +89,7 @@ export default function FlashcardStudyPage() {
     <main className="min-h-dvh bg-stone-50 text-stone-900">
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 py-5 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
-          <button onClick={() => navigate("/flashcards/student")} className="inline-flex items-center gap-2 text-sm text-stone-600 hover:text-stone-950"><IoArrowBackOutline /> Exit session</button>
+          <button onClick={() => navigate(returnTo)} className="inline-flex items-center gap-2 text-sm text-stone-600 hover:text-stone-950"><IoArrowBackOutline /> Exit session</button>
           <div className="text-center"><p className="text-sm font-semibold">{session.flashcardSet.title}</p><p className="mt-0.5 text-xs text-stone-500">{index + 1}/{cards.length} · {remembered} remembered</p></div>
           <button onClick={() => { setReviewOnly((value) => !value); setIndex(0); setFlipped(false); }} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${reviewOnly ? "border-blue-300 bg-blue-50 text-blue-800" : "border-stone-300 bg-white text-stone-700"}`}><IoRefreshOutline /> Review difficult cards</button>
         </header>

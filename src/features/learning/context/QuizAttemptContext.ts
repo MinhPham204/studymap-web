@@ -11,6 +11,7 @@ export interface QuizAttemptContextState {
   attempt: Partial<QuizAttemptStatus>;
   isLoading: boolean;
   isSubmitting: boolean;
+  gradingPending: boolean;
   error: string | null;
   currentQuestion: QuestionAttempt | null;
   currentQuestionIndex: number;

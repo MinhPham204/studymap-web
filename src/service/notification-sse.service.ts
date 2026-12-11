@@ -17,6 +17,7 @@ type ErrorCallback = (error: Event) => void;
 type StateChangeCallback = (connected: boolean) => void;
 
 export class NotificationSSEService {
+  private readonly backendUrl: string;
   private eventSource: EventSource | null = null;
   private reconnectDelay = 3000; // Start at 3 seconds
   private maxReconnectDelay = 30000; // Cap at 30 seconds
@@ -27,8 +28,6 @@ export class NotificationSSEService {
   private isConnecting = false;
   private isManuallyDisconnected = false;
   private connectionAttempt = 0;
-  private readonly backendUrl: string;
-
   constructor(backendUrl: string = API_BACKEND_CONFIG.BASE_URL) {
     this.backendUrl = backendUrl;
   }

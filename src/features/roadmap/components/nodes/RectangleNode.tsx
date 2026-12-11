@@ -42,8 +42,10 @@ const STATUS_BADGES: Record<
   },
 };
 
-export const RectangleNode = (props: NodeProps<Node>) => {
-  const { id, data, selected } = props;
+export const RectangleNode = (
+  props: NodeProps<Node> & { disableInlineLabelEdit?: boolean },
+) => {
+  const { id, data, selected, disableInlineLabelEdit = false } = props;
 
   const nodes = useNodes();
   const node = nodes.find((n) => n.id === id);
@@ -219,8 +221,8 @@ export const RectangleNode = (props: NodeProps<Node>) => {
           />
         ) : (
           <div
-            onDoubleClick={handleDoubleClick}
-            title="Double-click to edit label"
+            onDoubleClick={disableInlineLabelEdit ? undefined : handleDoubleClick}
+            title={disableInlineLabelEdit ? undefined : "Double-click to edit label"}
             style={{
               fontSize: resolvedFontSize,
               fontWeight: style?.fontWeight || 700,

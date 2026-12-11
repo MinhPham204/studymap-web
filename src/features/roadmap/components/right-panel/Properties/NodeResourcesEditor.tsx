@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaExternalLinkAlt, FaFilePdf, FaTrash } from "react-icons/fa";
 import { toast } from "react-toastify";
 import type { NodeData, Resource } from "../../../../../types/Node";
@@ -11,16 +11,22 @@ import { getResourceHref } from "../../nodes/resource-link";
 export default function NodeResourcesEditor({
   nodeId,
   data,
+  onWorkspaceRiskChange,
 }: {
   nodeId: string;
   data: NodeData;
+  onWorkspaceRiskChange?: (risk: { type: "task" | "form"; label: string } | null) => void;
 }) {
   const updateNode = useUpdateNode();
   const roadmapId = useAppSelector((state) => state.roadmap.editor.roadmapId);
   const [openAdd, setOpenAdd] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const resources = (data.resources || []) as Resource[];
+
+  useEffect(() => {
+    onWorkspaceRiskChange?.(isUploading ? { type: "task", label: "Resource upload" } : openAdd ? { type: "form", label: "Add resource form" } : null);
+    return () => onWorkspaceRiskChange?.(null);
+  }, [isUploading, onWorkspaceRiskChange, openAdd]);
 
   const patchResource = (index: number, patch: Partial<Resource>) => {
     updateNode(nodeId, (node) => ({
@@ -54,17 +60,13 @@ export default function NodeResourcesEditor({
   const addResource = async (result: ResourceResult) => {
     if (!result.file && !result.url) return;
     const toastId = result.file ? toast.loading("Uploading node resource...") : undefined;
-    let interval: ReturnType<typeof setInterval> | undefined;
     try {
       if (result.file) {
         setIsUploading(true);
-        setUploadProgress(0);
-        interval = setInterval(() => setUploadProgress((value) => Math.min(value + 10, 90)), 200);
       }
       const uploaded = result.file
         ? await uploadRoadmapAsset(result.file, undefined, roadmapId ?? undefined, "NODE_RESOURCE")
         : undefined;
-      if (interval) clearInterval(interval);
       updateNode(nodeId, (node) => {
         const current = (node.data.resources || []) as Resource[];
         const resource: Resource = {
@@ -83,19 +85,17 @@ export default function NodeResourcesEditor({
       else toast.success("External resource added.");
       setOpenAdd(false);
     } catch (error) {
-      if (interval) clearInterval(interval);
       const message = error instanceof Error ? error.message : "Node resource upload failed.";
       if (toastId) toast.update(toastId, { render: message, type: "error", isLoading: false, autoClose: 3000 });
       else toast.error(message);
     } finally {
       setIsUploading(false);
-      setUploadProgress(0);
     }
   };
 
   return (
     <section className="space-y-3">
-      <p className="text-xs leading-5 text-ink-600">Saved to Draft automatically. Learners see changes after you publish.</p>
+      <p className="text-xs leading-5 text-ink-600">Changes sync to Draft automatically. Learners see them after you publish.</p>
       {resources.length ? <ul className="space-y-2">{resources.map((resource, index) => {
         const href = getResourceHref(resource);
         return <li key={resource.resourceId || `${resource.fileId || resource.url}-${index}`} className="flex items-start gap-2 rounded-xl border border-ink-200 bg-white p-3 transition-colors hover:border-primary-300">
@@ -123,7 +123,7 @@ export default function NodeResourcesEditor({
         </li>;
       })}</ul> : <div className="rounded-xl border-2 border-dashed border-ink-200 bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">No learning resources on this node yet.</div>}
       <button type="button" onClick={() => setOpenAdd(true)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-ink-900 px-4 py-3 font-medium text-white transition-colors hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Add Resource</button>
-      <AddResourceModal open={openAdd} onClose={() => !isUploading && setOpenAdd(false)} onSubmit={addResource} accept=".pdf,.doc,.docx,image/*,video/*" initialTitle="" heading="Add Node Resource" subheading="Upload a file or add an external link to this node" allowExternalUrl isUploading={isUploading} uploadProgress={uploadProgress} />
+      <AddResourceModal open={openAdd} onClose={() => !isUploading && setOpenAdd(false)} onSubmit={addResource} accept=".pdf,.doc,.docx,image/*,video/*" initialTitle="" heading="Add Node Resource" subheading="Upload a file or add an external link to this node" allowExternalUrl isUploading={isUploading} />
     </section>
   );
 }

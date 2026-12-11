@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardCheck, ExternalLink, Library, Plus, RefreshCw, Search } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardCheck, ExternalLink, Library, Plus, RefreshCw, Search, X } from "lucide-react";
 import { ContentLibraryService, type LibraryAsset, type LibraryPage, type LibraryPreview } from "../../../../../service/content-library.service";
 import { RoadmapService } from "../../../../../service/roadmap.service";
 import type { RoadmapActivityAttachment, RoadmapDraftResponse } from "../../../../../types/dto/roadmap.dto";
@@ -18,8 +18,9 @@ const activityMeta: Record<ActivityType, { label: string; Icon: typeof CircleHel
 const PAGE_SIZE = 8;
 const emptyPages = (): Record<ActivityType, LibraryPage | null> => ({ QUIZ: null, ASSIGNMENT: null, FLASHCARD: null });
 
-export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: string; nodeId: string; nodeTitle?: string }) {
+export default function NodeActivityEditor({ roadmapId, nodeId, onWorkspaceRiskChange, onNavigate }: { roadmapId: string; nodeId: string; nodeTitle?: string; onWorkspaceRiskChange?: (risk: { type: "task" | "form"; label: string } | null) => void; onNavigate?: (navigate: () => void) => void }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [draft, setDraft] = useState<RoadmapDraftResponse | null>(null);
   const [libraryPages, setLibraryPages] = useState<Record<ActivityType, LibraryPage | null>>(emptyPages);
   const [assetMetadata, setAssetMetadata] = useState<Record<string, LibraryPreview | null>>({});
@@ -32,6 +33,22 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [catalogMessage, setCatalogMessage] = useState("");
+
+  const workspaceReturnTo = () => {
+    const params = new URLSearchParams(location.search);
+    params.set("workspaceNodeId", nodeId);
+    params.set("workspaceSection", "ACTIVITIES");
+    return `${location.pathname}?${params.toString()}${location.hash}`;
+  };
+  const navigateFromWorkspace = (performNavigation: () => void) => {
+    if (onNavigate) onNavigate(performNavigation);
+    else performNavigation();
+  };
+
+  useEffect(() => {
+    onWorkspaceRiskChange?.(busy ? { type: "task", label: "Activity save" } : createType ? { type: "form", label: "Create Quiz form" } : null);
+    return () => onWorkspaceRiskChange?.(null);
+  }, [busy, createType, onWorkspaceRiskChange]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -103,7 +120,10 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
   const create = async (payload: { quiz: QuizFormData }): Promise<void> => {
     if (busy || !draft || !nodeIsCheckpointed) return;
     setCreateType(null);
-    navigate("/quizzes/new/questions", {
+    onWorkspaceRiskChange?.(null);
+    const returnTo = workspaceReturnTo();
+    const returnParams = new URLSearchParams({ returnTo });
+    navigateFromWorkspace(() => navigate(`/quizzes/new/questions?${returnParams.toString()}`, {
       state: {
         pendingQuizCreation: {
           context: "NODE", roadmapId, nodeId,
@@ -111,7 +131,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
           requestId: crypto.randomUUID(),
         },
       },
-    });
+    }));
   };
 
   const saveToLibrary = async (attachment: RoadmapActivityAttachment) => {
@@ -120,6 +140,24 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
       const response = await ContentLibraryService.setListed(attachment.assetType, attachment.assetId, true);
       setAssetMetadata((current) => ({ ...current, [attachmentKey(attachment)]: { ...current[attachmentKey(attachment)], id: attachment.assetId, assetType: attachment.assetType, title: response.result?.title ?? activityTitle(attachment), listed: response.result?.listed ?? true } }));
       setCatalogMessage("Activity saved to your library. Its Draft attachment and existing evidence are unchanged.");
+    } catch (cause) { setError(getErrorMessage(cause)); }
+    finally { setBusy(false); }
+  };
+
+  const removeQuizFromNode = async (attachment: RoadmapActivityAttachment) => {
+    if (busy || !draft?.checkpointId) return;
+    if (!window.confirm("Remove this Quiz from the Draft node? The Quiz asset and Published roadmap will remain unchanged.")) return;
+    setBusy(true); setError(""); setCatalogMessage("");
+    try {
+      const response = await RoadmapService.detachDraftQuiz(roadmapId, attachment.logicalActivityId, {
+        expectedAssetId: attachment.assetId,
+        expectedNodeId: nodeId,
+        expectedCheckpointId: draft.checkpointId,
+        expectedCheckpointSequence: draft.checkpointSequence,
+      });
+      if (response.code !== 1000 || !response.result) throw new Error(response.message || "Unable to remove this Quiz from the Draft node.");
+      setDraft(response.result);
+      setCatalogMessage("Quiz removed from this Draft node. The Quiz asset, Library and Published roadmap are unchanged.");
     } catch (cause) { setError(getErrorMessage(cause)); }
     finally { setBusy(false); }
   };
@@ -135,7 +173,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
   const openQuizEditor = (attachment: RoadmapActivityAttachment) => {
     if (!draft?.checkpointId) return;
     const params = new URLSearchParams({
-      returnTo: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      returnTo: workspaceReturnTo(),
       editSource: "ROADMAP_DRAFT",
       draftRoadmapId: roadmapId,
       draftNodeId: nodeId,
@@ -144,7 +182,7 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
       expectedCheckpointId: draft.checkpointId,
       expectedCheckpointSequence: String(draft.checkpointSequence),
     });
-    navigate(`/quizzes/${encodeURIComponent(attachment.assetId)}/questions?${params.toString()}`);
+    navigateFromWorkspace(() => navigate(`/quizzes/${encodeURIComponent(attachment.assetId)}/questions?${params.toString()}`));
   };
 
   return <section aria-label="Node activities" className="space-y-5 text-ink-900">
@@ -209,7 +247,8 @@ export default function NodeActivityEditor({ roadmapId, nodeId }: { roadmapId: s
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}><Icon size={17}/></span><div className="min-w-0 flex-1 basis-36"><div className="flex flex-wrap items-center gap-2"><p className="min-w-0 truncate text-sm font-semibold text-ink-900">{activityTitle(item)}</p><span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass}`}>{label}</span></div><p className="mt-0.5 text-xs text-ink-500">{activityDetail(item)}</p></div>
           {metadata === null ? <span className="text-[11px] text-ink-500">Unavailable</span> : !metadata ? <span className="text-[11px] text-ink-500">Loading details…</span> : listed ? <span className="rounded-full bg-ink-100 px-2 py-1 text-[10px] font-medium text-ink-600">In Library</span> : <button type="button" onClick={() => void saveToLibrary(item)} disabled={busy} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-100 hover:text-ink-900 disabled:opacity-50">Add to Library</button>}
           {type === "QUIZ" && <button type="button" onClick={() => openQuizEditor(item)} disabled={!draft?.checkpointId} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"><ExternalLink size={13}/>Edit</button>}
-          <button type="button" onClick={() => navigate(`/content-library/open/${type}/${encodeURIComponent(item.assetId)}`)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><ExternalLink size={13}/>Open</button>
+          {type === "QUIZ" && <button type="button" aria-label={`Remove ${activityTitle(item)} from node`} onClick={() => void removeQuizFromNode(item)} disabled={busy || !draft?.checkpointId} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-danger-600 transition hover:bg-danger-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 disabled:cursor-not-allowed disabled:opacity-50"><X size={13}/>Remove</button>}
+          <button type="button" onClick={() => navigateFromWorkspace(() => navigate(`/content-library/open/${type}/${encodeURIComponent(item.assetId)}`))} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"><ExternalLink size={13}/>Open</button>
         </li>;
       })}
     </ul>}

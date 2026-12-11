@@ -73,6 +73,47 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("QuizQuestionsPage edit session", () => {
+  it("keeps AI quiz content temporary until Save, then creates it in the selected scope", async () => {
+    // A routed AI handoff carries only browser state; it has not created a saved asset.
+    const router = createMemoryRouter([
+      { path: "/quizzes/:quizId/questions", element: <><QuizQuestionsPage /><LocationProbe /></> },
+      { path: "/content-library", element: <p>Library returned</p> },
+    ], { initialEntries: [{ pathname: "/quizzes/new/questions", state: {
+      pendingQuizCreation: { context: "LIBRARY", requestId: "request-1", quiz: { title: "AI Quiz", durationMinutes: 20, maxAttempts: 1, visible: false } },
+      copyQuizQuestions: [{ questionText: "AI prompt", questionType: "MULTIPLE_CHOICE", correctAnswer: "Correct", points: 1,
+        options: [{ optionText: "Correct", isCorrect: true, orderIndex: 0 }, { optionText: "Wrong", isCorrect: false, orderIndex: 1 }] }],
+    } }] });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText("AI prompt")).toBeTruthy();
+    expect(ContentLibraryService.createQuizWithQuestions).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(ContentLibraryService.createQuizWithQuestions).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "request-1", title: "AI Quiz", questions: [expect.objectContaining({
+        questionText: "AI prompt", correctAnswer: "Correct", options: expect.arrayContaining([expect.objectContaining({ optionText: "Correct", isCorrect: true })]),
+      })],
+    })));
+  });
+
+  it("discards a temporary AI Quiz without creating an asset or roadmap attachment", async () => {
+    const router = createMemoryRouter([
+      { path: "/quizzes/:quizId/questions", element: <QuizQuestionsPage /> },
+      { path: "/content-library", element: <p>Library returned</p> },
+    ], { initialEntries: [{ pathname: "/quizzes/new/questions", state: {
+      pendingQuizCreation: { context: "LIBRARY", requestId: "request-discard", quiz: { title: "AI Quiz", visible: false } },
+      copyQuizQuestions: [{ questionText: "Temporary prompt", questionType: "SHORT_ANSWER", correctAnswer: "Answer", points: 1, options: [] }],
+    } }] });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText("Temporary prompt")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(screen.getByText("Temporary prompt")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    expect(await screen.findByText("Library returned")).toBeTruthy();
+    expect(ContentLibraryService.createQuizWithQuestions).not.toHaveBeenCalled();
+    expect(RoadmapService.createAndReplaceDraftQuiz).not.toHaveBeenCalled();
+  });
+
   it("opens from Content Library and does not call Save for a no-op", async () => {
     mount();
     await screen.findByRole("heading", { name: "Source Quiz" });

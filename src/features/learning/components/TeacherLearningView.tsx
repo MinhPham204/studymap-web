@@ -16,10 +16,8 @@ import ConfirmDialog from "../../auth/account/components/ConfirmDialog";
 import { getTeacherSummary } from "../utils/quiz-status";
 import { useBulkQuizActions } from "../hooks/useBulkQuizActions";
 import { FaPlus } from "react-icons/fa6";
-import { useStudentSearch } from "../hooks/useStudentSearch";
-import type { UserEmailResponse } from "../../../types/dto/user.dto";
-import QuizForm from "./QuizForm";
 import { QuizService } from "../../../service/quiz.service";
+import QuizForm from "./QuizForm";
 import { toast } from "react-toastify";
 
 interface TeacherLearningViewProps {
@@ -60,15 +58,6 @@ export default function TeacherLearningView({
 
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const {
-    students,
-    isLoading: isStudentsLoading,
-    hasMore: hasMoreStudents,
-    search: studentSearch,
-    setSearch: setStudentSearch,
-    loadMore: loadMoreStudents,
-  } = useStudentSearch();
-  const [bannedStudents, setBannedStudents] = useState<UserEmailResponse[]>([]);
 
   return (
     <>
@@ -93,22 +82,6 @@ export default function TeacherLearningView({
             setShowForm(false);
           }}
           isLoading={isLoading}
-          allowedStudents={students}
-          bannedStudents={bannedStudents}
-          studentSearch={studentSearch}
-          onStudentSearchChange={setStudentSearch}
-          isStudentsLoading={isStudentsLoading}
-          hasMoreStudents={hasMoreStudents}
-          onLoadMoreStudents={loadMoreStudents}
-          onAddToBan={(email) => {
-            const student = students.find((s) => s.email === email);
-            if (student) {
-              setBannedStudents((prev) => [...prev, student]);
-            }
-          }}
-          onRemoveFromBan={(email) => {
-            setBannedStudents((prev) => prev.filter((s) => s.email !== email));
-          }}
         />
       )}
       <div className="mt-8 space-y-8">

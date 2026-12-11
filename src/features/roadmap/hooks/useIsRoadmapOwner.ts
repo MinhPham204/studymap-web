@@ -5,7 +5,7 @@ import { useKeycloak } from "../../../lib/keycloak-provider";
  * Keycloak subject, not the profile record id. Unknown owner or session is false.
  * This only shapes the UI; the API enforces the rule.
  */
-export function useIsRoadmapOwner(ownerId: string | null | undefined): boolean {
+export function useIsRoadmapOwner(ownerId?: string | null): boolean {
   const { keycloak } = useKeycloak();
   const subject = keycloak.tokenParsed?.sub;
   return Boolean(ownerId && subject && ownerId === subject);

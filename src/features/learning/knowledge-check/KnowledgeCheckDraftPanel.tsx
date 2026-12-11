@@ -17,6 +17,7 @@ interface Props {
   allowedTypes?: readonly KnowledgeCheckType[];
   onActivityChange?: (active: boolean) => void;
   onDone?: () => void;
+  onGenerated?: (draft: KnowledgeCheckDraft) => void;
   renderPublication?: (draft: KnowledgeCheckDraft, blocked: boolean, setBusy: (busy: boolean) => void) => ReactNode;
   renderChoiceEditor?: (item: KnowledgeCheckItem, draftId: string, onChange: (item: KnowledgeCheckItem) => void) => ReactNode;
 }
@@ -63,7 +64,8 @@ export default function KnowledgeCheckDraftPanel(props: Props) {
   return <DraftWorkspace key={`${props.contextKey}:${sourceKey(props.source)}`} {...props} />;
 }
 
-function DraftWorkspace({ source, client, initialDraft, quizModal = false, renderChoiceEditor, allowedTypes = knowledgeCheckTypes, onActivityChange, onDone, renderPublication }: Props) {
+function DraftWorkspace({ source, client, initialDraft, quizModal = false, renderChoiceEditor, allowedTypes = knowledgeCheckTypes, onActivityChange, onDone, onGenerated, renderPublication }: Props) {
+  const generationNoun = allowedTypes.length === 1 && allowedTypes[0] === "FLASHCARD" ? "flashcards" : "questions";
   const [step, setStep] = useState<"configure" | "review" | "publish">(initialDraft ? "review" : "configure");
   const [selectedId, setSelectedId] = useState<string | null>(initialDraft?.items[0]?.id ?? null);
   const [types, setTypes] = useState<KnowledgeCheckType[]>([...allowedTypes]);
@@ -125,6 +127,7 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
       const next = checkDraft(await (draft ? client.regenerate(draft.id, request) : client.generate(request)), source);
       if (next.items.length !== total || types.some((type) => next.items.filter((item) => item.type === type).length !== requestedCounts[type])
         || next.items.some((item) => !types.includes(item.type)) || next.id === draft?.id) throw new KnowledgeCheckClientError("INVALID_AI_RESPONSE");
+      if (onGenerated) { onGenerated(next); return; }
       accept(next, draft ? "New draft saved. The previous draft has been replaced." : "Draft saved automatically. Review the content below.");
       if (quizModal && alive.current) { setSelectedId(next.items[0]?.id ?? null); setStep("review"); }
     });
@@ -135,6 +138,26 @@ function DraftWorkspace({ source, client, initialDraft, quizModal = false, rende
       if (!validDraftItems(items)) throw new KnowledgeCheckClientError("INVALID_CONTENT");
       accept(checkDraft(await client.save(draft.id, structuredClone(items), source), source, draft.id), "Changes saved.");
     });
+  }
+
+  if (onGenerated && !initialDraft) {
+    return <section aria-label={`AI ${generationNoun} generation`} className="space-y-5 text-[var(--foreground)]">
+      <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="font-semibold">{generationNoun === "flashcards" ? "Flashcard count & difficulty" : "Question types & quantity"}</h3><p className="text-sm text-[var(--foreground-muted)]">{generationNoun === "flashcards" ? "Choose how many study cards to generate." : "Choose formats and how many questions to generate."}</p></div>
+        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-sm font-medium" aria-live="polite">Total: {Number.isFinite(total) ? total : 0} / 10 {generationNoun}</span>
+      </div>
+      <fieldset disabled={!!busy || confirmRegenerate} className="grid gap-3 sm:grid-cols-3"><legend className="sr-only">Question types and quantities</legend>
+        {allowedTypes.map((type) => <div key={type} className="space-y-4 rounded-xl border border-[var(--border)] p-4">
+          <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={types.includes(type)} onChange={() => setTypes(current => current.includes(type) ? current.filter(value => value !== type) : [...current, type])} />{labels[type]}</label>
+          <label className="flex items-center justify-between gap-2 text-sm text-[var(--foreground-muted)]">Count<input aria-label={`${labels[type]} count`} className={`${fieldClass} max-w-20 text-center`} type="number" min="1" max="10" step="1" disabled={!types.includes(type)} value={counts[type]} onChange={event => setCounts(previous => ({ ...previous, [type]: event.target.value }))} /></label>
+        </div>)}
+      </fieldset>
+      {!validCounts && <p role="alert" className="text-sm text-danger-600">Choose at least one type and 1–10 {generationNoun} in total.</p>}
+      <fieldset disabled={!!busy || confirmRegenerate}><legend className="font-semibold">Difficulty</legend><div className="mt-3 grid gap-3 sm:grid-cols-3">{([['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']] as const).map(([value, label]) => <label key={value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${difficulty === value ? "border-[var(--primary)] bg-[var(--surface-muted)]" : "border-[var(--border)]"}`}><input type="radio" name="quiz-ai-difficulty" value={value} checked={difficulty === value} onChange={() => setDifficulty(value)} />{label}</label>)}</div></fieldset>
+      <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4 text-sm text-[var(--foreground-muted)]">Generated {generationNoun} stay in this editor until you save the {generationNoun === "flashcards" ? "Flashcard set" : "Quiz"}.</p>
+      <p role="status" aria-live="polite" className="text-sm text-[var(--foreground-muted)]">{busy || status}</p>
+      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+      <div className="flex justify-between"><button type="button" className={buttonClass} disabled={!!busy} onClick={onDone}>Cancel</button><button type="button" className={`${buttonClass} bg-[var(--accent)] font-semibold text-[var(--accent-fg)]`} disabled={!validCounts || !!busy} onClick={() => generate()}>{`Generate ${total} ${generationNoun}`}</button></div>
+    </section>;
   }
 
   if (quizModal) {

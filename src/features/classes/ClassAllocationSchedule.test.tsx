@@ -5,12 +5,12 @@ import type { ClassRoadmapAllocation } from "./class.service";
 
 const { published, setSchedule, learningItems, setRequirements } = vi.hoisted(() => ({ published: vi.fn(), setSchedule: vi.fn(), learningItems: vi.fn(), setRequirements: vi.fn() }));
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: { getCurrentPublishedRoadmap: published } }));
-vi.mock("./class.service", () => ({ classroomService: { setSchedule, learningItems, setRequirements }, classError: (error: Error) => error.message }));
+vi.mock("./class.service", () => ({ classroomService: { publishedAllocation: published, setSchedule, learningItems, setRequirements }, classError: (error: Error) => error.message }));
 const allocation: ClassRoadmapAllocation = { allocationId: "allocation", classId: "class", roadmapId: "roadmap", groupId: "group", assignedBy: "teacher", createdAt: "", updatedAt: "", startAt: null, deadlineAt: "2030-01-02T00:00:00Z", nodeDeadlines: { node: "2030-01-03T00:00:00Z" } };
 beforeEach(() => {
   vi.resetAllMocks();
   learningItems.mockResolvedValue([]);
-  published.mockResolvedValue({ result: { nodes: [{ nodeId: "node", label: "Topic one" }] } });
+  published.mockResolvedValue({ published: { nodes: [{ nodeId: "node", label: "Topic one" }] } });
   setSchedule.mockResolvedValue({ ...allocation, deadlineAt: null, nodeDeadlines: {} });
 });
 afterEach(cleanup);
@@ -19,7 +19,7 @@ it("keeps deadlines and requirements independent when one asset appears twice", 
   learningItems.mockResolvedValue(["one", "two"].map(logicalActivityId => ({ logicalActivityId, nodeId: "node", assetId: "shared", assetType: "QUIZ", title: "Shared quiz", required: false })));
   setRequirements.mockResolvedValue(allocation);
   render(<ClassAllocationSchedule allocation={{ ...allocation, activityDeadlines: { one: "2030-01-04T00:00:00Z", two: "2030-01-05T00:00:00Z" } }} owner onSaved={vi.fn()}/>);
-  const dates = await screen.findAllByLabelText(/Activity deadline: Shared quiz/);
+  const dates = await screen.findAllByLabelText(/Deadline: Shared quiz/);
   fireEvent.change(dates[0], { target: { value: "" } });
   fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
   await waitFor(() => expect(setSchedule).toHaveBeenCalledWith("class", "allocation", expect.objectContaining({ activityDeadlines: { two: "2030-01-05T00:00:00Z" } })));
@@ -55,6 +55,17 @@ it("preserves the exact server instants when saved without date edits", async ()
   }));
 });
 
+it("warns when a node deadline extends beyond its allocation but still allows saving", async () => {
+  render(<ClassAllocationSchedule allocation={allocation} owner onSaved={vi.fn()}/>);
+  await screen.findByLabelText("Deadline: Topic one");
+  fireEvent.change(screen.getByLabelText("Deadline: Topic one"), { target: { value: "2030-01-04T00:00:00" } });
+  expect(screen.getByText("This node deadline is later than the allocation deadline.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Allocation deadline"), { target: { value: "" } });
+  expect(screen.queryByText("This node deadline is later than the allocation deadline.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
+  await waitFor(() => expect(setSchedule).toHaveBeenCalled());
+});
+
 it("retains unsaved dates and reports a failed request", async () => {
   setSchedule.mockRejectedValue(new Error("Schedule rejected"));
   const onSaved = vi.fn();
@@ -71,7 +82,7 @@ it("retains unsaved dates and reports a failed request", async () => {
 it("shows learner dates and deadline fallback without teacher controls", async () => {
   render(<ClassAllocationSchedule allocation={allocation} owner={false} onSaved={vi.fn()}/>);
   expect(screen.getByRole("region", { name: "Learning schedule" })).toBeTruthy();
-  expect(screen.getByText(/Topic deadlines override/)).toBeTruthy();
+  expect(screen.getByText(/Nodes inherit the allocation deadline/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save schedule" })).toBeNull();
   await waitFor(() => expect(learningItems).toHaveBeenCalledWith("class", "allocation"));
   expect(screen.queryByRole("checkbox")).toBeNull();

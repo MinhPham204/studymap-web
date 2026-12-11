@@ -1,5 +1,6 @@
 import type { Edge, Node, Viewport } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BsPencilSquare, BsThreeDotsVertical } from "react-icons/bs";
 import { FaCommentDots, FaRegEdit } from "react-icons/fa";
 import { FaBookOpen } from "react-icons/fa6";
@@ -12,6 +13,7 @@ import { LuDot, LuTimer } from "react-icons/lu";
 import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { Bounce, toast, ToastContainer } from "react-toastify";
 import MainHeader from "../components/Header/MainHeader";
 import ActionDropdown from "../components/ActionDropdown/ActionDropdown";
@@ -22,6 +24,9 @@ import { CustomeNodeTypes } from "../constants/roadmap-config";
 import Access from "../features/roadmap/components/access/Access";
 import RoadmapResourcesPanel from "../features/roadmap/components/resources/RoadmapResourcesPanel";
 import LearningKitPanel from "../features/roadmap/components/resources/LearningKitPanel";
+import StudentLearningPlan from "../features/classes/StudentLearningPlan";
+import { FlashcardService } from "../service/flashcard.service";
+import { configuredResource, loadClassResources, loadItemConfigs } from "../features/roadmap/class-resources";
 import { useComments } from "../features/roadmap/hooks/useComments";
 import { useIsRoadmapOwner } from "../features/roadmap/hooks/useIsRoadmapOwner";
 import {
@@ -36,7 +41,7 @@ import {
 } from "../features/roadmap/utils/convert-data";
 import { exportRoadmapElementToPdf } from "../features/roadmap/utils/export-roadmap-pdf";
 import { RoadmapService } from "../service/roadmap.service";
-import { loadRoadmapView } from "../features/roadmap/loadRoadmapView";
+import { loadRoadmapView, startAllocationLearning } from "../features/roadmap/loadRoadmapView";
 import { classroomService } from "../features/classes/class.service";
 import { loadAllocationTracking } from "../features/classes/allocationTracking";
 import { userService } from "../service/user.service";
@@ -100,6 +105,7 @@ function ViewRoadmapPage() {
   const duplicateCheckpoint = useRef<{ checkpointId: string | null; checkpointSequence: number } | null>(null);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [roadmap, setRoadmap] = useState<RoadmapResponse>();
+  const [allocationClassName, setAllocationClassName] = useState("");
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [nodeTracking, setNodeTracking] = useState<NodeTrackingResponse[]>();
@@ -111,6 +117,7 @@ function ViewRoadmapPage() {
   const [showFocusSummary, setShowFocusSummary] = useState(false);
   const [showResources, setShowResources] = useState(false);
   const [showLearningKit, setShowLearningKit] = useState(false);
+  const [outlineProgressRevision, setOutlineProgressRevision] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [openAccess, setOpenAccess] = useState(false);
@@ -142,6 +149,10 @@ function ViewRoadmapPage() {
   const [savedActiveNodeId, setSavedActiveNodeId] = useState<string>();
   const [savedViewport, setSavedViewport] = useState<Viewport | null>(null);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+  const [outlineOrigin, setOutlineOrigin] = useState<{ x: number; y: number } | null>(null);
+  const reduceMotion = useReducedMotion();
+  const outlineDialogRef = useRef<HTMLDivElement>(null);
+  const outlineCloseButtonRef = useRef<HTMLButtonElement>(null);
   const [focusRequest, setFocusRequest] = useState<{
     nodeId: string;
     nonce: number;
@@ -151,6 +162,7 @@ function ViewRoadmapPage() {
   const [continueRequest, setContinueRequest] = useState<{
     nodeId: string;
     nonce: number;
+    section?: "content" | "resources" | "activities" | "discussion";
   } | null>(null);
 
   const { id } = useParams();
@@ -158,7 +170,52 @@ function ViewRoadmapPage() {
   const query = new URLSearchParams(location.search);
   const allocationId = query.get("allocationId") || undefined;
   const classId = query.get("classId") || undefined;
-  const requestedTopic = allocationId && classId ? query.get("nodeId") : null;
+  useEffect(() => {
+    if (!isOutlineOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    outlineCloseButtonRef.current?.focus();
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        const nestedDialog = event.target instanceof Element
+          ? event.target.closest('[role="dialog"][aria-modal="true"]')
+          : null;
+        if (nestedDialog && nestedDialog !== outlineDialogRef.current) return;
+        event.preventDefault();
+        setIsOutlineOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = outlineDialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) { event.preventDefault(); outlineDialogRef.current?.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isOutlineOpen]);
+  useEffect(() => {
+    if (!classId || !allocationId) { setAllocationClassName(""); return; }
+    let active = true;
+    classroomService.get(classId).then((classroom) => {
+      if (active) setAllocationClassName(classroom.name);
+    }).catch(() => { if (active) setAllocationClassName(""); });
+    return () => { active = false; };
+  }, [classId, allocationId]);
+  const requestedTopic = query.get("workspaceNodeId")
+    || (allocationId && classId ? query.get("nodeId") : null);
+  const requestedWorkspaceSection = query.get("workspaceSection");
+  const workspaceReturnSection: "content" | "resources" | "activities" | "discussion" = requestedWorkspaceSection === "activities"
+    || requestedWorkspaceSection === "resources"
+    || requestedWorkspaceSection === "discussion"
+    ? requestedWorkspaceSection
+    : "content";
   const openedTopic = useRef<string | null>(null);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -192,21 +249,33 @@ function ViewRoadmapPage() {
     if (!requestedTopic || !showContent || roadmap?.id !== id || !nodes.some(node => node.id === requestedTopic)) return;
     if (openedTopic.current === location.key) return;
     openedTopic.current = location.key;
-    const request = { nodeId: requestedTopic, nonce: Date.now() };
+    const request = { nodeId: requestedTopic, nonce: Date.now(), section: workspaceReturnSection };
     setFocusRequest(request);
     setContinueRequest(request);
-  }, [requestedTopic, showContent, roadmap?.id, id, nodes, location.key]);
+    const returnParams = new URLSearchParams(location.search);
+    if (returnParams.has("workspaceNodeId")) {
+      returnParams.delete("workspaceNodeId");
+      returnParams.delete("workspaceSection");
+      returnParams.delete("nodeId");
+      const search = returnParams.toString();
+      navigate(`${location.pathname}${search ? `?${search}` : ""}${location.hash}`, { replace: true });
+    }
+  }, [requestedTopic, workspaceReturnSection, showContent, roadmap?.id, id, nodes, location.key, location.pathname, location.search, location.hash, navigate]);
 
+  const userRole = useAppSelector((state) => state.auth.user.profile?.role);
   const loadRoadmapForView = useCallback(async () => {
-    if (allocationId && classId) {
-      const { published } = await classroomService.publishedAllocation(classId, allocationId);
+    if (allocationId || classId) {
+      if (!allocationId || !classId) throw new Error("Class and allocation context are both required to open this roadmap.");
+      const { published, allocation } = await classroomService.publishedAllocation(classId, allocationId);
+      const [classResources, configs] = await Promise.all([loadClassResources(classId, allocationId), loadItemConfigs(classId, allocationId)]);
       const publishedRoadmapId = published.roadmapId || id;
       if (!publishedRoadmapId) throw new Error("The class allocation has no Published roadmap.");
+      await startAllocationLearning(publishedRoadmapId, allocationId, userRole);
       return { result: {
         id: publishedRoadmapId,
         name: published.name,
         description: published.description,
-        nodes: published.nodes,
+        nodes: published.nodes?.map(node => ({ ...node, resources: [...(node.resources ?? []).map(resource => configuredResource(resource, "PUBLISHED_RESOURCE", node.nodeId, resource.resourceId ?? "", configs, allocation.nodeDeadlines?.[node.nodeId] ?? allocation.deadlineAt)), ...classResources.filter(item => item.scope === "NODE" && item.nodeId === node.nodeId).map(item => configuredResource(item.resource, "CLASS_RESOURCE", node.nodeId, item.id, configs, allocation.nodeDeadlines?.[node.nodeId] ?? allocation.deadlineAt))] })),
         edges: published.edges,
         scope: "GROUP",
         category: published.category,
@@ -220,8 +289,9 @@ function ViewRoadmapPage() {
       return RoadmapService.getPublicRoadmapById(id || "");
     }
 
-    return loadRoadmapView(id || "");
-  }, [allocationId, classId, id, isCommunityPreview]);
+    const cloneFlow = new URLSearchParams(location.search).get("clone") === "published" && userRole === "TEACHER";
+    return loadRoadmapView(id || "", { startLearning: !cloneFlow });
+  }, [allocationId, classId, id, isCommunityPreview, location.search, userRole]);
 
   const {
     isFullscreen,
@@ -423,7 +493,6 @@ function ViewRoadmapPage() {
     setIsNoteSaved(true);
   };
 
-  const userRole = useAppSelector((state) => state.auth.user.profile?.role);
   const isRoadmapOwner = useIsRoadmapOwner(roadmap?.ownerId);
   const resourcesAction = {
     icon: <HiOutlineDocumentText className="w-[14px] h-[14px]" />,
@@ -670,6 +739,20 @@ function ViewRoadmapPage() {
   };
 
   const isStudent = roadmap?.permission === "VIEW";
+
+  useEffect(() => {
+    if (!roadmap || userRole == null) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get("clone") !== "published") return;
+    if (userRole === "TEACHER" && (roadmap.permission === "OWNER" || roadmap.permission === "EDIT")) {
+      setDuplicateName(`${roadmap.name} copy`);
+      setDuplicateSource("PUBLISHED");
+      setShowDuplicateModal(true);
+    }
+    params.delete("clone");
+    const query = params.toString();
+    navigate(`${location.pathname}${query ? `?${query}` : ""}${location.hash}`, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate, roadmap, userRole]);
 
   const totalCompletedNodes =
     nodeTracking?.filter((node) => node.trackingStatus === "DONE").length || 0;
@@ -1054,6 +1137,7 @@ function ViewRoadmapPage() {
       setRoadmap(result);
       setNodeTracking(tracking || mapRoadmapNodeTracking(result.nodes || []));
       setNodes(mappedNodes);
+      setOutlineProgressRevision(value => value + 1);
     } catch (err) {
       console.error(err);
     }
@@ -1404,9 +1488,7 @@ function ViewRoadmapPage() {
           </h1>
 
           {allocationId && classId && (
-            <p className="w-fit rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              Assigned to this class
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 font-semibold text-blue-700">Roadmap for {allocationClassName || "this class"}</span><button type="button" onClick={() => navigate(`/classes/${encodeURIComponent(classId)}/roadmaps/${encodeURIComponent(allocationId)}?tab=learning-plan`)} className="font-semibold text-[var(--accent)] underline">Back to Learning Plan</button></div>
           )}
 
           {roadmap?.description && (
@@ -2032,19 +2114,62 @@ function ViewRoadmapPage() {
           </div>
         )}
 
-        {isOutlineOpen && (
-          <div
-            className="fixed inset-0 z-[110] bg-black/35"
-            onClick={() => setIsOutlineOpen(false)}
-          />
-        )}
-
-        <div
-          className={`fixed inset-y-0 left-0 z-[120] flex w-[420px] max-w-[94vw] flex-col transform transition-transform duration-300 ease-out bg-white border-r border-ink-200 ${
-            isOutlineOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-          style={{ boxShadow: "4px 0 24px rgba(0,0,0,0.07)" }}
-        >
+        {createPortal(
+        <AnimatePresence initial={false}>
+        {isOutlineOpen && <>
+        <motion.div key="outline-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-3 sm:p-6" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsOutlineOpen(false);
+          }} />
+        <motion.div key="outline-dialog" ref={outlineDialogRef} role="dialog" aria-modal="true" aria-labelledby="outline-dialog-title" tabIndex={-1}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+          transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+          style={{ transformOrigin: `${outlineOrigin?.x ?? 50}% ${outlineOrigin?.y ?? 50}%` }}
+          className="fixed inset-0 z-[121] m-auto flex h-[min(92dvh,900px)] w-[min(96vw,1100px)] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl">
+          {userRole === "STUDENT" && id ? (
+            <>
+            <div className="flex shrink-0 items-center justify-between border-b border-ink-200 px-5 py-3">
+              <h2 id="outline-dialog-title" className="text-base font-semibold text-ink-900">Learning Plan</h2>
+              <button ref={outlineCloseButtonRef} type="button" onClick={() => setIsOutlineOpen(false)} aria-label="Close Learning Plan" className="rounded-lg p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                <IoCloseSharp className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <StudentLearningPlan
+                roadmapId={roadmap?.id ?? id}
+                classId={classId}
+                allocationId={allocationId}
+                refreshKey={outlineProgressRevision}
+                onProgressChange={() => { void refreshTracking(); }}
+                onOpenNode={(nodeId, section) => {
+                  setIsOutlineOpen(false);
+                  const nonce = Date.now();
+                  setFocusRequest({ nodeId, nonce });
+                  setContinueRequest({ nodeId, nonce, section });
+                }}
+                onOpenActivity={async item => {
+                  const params = new URLSearchParams();
+                  if (allocationId) params.set("allocationId", allocationId);
+                  params.set("logicalActivityId", item.logicalActivityId);
+                  if (item.assetType === "QUIZ") navigate(`/quizzes/${encodeURIComponent(item.assetId)}/attempt?${params.toString()}`);
+                  else if (item.assetType === "ASSIGNMENT") navigate(`/roadmap/${encodeURIComponent(roadmap?.id ?? id)}/assignments/${encodeURIComponent(item.assetId)}/submit?${params.toString()}`, { state: { returnTo: `${location.pathname}${location.search}` } });
+                  else {
+                    try {
+                      const result = allocationId
+                        ? await FlashcardService.startSession(item.assetId, allocationId, item.logicalActivityId)
+                        : await FlashcardService.startPublishedSession(roadmap?.id ?? id, item.assetId);
+                      if (result.result) navigate(`/flashcards/study/${encodeURIComponent(result.result.id)}`);
+                      else toast.error("This flashcard set is unavailable.");
+                    } catch { toast.error("This flashcard set is unavailable."); }
+                  }
+                }}
+              />
+            </div>
+            </>
+          ) : <>
           {/* Panel header */}
           <div className="shrink-0 px-5 pt-5 pb-4 bg-gray-50 border-b border-ink-200">
             <div className="flex items-center justify-between">
@@ -2052,13 +2177,15 @@ function ViewRoadmapPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.3em] text-ink-400">
                   Navigator
                 </p>
-                <h3 className="mt-0.5 text-sm font-semibold text-ink-900">
+                <h3 id="outline-dialog-title" className="mt-0.5 text-sm font-semibold text-ink-900">
                   Roadmap Outline
                 </h3>
               </div>
               <button
+                ref={outlineCloseButtonRef}
                 type="button"
                 onClick={() => setIsOutlineOpen(false)}
+                aria-label="Close Roadmap Outline"
                 className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
               >
                 <IoCloseSharp className="h-5 w-5" />
@@ -2218,6 +2345,8 @@ function ViewRoadmapPage() {
                     <section key={group.key}>
                       <button
                         type="button"
+                        aria-expanded={!isCollapsed}
+                        aria-controls={`outline-group-${group.key}`}
                         onClick={() => handleToggleOutlineSection(group.key)}
                         className="mb-2 flex w-full items-center gap-2"
                       >
@@ -2233,8 +2362,14 @@ function ViewRoadmapPage() {
                         </span>
                       </button>
 
+                      <AnimatePresence initial={false}>
                       {!isCollapsed && (
-                        <div className="ml-2.5 space-y-1 border-l border-ink-200 pl-3">
+                        <motion.div id={`outline-group-${group.key}`} key={`outline-group-${group.key}`}
+                          initial={reduceMotion ? false : { height: 0, opacity: 0, y: -6 }}
+                          animate={{ height: "auto", opacity: 1, y: 0 }}
+                          exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0, y: -6 }}
+                          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+                          className="ml-2.5 space-y-1 overflow-hidden border-l border-ink-200 pl-3">
                           {group.nodes.map((node) => {
                             const isActive = node.id === activeOutlineNodeId;
                             const trackingStatus = node.data?.trackingStatus as string | undefined;
@@ -2282,15 +2417,21 @@ function ViewRoadmapPage() {
                               </div>
                             );
                           })}
-                        </div>
+                        </motion.div>
                       )}
+                      </AnimatePresence>
                     </section>
                   );
                 })}
               </div>
             )}
           </div>
-        </div>
+          </>}
+        </motion.div>
+        </>}
+        </AnimatePresence>,
+        document.body,
+        )}
 
         {/* Roadmap Content */}
         <div
@@ -2313,7 +2454,14 @@ function ViewRoadmapPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsOutlineOpen(true)}
+                      onClick={(event) => {
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setOutlineOrigin({
+                          x: Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100),
+                          y: Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100),
+                        });
+                        setIsOutlineOpen(true);
+                      }}
                       className="flex items-center gap-2 rounded-xl border border-ink-300 bg-white px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:border-ink-900 hover:text-ink-900"
                     >
                       <HiOutlineDocumentText className="h-4 w-4" />
@@ -2432,6 +2580,7 @@ function ViewRoadmapPage() {
                 onActiveNodeChange={setActiveOutlineNodeId}
                 onTrackingChange={refreshTracking}
                 contentReadOnly={Boolean(allocationId)}
+                learningMode={!isCommunityPreview}
                 allowWheelPan={
                   isFullscreen || isViewFullscreen || interactionMode === "pan"
                 }

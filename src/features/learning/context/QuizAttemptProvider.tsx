@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { updateQuizAnswer } from "../utils/quiz-answer";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type {
   QuestionAttempt,
   QuizAnswerPayload,
@@ -85,7 +85,12 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
   children,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { quizId } = useParams<{ quizId: string }>();
+  const returnToState = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo = typeof returnToState === "string" && returnToState.startsWith("/")
+    ? returnToState
+    : undefined;
   const [searchParams] = useSearchParams();
   const allocationId = searchParams.get("allocationId") ?? undefined;
   const logicalActivityId = searchParams.get("logicalActivityId") ?? undefined;
@@ -101,6 +106,7 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [gradingPending, setGradingPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<QuizAttemptMode | null>(null);
 
@@ -433,6 +439,8 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
 
     try {
       setIsSubmitting(true);
+      setError(null);
+      setGradingPending(false);
 
       // Cancel any pending auto-save
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -450,10 +458,17 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
       );
 
       const resultId = response.result?.resultId;
-      if (resultId) {
-        navigate(`/quizzes/${quizId}/results/${resultId}`, {
-          state: { roadmapId: attemptState.quiz?.roadmapId },
+      const gradingStatus = response.result?.gradingStatus ?? "SUBMITTED";
+      if (resultId && gradingStatus === "SUBMITTED") {
+        const resultParams = new URLSearchParams();
+        if (allocationId) resultParams.set("allocationId", allocationId);
+        if (logicalActivityId) resultParams.set("logicalActivityId", logicalActivityId);
+        navigate(`/quizzes/${quizId}/results/${resultId}${resultParams.size ? `?${resultParams.toString()}` : ""}`, {
+          state: { roadmapId: attemptState.quiz?.roadmapId, returnTo },
         });
+      } else if (gradingStatus === "AI_PENDING" || gradingStatus === "CREDIT_PENDING") {
+        setGradingPending(true);
+        setIsSubmitting(false);
       } else {
         navigate(-1);
       }
@@ -463,17 +478,25 @@ export const QuizAttemptProvider: React.FC<QuizAttemptProviderProps> = ({
       setError(getErrorMessage(err));
       setIsSubmitting(false);
     }
-  }, [attemptState.attemptId, attemptState.answers, navigate, quizId]);
+  }, [attemptState.attemptId, attemptState.answers, attemptState.quiz?.roadmapId, allocationId, logicalActivityId, navigate, quizId, returnTo]);
+
+  // If a learner refreshes while AI grading or credit retry is pending, resume that submission.
+  useEffect(() => {
+    if (mode === "CONTINUE" && attemptState.attemptId && attemptState.attemptStatus === "GRADING") {
+      void submitQuiz();
+    }
+  }, [mode, attemptState.attemptId, attemptState.attemptStatus, submitQuiz]);
 
   const handleTimeUp = useCallback(() => {
-    // Time limits removed — quiz is for review/practice only
-  }, []);
+    void submitQuiz();
+  }, [submitQuiz]);
 
   // ──────────────── Context value ────────────────
   const value: QuizAttemptContextState = {
     attempt: attemptState,
     isLoading,
     isSubmitting,
+    gradingPending,
     error,
     currentQuestion,
     currentQuestionIndex,

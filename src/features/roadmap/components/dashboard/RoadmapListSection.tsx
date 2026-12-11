@@ -3,6 +3,7 @@ import { IoSearch } from "react-icons/io5";
 import RoadmapItemSkeleton from "../roadmap-item/RoadmapItemSkeleton";
 import RoadmapPagination from "./RoadmapPagination";
 import { roadmapPanelId, roadmapTabId, type RoadmapTabId } from "./roadmap-tab-ids";
+import DirectionalTabPanel from "../../../../components/Transitions/DirectionalTabPanel";
 
 type Pagination = {
   page: number;
@@ -59,7 +60,7 @@ export default function RoadmapListSection({
   const { page, totalPages, totalElements, onPage } = pagination;
   const showSkeleton = isLoading && isEmpty;
 
-  return (
+  const panel = (
     <section
       id={roadmapPanelId(tab)}
       role={inTabs ? "tabpanel" : "region"}
@@ -131,4 +132,6 @@ export default function RoadmapListSection({
       )}
     </section>
   );
+
+  return inTabs ? <DirectionalTabPanel activeIndex={tab === "my" ? 0 : 1}>{panel}</DirectionalTabPanel> : panel;
 }

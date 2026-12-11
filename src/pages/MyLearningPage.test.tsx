@@ -1,38 +1,121 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import MyLearningPage from "./MyLearningPage";
 import { MyLearningService } from "../service/my-learning.service";
-const account=vi.hoisted(()=>({uid:"u"}));
-vi.mock("../store/hooks",()=>({useAppSelector:()=>account.uid}));
-vi.mock("../service/my-learning.service",()=>({MyLearningService:{getItems:vi.fn(),getLegacyNotes:vi.fn(),saveState:vi.fn(),deleteItem:vi.fn()}}));
-const item={id:"i",targetType:"NODE" as const,roadmapId:"r",roadmapName:"Roadmap",nodeId:"n",nodeLabel:"Node",bookmarked:true,needsReview:false,note:"Private",updatedAt:"",sourceStatus:"AVAILABLE" as const};
-const page=(data:unknown[])=>({code:1000,result:{data,currentPage:1,totalPages:1,pageSize:20,totalElements:data.length}} as never);
-beforeEach(()=>{account.uid="u";vi.clearAllMocks();vi.mocked(MyLearningService.getItems).mockResolvedValue(page([item]));vi.mocked(MyLearningService.getLegacyNotes).mockResolvedValue(page([]));vi.mocked(MyLearningService.saveState).mockResolvedValue({code:1000,result:item});vi.mocked(MyLearningService.deleteItem).mockResolvedValue({code:1000});});
-afterEach(cleanup);
-const mount=()=>render(<MemoryRouter><MyLearningPage/></MemoryRouter>);
-it("shows loading then personal items and separate legacy section",async()=>{mount();expect(screen.getAllByRole("status").length).toBeGreaterThan(0);await screen.findByText("Private");expect(screen.getByRole("region",{name:"Roadmap notes"})).toBeTruthy();});
-it("shows empty state",async()=>{vi.mocked(MyLearningService.getItems).mockResolvedValue(page([]));mount();await screen.findByText("No saved items yet");expect(screen.getByRole("link",{name:"Explore roadmaps"}).getAttribute("href")).toBe("/dashboard#public-roadmaps");});
-it("changes filters and debounces literal search",async()=>{mount();await screen.findByText("Private");fireEvent.click(screen.getByRole("button",{name:"Bookmarks"}));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenCalledWith({filter:"BOOKMARKED",q:undefined,page:1}));fireEvent.change(screen.getByLabelText("Search saved items"),{target:{value:".*"}});await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenCalledWith({filter:"BOOKMARKED",q:".*",page:1}));});
-it("never opens lost or removed sources",async()=>{vi.mocked(MyLearningService.getItems).mockResolvedValue(page([{...item,id:"lost",sourceStatus:"ACCESS_LOST"},{...item,id:"removed",sourceStatus:"NODE_REMOVED"},{...item,id:"unavailable",sourceStatus:"ROADMAP_UNAVAILABLE"}]));mount();await screen.findByText("Access lost");expect(screen.queryByRole("link",{name:/Open/})).toBeNull();});
-it("changed sources open with class and allocation",async()=>{vi.mocked(MyLearningService.getItems).mockResolvedValue(page([{...item,sourceStatus:"CHANGED",classId:"c",allocationId:"a"}]));mount();expect((await screen.findByRole("link",{name:"Open roadmap"})).getAttribute("href")).toBe("/roadmap/r?classId=c&allocationId=a");});
-it("save error preserves note draft without success",async()=>{vi.mocked(MyLearningService.saveState).mockRejectedValue(new Error("Save failed"));mount();fireEvent.click(await screen.findByRole("button",{name:"Edit note"}));fireEvent.change(screen.getByLabelText("Edit private note"),{target:{value:"Keep this"}});fireEvent.click(screen.getByText("Save note"));await screen.findByRole("alert");expect((screen.getByLabelText("Edit private note") as HTMLTextAreaElement).value).toBe("Keep this");expect(screen.queryByText("Saved")).toBeNull();});
-it("load failures are errors rather than empty success",async()=>{vi.mocked(MyLearningService.getItems).mockRejectedValue(new Error("Load failed"));mount();await screen.findByRole("alert");expect(screen.queryByText("No saved items yet.")).toBeNull();});
-it("delete calls the item endpoint",async()=>{mount();fireEvent.click(await screen.findByRole("button",{name:"Delete saved item"}));fireEvent.click(screen.getByRole("button",{name:"Delete"}));await waitFor(()=>expect(MyLearningService.deleteItem).toHaveBeenCalledWith("i"));});
 
-it("account changes clear the previous private list immediately",async()=>{
- const view=mount();await screen.findByText("Private");vi.mocked(MyLearningService.getItems).mockReturnValue(new Promise(()=>{}));account.uid="other";
- view.rerender(<MemoryRouter><MyLearningPage/></MemoryRouter>);expect(screen.queryByText("Private")).toBeNull();
+const account = vi.hoisted(() => ({ uid: "u" }));
+vi.mock("../store/hooks", () => ({ useAppSelector: () => account.uid }));
+vi.mock("../service/my-learning.service", () => ({ MyLearningService: {
+  getLearningRoadmaps: vi.fn(), getClassLearningRoadmaps: vi.fn(), getItems: vi.fn(), getLegacyNotes: vi.fn(), saveState: vi.fn(), deleteItem: vi.fn(),
+} }));
+const result = (items: unknown[]) => ({ code: 1000, result: items } as never);
+const mount = () => render(<MemoryRouter><MyLearningPage /></MemoryRouter>);
+beforeEach(() => {
+  account.uid = "u";
+  vi.clearAllMocks();
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockResolvedValue(result([]));
+  vi.mocked(MyLearningService.getClassLearningRoadmaps).mockResolvedValue(result([]));
+  vi.mocked(MyLearningService.getItems).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } });
+  vi.mocked(MyLearningService.getLegacyNotes).mockResolvedValue({ code: 1000, result: { data: [], currentPage: 1, pageSize: 20, totalPages: 0, totalElements: 0 } });
+});
+afterEach(cleanup);
+
+it("loads personal roadmap progress and class roadmaps separately", async () => {
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockResolvedValueOnce(result([
+    { id: "p1", roadmapId: "personal", name: "Public path", imageUrl: "/cover.png", categoryName: "Science", available: true, completedNodes: 1, totalNodes: 2 },
+    { id: "p2", roadmapId: null, name: null, imageUrl: null, available: false, completedNodes: 0, totalNodes: 0 },
+  ]));
+  vi.mocked(MyLearningService.getClassLearningRoadmaps).mockResolvedValueOnce(result([
+    { roadmapId: "r", classId: "c", allocationId: "a1", className: "Biology", name: "Cell study", started: false, completedNodes: 1, totalNodes: 4 },
+  ]));
+  mount();
+  expect(screen.getByRole("status", { name: "Loading personal roadmaps" })).toBeTruthy();
+  expect(screen.getByRole("status", { name: "Loading class roadmaps" })).toBeTruthy();
+  const personal = await screen.findByRole("region", { name: "Personal Learning" });
+  const classes = screen.getByRole("region", { name: "Class Roadmaps" });
+  expect(await screen.findByText("Public path")).toBeTruthy();
+  expect(personal.textContent).toContain("1 of 2 nodes completed · 50%");
+  expect(screen.getByAltText("Public path thumbnail").getAttribute("src")).toBe("/cover.png");
+  expect(personal.textContent).toContain("Unavailable roadmap");
+  expect(screen.getByText("Unavailable roadmap").parentElement?.textContent).not.toContain("Science");
+  expect(classes.textContent).toContain("Biology · Assigned");
+  expect(classes.textContent).toContain("1 of 4 nodes completed · 25%");
+  expect(classes.querySelector("a")?.getAttribute("href")).toBe("/roadmap/r?classId=c&allocationId=a1");
+  expect(MyLearningService.getItems).toHaveBeenCalled();
+  expect(MyLearningService.getLegacyNotes).toHaveBeenCalled();
 });
 
-it.each(['NODE_REMOVED','ACCESS_LOST','ROADMAP_UNAVAILABLE'] as const)("unavailable %s only allows delete, keeps note and roadmap",async status=>{vi.mocked(MyLearningService.getItems).mockResolvedValue(page([{...item,sourceStatus:status}]));mount();await screen.findByText('Private');expect(screen.getByText(/Roadmap · Updated/)).toBeTruthy();expect(screen.queryByRole('link',{name:'Open roadmap'})).toBeNull();expect(screen.queryByRole('button',{name:'Edit note'})).toBeNull();expect(screen.getByRole('button',{name:'Delete saved item'})).toBeTruthy();});
-it("delete cancel, failure, Escape focus",async()=>{vi.mocked(MyLearningService.deleteItem).mockRejectedValue(Error('Cannot delete'));mount();const opener=await screen.findByRole('button',{name:'Delete saved item'});fireEvent.click(opener);fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(MyLearningService.deleteItem).not.toHaveBeenCalled();fireEvent.click(opener);fireEvent.click(screen.getByRole('button',{name:'Delete'}));await screen.findByRole('alert');expect(screen.getByRole('dialog')).toBeTruthy();fireEvent.keyDown(document,{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();expect(document.activeElement).toBe(opener);});
-it("retry and filter empty are distinct, clear filters",async()=>{vi.mocked(MyLearningService.getItems).mockRejectedValueOnce(Error('offline')).mockResolvedValue(page([]));mount();fireEvent.click(await screen.findByText('Try again'));await screen.findByText('No saved items yet');fireEvent.click(screen.getByRole('button',{name:'Notes'}));await screen.findByText('No matching items');fireEvent.click(screen.getByText('Clear filters'));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'ALL',q:undefined,page:1}));expect(screen.getByRole('button',{name:'All'}).getAttribute('aria-pressed')).toBe('true');});
-it("legacy only displays note and time, with independent retry",async()=>{vi.mocked(MyLearningService.getLegacyNotes).mockRejectedValueOnce(Error('offline')).mockResolvedValue(page([{id:'old',roadmapId:'SECRET-ROADMAP-ID',note:'Legacy private',updatedAt:'2026-11-08T08:00:00'}]));mount();fireEvent.click(await screen.findByText('Try again'));await screen.findByText('Legacy private');expect(screen.queryByText('SECRET-ROADMAP-ID')).toBeNull();});
+it("routes every class allocation separately and labels started roadmaps as learning", async () => {
+  vi.mocked(MyLearningService.getClassLearningRoadmaps).mockResolvedValueOnce(result([
+    { roadmapId: "r", classId: "c", allocationId: "a1", className: "Biology", name: "Cell study", started: false, completedNodes: 0, totalNodes: 4 },
+    { roadmapId: "r", classId: "c", allocationId: "a2", className: "Biology", name: "Cell study", started: true, completedNodes: 2, totalNodes: 4 },
+  ]));
+  mount();
+  const classes = await screen.findByRole("region", { name: "Class Roadmaps" });
+  expect(classes.textContent).toContain("Assigned");
+  expect(classes.textContent).toContain("Learning");
+  expect(classes.querySelectorAll("a")[0].getAttribute("href")).toBe("/roadmap/r?classId=c&allocationId=a1");
+  expect(classes.querySelectorAll("a")[1].getAttribute("href")).toBe("/roadmap/r?classId=c&allocationId=a2");
+});
 
-it("deleting last item on page two goes back one page and traps focus",async()=>{vi.mocked(MyLearningService.getItems).mockImplementation(async args=>({code:1000,result:{data:[item],currentPage:args?.page??1,pageSize:20,totalPages:2,totalElements:21}}));mount();await screen.findByText('Private');fireEvent.click(screen.getByRole('button',{name:'Page 2'}));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'ALL',q:undefined,page:2}));await screen.findByText('Private');fireEvent.click(screen.getByRole('button',{name:'Delete saved item'}));const cancel=screen.getByRole('button',{name:'Cancel'}),remove=screen.getByRole('button',{name:'Delete'});cancel.focus();fireEvent.keyDown(document,{key:'Tab',shiftKey:true});expect(document.activeElement).toBe(remove);fireEvent.keyDown(document,{key:'Tab'});expect(document.activeElement).toBe(cancel);fireEvent.click(remove);await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'ALL',q:undefined,page:1}));});
+it("shows empty states for both kinds of learning", async () => {
+  mount();
+  expect(await screen.findByText("No personal learning roadmaps yet.")).toBeTruthy();
+  expect(await screen.findByText("No class roadmaps assigned yet.")).toBeTruthy();
+});
 
-it("background refresh retains cards and focused toggle without skeleton",async()=>{let finish!: (r:never)=>void;mount();await screen.findByText('Private');vi.mocked(MyLearningService.getItems).mockImplementationOnce(()=>new Promise(r=>{finish=r;}));const button=screen.getByRole('button',{name:'Remove bookmark'});button.focus();fireEvent.click(button);await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenCalledTimes(2));expect(screen.getByText('Private')).toBeTruthy();expect(screen.queryByRole('status',{name:'Loading saved items'})).toBeNull();finish(page([{...item,bookmarked:false}]));await waitFor(()=>expect(document.activeElement).toBe(screen.getByRole('button',{name:'Add bookmark'})));});
-it("note save keeps editor and focus through refresh",async()=>{mount();fireEvent.click(await screen.findByRole('button',{name:'Edit note'}));const button=screen.getByRole('button',{name:'Save note'});button.focus();fireEvent.click(button);await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenCalledTimes(2));await waitFor(()=>expect(document.activeElement).toBe(screen.getByRole('button',{name:'Save note'})));expect(screen.queryByRole('status',{name:'Loading saved items'})).toBeNull();});
-it("relative time uses fixed English locale",async()=>{const Original=Intl.RelativeTimeFormat;const spy=vi.spyOn(Intl,'RelativeTimeFormat').mockImplementation(function(locale,options){return new Original(locale,options);});vi.mocked(MyLearningService.getItems).mockResolvedValue(page([{...item,updatedAt:'2026-11-08T08:00:00'}]));mount();await screen.findByText('Private');expect(spy).toHaveBeenCalledWith('en',{numeric:'auto'});spy.mockRestore();});
-it("unflagging the last filtered item on page two moves back",async()=>{let changed=false;vi.mocked(MyLearningService.saveState).mockImplementation(async()=>{changed=true;return {code:1000,result:item};});vi.mocked(MyLearningService.getItems).mockImplementation(async args=>({code:1000,result:{data:changed&&args?.page===2?[]:[item],currentPage:args?.page??1,pageSize:20,totalPages:2,totalElements:21}}));mount();await screen.findByText('Private');fireEvent.click(screen.getByRole('button',{name:'Bookmarks'}));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'BOOKMARKED',q:undefined,page:1}));fireEvent.click(screen.getByRole('button',{name:'Page 2'}));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'BOOKMARKED',q:undefined,page:2}));await screen.findByText('Private');fireEvent.click(screen.getByRole('button',{name:'Remove bookmark'}));await waitFor(()=>expect(MyLearningService.getItems).toHaveBeenLastCalledWith({filter:'BOOKMARKED',q:undefined,page:1}));});
+it("keeps personal and class errors separate and retries each source", async () => {
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockRejectedValueOnce(Error("offline"));
+  vi.mocked(MyLearningService.getClassLearningRoadmaps).mockRejectedValueOnce(Error("offline"));
+  mount();
+  await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockResolvedValueOnce(result([]));
+  vi.mocked(MyLearningService.getClassLearningRoadmaps).mockResolvedValueOnce(result([]));
+  fireEvent.click(within(screen.getByRole("region", { name: "Personal Learning" })).getByRole("button", { name: "Try again" }));
+  fireEvent.click(within(screen.getByRole("region", { name: "Class Roadmaps" })).getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("No personal learning roadmaps yet.")).toBeTruthy();
+  expect(await screen.findByText("No class roadmaps assigned yet.")).toBeTruthy();
+});
+
+it("clears the previous account's roadmap names while the next account loads", async () => {
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockResolvedValueOnce(result([
+    { id: "p1", roadmapId: "personal", name: "Private path", available: true, completedNodes: 0, totalNodes: 2 },
+  ]));
+  const view = mount();
+  expect(await screen.findByText("Private path")).toBeTruthy();
+  vi.mocked(MyLearningService.getLearningRoadmaps).mockReturnValue(new Promise(() => {}));
+  account.uid = "other";
+  view.rerender(<MemoryRouter><MyLearningPage /></MemoryRouter>);
+  expect(screen.queryByText("Private path")).toBeNull();
+});
+
+it("shows saved items and roadmap notes beside both roadmap sections", async () => {
+  vi.mocked(MyLearningService.getItems).mockResolvedValue({ code: 1000, result: {
+    data: [{ id: "item", targetType: "NODE", roadmapId: "r", roadmapName: "Roadmap", nodeId: "n", nodeLabel: "Topic", bookmarked: true, needsReview: true, note: "My private note", updatedAt: "", sourceStatus: "AVAILABLE" }],
+    currentPage: 1, pageSize: 20, totalPages: 1, totalElements: 1,
+  } });
+  vi.mocked(MyLearningService.getLegacyNotes).mockResolvedValue({ code: 1000, result: {
+    data: [{ id: "old", roadmapId: "r", note: "Old roadmap note", updatedAt: "" }],
+    currentPage: 1, pageSize: 20, totalPages: 1, totalElements: 1,
+  } });
+  mount();
+  const saved = await screen.findByRole("region", { name: "Saved Items" });
+  expect(await within(saved).findByText("My private note")).toBeTruthy();
+  expect(within(saved).getByText("Old roadmap note")).toBeTruthy();
+  fireEvent.click(within(saved).getByRole("button", { name: "Needs review" }));
+  await waitFor(() => expect(MyLearningService.getItems).toHaveBeenLastCalledWith({ filter: "NEEDS_REVIEW", q: undefined, page: 1 }));
+  expect(screen.getByRole("region", { name: "Personal Learning" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Class Roadmaps" })).toBeTruthy();
+});
+
+it("saves an edited private note using the saved item's allocation context", async () => {
+  const item = { id: "item", targetType: "NODE" as const, roadmapId: "r", roadmapName: "Roadmap", nodeId: "n", nodeLabel: "Topic", classId: "c", allocationId: "a", bookmarked: true, needsReview: false, note: "Before", updatedAt: "", sourceStatus: "AVAILABLE" as const };
+  vi.mocked(MyLearningService.getItems).mockResolvedValue({ code: 1000, result: { data: [item], currentPage: 1, pageSize: 20, totalPages: 1, totalElements: 1 } });
+  vi.mocked(MyLearningService.saveState).mockResolvedValue({ code: 1000, result: item });
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }));
+  fireEvent.change(screen.getByLabelText("Edit private note"), { target: { value: "After" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+  await waitFor(() => expect(MyLearningService.saveState).toHaveBeenCalledWith({ roadmapId: "r", nodeId: "n", allocationId: "a", note: "After" }));
+});

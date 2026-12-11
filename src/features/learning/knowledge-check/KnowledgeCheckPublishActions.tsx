@@ -10,7 +10,6 @@ export default function KnowledgeCheckPublishActions({ draft, blocked, onPublish
   useEffect(() => { onBusyChange?.(busy); return () => onBusyChange?.(false); }, [busy, onBusyChange]);
   const [title, setTitle] = useState("");
   const [duration, setDuration] = useState("20");
-  const [attempts, setAttempts] = useState("1");
   const [quizRequired, setQuizRequired] = useState("");
   const [cardRequired, setCardRequired] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +26,7 @@ export default function KnowledgeCheckPublishActions({ draft, blocked, onPublish
     setBusy(true); setError("");
     try {
       const result = await publicationApi.publish(draft, {title: title.trim(), durationMinutes: quiz && duration ? Number(duration) : null,
-        maxAttempts: quiz && attempts ? Number(attempts) : null, quizRequired: quiz ? quizRequired === "required" : null, flashcardRequired: cards ? cardRequired === "required" : null});
+        maxAttempts: null, quizRequired: quiz ? quizRequired === "required" : null, flashcardRequired: cards ? cardRequired === "required" : null});
       setReceipt(result); onPublished?.(result);
     } catch { setError("Publication failed. Nothing is confirmed as published. Retry with the same settings, or reload and approve the current draft."); }
     finally { setBusy(false); }
@@ -45,10 +44,10 @@ export default function KnowledgeCheckPublishActions({ draft, blocked, onPublish
       {!approved ? <button className={field} disabled={!reviewed} onClick={() => void approve()}>Approve saved draft</button> : <>
         <p>Approved revision {draft.editRevision ?? 0}. Configure publication below.</p>
         <label className="grid gap-1">Published title<input className={field} maxLength={200} value={title} onChange={e=>setTitle(e.target.value)} /></label>
-        {quiz && <div className="flex flex-wrap gap-3"><label className="grid gap-1">Duration (minutes)<input className={field} type="number" min={1} value={duration} onChange={e=>setDuration(e.target.value)} /></label><label className="grid gap-1">Max attempts<input className={field} type="number" min={1} value={attempts} onChange={e=>setAttempts(e.target.value)} /></label></div>}
+        {quiz && <label className="grid gap-1">Duration (minutes)<input className={field} type="number" min={1} value={duration} onChange={e=>setDuration(e.target.value)} /></label>}
         {quiz && <label className="grid gap-1">Quiz requirement<select className={field} value={quizRequired} onChange={e=>setQuizRequired(e.target.value)}><option value="">Choose default</option><option value="optional">Optional</option><option value="required">Required</option></select></label>}
         {cards && <label className="grid gap-1">Flashcard requirement<select className={field} value={cardRequired} onChange={e=>setCardRequired(e.target.value)}><option value="">Choose default</option><option value="optional">Optional</option><option value="required">Required</option></select></label>}
-        <button className={`${field} bg-[var(--primary)] font-semibold text-[var(--primary-fg)]`} disabled={!reviewed || !title.trim() || (quiz && (!quizRequired || (duration !== "" && Number(duration) < 1) || (attempts !== "" && Number(attempts) < 1))) || (cards && !cardRequired)} onClick={()=>void publish()}>Publish for learners</button>
+        <button className={`${field} bg-[var(--primary)] font-semibold text-[var(--primary-fg)]`} disabled={!reviewed || !title.trim() || (quiz && (!quizRequired || (duration !== "" && Number(duration) < 1))) || (cards && !cardRequired)} onClick={()=>void publish()}>Publish for learners</button>
       </>}
     </fieldset>}
     {busy && <p role="status">{approved ? "Publishing…" : "Approving…"}</p>}

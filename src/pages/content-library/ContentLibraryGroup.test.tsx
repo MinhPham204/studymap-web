@@ -1,9 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ContentLibraryGroup from "./ContentLibraryGroup";
 import { ContentLibraryService } from "../../service/content-library.service";
 
-vi.mock("../LearningMaterialsPage", () => ({ MaterialsWorkspace: ({ kind }: { kind: string }) => <div>AI source for {kind}</div> }));
+vi.mock("../LearningMaterialsPage", () => ({ MaterialsWorkspace: (props: { kind: string; onQuizGenerated?: (draft: { id: string; items: never[] }) => void }) => <div>AI source for {props.kind}<button onClick={() => props.onQuizGenerated?.({ id: "preview", items: [] })}>Send generated quiz</button></div> }));
+
+function LocationProbe() { const location = useLocation(); return <output data-testid="route-state">{location.pathname}|{JSON.stringify(location.state)}</output>; }
+function render(ui: React.ReactNode) { return rtlRender(<MemoryRouter><>{ui}<LocationProbe /></></MemoryRouter>); }
 
 describe("ContentLibraryGroup activity creation", () => {
   beforeEach(() => { vi.spyOn(ContentLibraryService, "list").mockResolvedValue({ result: { data: [], page: 0, size: 50, totalElements: 0, totalPages: 0 } } as never); });
@@ -42,4 +46,15 @@ describe("ContentLibraryGroup activity creation", () => {
       expect(onCreate).not.toHaveBeenCalled();
     },
   );
+  it("sends AI Quiz questions to QuizQuestionsPage without creating a library asset", async () => {
+    const onCreate = vi.fn();
+    render(<ContentLibraryGroup kind="QUIZ" refreshKey={0} busy={false} roadmaps={[]} onCountChange={() => {}} onOpen={() => {}} onAttach={() => {}} onCopy={() => {}} onRemove={() => {}} onCreate={onCreate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Create Quiz" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate with AI" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send generated quiz" }));
+    await waitFor(() => expect(screen.getByTestId("route-state").textContent).toContain("/quizzes/new/questions"));
+    expect(screen.getByTestId("route-state").textContent).toContain('"context":"LIBRARY"');
+    expect(screen.getByTestId("route-state").textContent).toContain('"copyQuizQuestions":[]');
+    expect(onCreate).not.toHaveBeenCalled();
+  });
 });

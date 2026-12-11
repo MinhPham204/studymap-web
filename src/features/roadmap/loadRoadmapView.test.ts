@@ -1,39 +1,63 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { RoadmapService } from "../../service/roadmap.service";
-import { loadRoadmapView } from "./loadRoadmapView";
+import { loadRoadmapView, startAllocationLearning } from "./loadRoadmapView";
+import { MyLearningService } from "../../service/my-learning.service";
 
 vi.mock("../../service/roadmap.service", () => ({ RoadmapService: {
-  getRoadmapById: vi.fn(), getRoadmapDraft: vi.fn(), getCurrentPublishedRoadmap: vi.fn(),
+  getRoadmapById: vi.fn(), getRoadmapDraft: vi.fn(), getCurrentPublishedRoadmap: vi.fn(), getTracking: vi.fn(),
 } }));
+vi.mock("../../service/my-learning.service", () => ({ MyLearningService: { startRoadmap: vi.fn() } }));
 
-beforeEach(() => { vi.resetAllMocks(); });
+beforeEach(() => { vi.resetAllMocks(); vi.mocked(MyLearningService.startRoadmap).mockResolvedValue({ code: 1000, result: true }); });
 
-it.each(["OWNER", "EDIT"])("opens the draft in the viewer for %s without requesting Published", async permission => {
+it.each(["OWNER", "EDIT", "VIEW"])("uses Published in Learning Mode for %s permission", async permission => {
   vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: {
-    id: "roadmap", name: "Old", permission, ownerId: "author", nodes: [], edges: [],
-  } } as never);
-  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({ code: 1000, result: {
-    name: "Current draft", nodes: [{ nodeId: "draft-topic" }], edges: [], category: null,
-  } } as never);
-  expect((await loadRoadmapView("roadmap")).result).toMatchObject({ name: "Current draft", permission, nodes: [{ nodeId: "draft-topic" }] });
-  expect(RoadmapService.getCurrentPublishedRoadmap).not.toHaveBeenCalled();
-});
-
-it("keeps viewer content Published and retains learner tracking", async () => {
-  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: {
-    permission: "VIEW", nodes: [{ nodeId: "topic", trackingStatus: "DONE" }],
+    permission, nodes: [{ nodeId: "topic", trackingStatus: "DONE" }],
   } } as never);
   vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: {
-    name: "Published course", nodes: [{ nodeId: "topic", label: "Published topic" }], edges: [], category: null,
+    name: "Published course", nodes: [{ nodeId: "topic", label: "Published topic", content: "<p>Published</p>" }], edges: [], category: null,
   } } as never);
-  expect((await loadRoadmapView("roadmap")).result).toMatchObject({ name: "Published course", nodes: [{ label: "Published topic", trackingStatus: "DONE" }] });
+  vi.mocked(RoadmapService.getTracking).mockResolvedValue({ code: 1000, result: { nodeTrackingStatus: [{ nodeId: "topic", trackingStatus: "DONE" }] } } as never);
+  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({ code: 1000, result: {
+    name: "Different draft", nodes: [{ nodeId: "topic", content: "<p>Draft</p>" }], edges: [], category: null,
+  } } as never);
+  expect((await loadRoadmapView("roadmap")).result).toMatchObject({ name: "Published course", nodes: [{ label: "Published topic", content: "<p>Published</p>", trackingStatus: "DONE" }] });
   expect(RoadmapService.getRoadmapDraft).not.toHaveBeenCalled();
 });
 
-it("does not expose a draft to viewers when Published is missing", async () => {
-  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: { permission: "VIEW" } } as never);
+it("merges personal tracking by Published node identity and excludes removed nodes", async () => {
+  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: { nodes: [] } } as never);
+  vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { nodes: [{ nodeId: "kept" }, { nodeId: "new" }], edges: [] } } as never);
+  vi.mocked(RoadmapService.getTracking).mockResolvedValue({ code: 1000, result: { nodeTrackingStatus: [{ nodeId: "kept", trackingStatus: "DONE" }, { nodeId: "removed", trackingStatus: "DONE" }] } } as never);
+  expect((await loadRoadmapView("roadmap")).result.nodes).toMatchObject([{ nodeId: "kept", trackingStatus: "DONE" }, { nodeId: "new", trackingStatus: "PENDING" }]);
+});
+
+it("does not start personal learning when the route only opens the existing clone flow", async () => {
+  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: { permission: "OWNER" } } as never);
+  vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockResolvedValue({ code: 1000, result: { nodes: [], edges: [] } } as never);
+  vi.mocked(RoadmapService.getTracking).mockResolvedValue({ code: 1000, result: { nodeTrackingStatus: [] } } as never);
+  await loadRoadmapView("roadmap", { startLearning: false });
+  expect(MyLearningService.startRoadmap).not.toHaveBeenCalled();
+});
+
+it("records each learner's allocation without adding markers for teacher management", async () => {
+  await startAllocationLearning("roadmap", "allocation-1", "STUDENT");
+  expect(MyLearningService.startRoadmap).toHaveBeenCalledWith("roadmap", "allocation-1");
+  vi.mocked(MyLearningService.startRoadmap).mockClear();
+  await startAllocationLearning("roadmap", "allocation-1", "TEACHER");
+  expect(MyLearningService.startRoadmap).not.toHaveBeenCalled();
+});
+
+it("keeps allocation workspace in an error state when the server rejects its start", async () => {
+  vi.mocked(MyLearningService.startRoadmap).mockResolvedValue({ code: 1000, result: false });
+  await expect(startAllocationLearning("roadmap", "allocation-1", "STUDENT")).rejects.toThrow("class learning session");
+});
+
+it.each(["OWNER", "EDIT", "VIEW"])("does not fall back to Draft when Published is missing for %s", async permission => {
+  vi.mocked(RoadmapService.getRoadmapById).mockResolvedValue({ code: 1000, result: { permission } } as never);
   const missing = { response: { status: 404, data: { code: 1039 } } };
   vi.mocked(RoadmapService.getCurrentPublishedRoadmap).mockRejectedValue(missing);
+  vi.mocked(RoadmapService.getRoadmapDraft).mockResolvedValue({ code: 1000, result: { name: "Draft", nodes: [] } } as never);
   await expect(loadRoadmapView("roadmap")).rejects.toBe(missing);
   expect(RoadmapService.getRoadmapDraft).not.toHaveBeenCalled();
 });

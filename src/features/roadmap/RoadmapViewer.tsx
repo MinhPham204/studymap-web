@@ -1,6 +1,7 @@
 import {
   Controls,
   MiniMap,
+  PanOnScrollMode,
   ReactFlow,
   type Edge,
   type Node,
@@ -11,8 +12,8 @@ import {
 
 import "@xyflow/react/dist/style.css";
 import "allotment/dist/style.css";
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CustomeNodeTypes } from "../../constants/roadmap-config";
 import type { NodeTracking, RoadmapPublishedResponse } from "../../types/dto/roadmap.dto";
@@ -27,6 +28,7 @@ import ContentView from "./components/right-panel/content/ContentView";
 
 const isTopicNode = (node: Node) =>
   node.data?.type === "TOPIC_NODE" || node.type === CustomeNodeTypes.RECTANGLE_TOPIC;
+type LearningWorkspaceSection = "content" | "resources" | "activities" | "discussion";
 
 function RoadmapViewer({
   nodes,
@@ -40,6 +42,7 @@ function RoadmapViewer({
   contentReadOnly = false,
   historyReadOnly = false,
   publishedPreview = false,
+  learningMode = false,
   roadmapId,
   publishedSnapshot,
   allowWheelPan = false,
@@ -51,7 +54,7 @@ function RoadmapViewer({
   nodes: Node[];
   edges: Edge[];
   focusRequest?: { nodeId: string; nonce: number } | null;
-  autoOpenRequest?: { nodeId: string; nonce: number } | null;
+  autoOpenRequest?: { nodeId: string; nonce: number; section?: LearningWorkspaceSection } | null;
   outlineNodes?: Node[];
   onActiveNodeChange?: (nodeId: string) => void;
   onTrackingChange?: () => void;
@@ -59,6 +62,7 @@ function RoadmapViewer({
   contentReadOnly?: boolean;
   historyReadOnly?: boolean;
   publishedPreview?: boolean;
+  learningMode?: boolean;
   roadmapId?: string;
   publishedSnapshot?: RoadmapPublishedResponse;
   allowWheelPan?: boolean;
@@ -68,6 +72,7 @@ function RoadmapViewer({
   heightClassName?: string;
 }) {
   const [openContent, setOpenContent] = useState(false);
+  const [workspaceInitialSection, setWorkspaceInitialSection] = useState<LearningWorkspaceSection>("content");
   const [content, setContent] = useState<string>();
   const [nodeResources, setNodeResources] = useState<Resource[]>([]);
   const [isResourceNodeReader, setIsResourceNodeReader] = useState(false);
@@ -77,11 +82,28 @@ function RoadmapViewer({
     useState<NodeTracking>();
   const [reactFlowInstance, setReactFlowInstance] =
     useState<ReactFlowInstance | null>(null);
+  const [modalOrigin, setModalOrigin] = useState<{ x: number; y: number } | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const invokingNodeRef = useRef<HTMLElement | null>(null);
+  const savedViewportRef = useRef<Viewport | null>(null);
+  const reduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [pageScrollHeight, setPageScrollHeight] = useState<number | null>(null);
   const pageScrollLayoutRef = useRef<(zoomOverride?: number) => void>(() => {});
   const appliedZoomRef = useRef<number | null>(null);
   const hasInitializedViewportRef = useRef(false);
+
+  const setOriginFromNodeElement = (element: HTMLElement | null) => {
+    const rect = element?.getBoundingClientRect();
+    if (!rect || !window.innerWidth || !window.innerHeight) {
+      setModalOrigin(null);
+      return;
+    }
+    setModalOrigin({
+      x: Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100),
+      y: Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100),
+    });
+  };
 
   const hasNodes = nodes.length > 0;
 
@@ -145,10 +167,22 @@ function RoadmapViewer({
     reactFlowInstance.fitBounds(bounds, { padding: 0.35, duration: 300 });
   };
 
-  const openNodeById = (nodeId: string) => {
+  const openNodeById = (nodeId: string, initialSection: LearningWorkspaceSection = "content") => {
     const node = nodes.find((n) => n.id === nodeId);
     if (!node) return;
+    setWorkspaceInitialSection(initialSection);
+    if (!openContent) {
+      const invokingElement = Array.from(document.querySelectorAll<HTMLElement>(".react-flow__node"))
+        .find((element) => element.dataset.id === nodeId) ?? null;
+      invokingNodeRef.current = invokingElement;
+      setOriginFromNodeElement(invokingElement);
+    }
+    if (!invokingNodeRef.current) {
+      invokingNodeRef.current = Array.from(document.querySelectorAll<HTMLElement>(".react-flow__node"))
+        .find((element) => element.dataset.id === nodeId) ?? null;
+    }
 
+    if (!openContent) savedViewportRef.current = reactFlowInstance?.getViewport() ?? null;
     setIdNode(node.id);
     setContent(node.data?.content as string);
     setNodeResources((node.data?.resources as Resource[] | undefined) ?? []);
@@ -159,6 +193,54 @@ function RoadmapViewer({
     onActiveNodeChange?.(node.id);
     focusNode(node);
   };
+
+  const closeWorkspace = useCallback((open: boolean) => {
+    if (open) {
+      setOpenContent(true);
+      return;
+    }
+    setOpenContent(false);
+    if (savedViewportRef.current && reactFlowInstance) {
+      reactFlowInstance.setViewport(savedViewportRef.current, { duration: 0 });
+    }
+    requestAnimationFrame(() => invokingNodeRef.current?.focus());
+  }, [openContent, reactFlowInstance]);
+
+  useEffect(() => {
+    if (!openContent || !workspaceRef.current) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusable = () => Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? []).filter((element) => element.offsetParent !== null);
+    const first = focusable()[0];
+    (first ?? workspaceRef.current).focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('[data-resource-study-viewer="true"]')) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeWorkspace(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) {
+        event.preventDefault();
+        workspaceRef.current?.focus();
+      } else if (event.shiftKey && document.activeElement === items[0]) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
+        event.preventDefault();
+        items[0].focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openContent, closeWorkspace]);
 
   const handlePrev = () => {
     if (!outlineNodes || !hasPrev) return;
@@ -171,6 +253,11 @@ function RoadmapViewer({
   };
 
   const handleNodeClick = (_event: React.MouseEvent, node: Node) => {
+    const targetElement = _event.target instanceof Element ? _event.target.closest<HTMLElement>(".react-flow__node") : null;
+    invokingNodeRef.current = targetElement ?? _event.currentTarget as HTMLElement;
+    setWorkspaceInitialSection("content");
+    setOriginFromNodeElement(invokingNodeRef.current);
+    if (!openContent) savedViewportRef.current = reactFlowInstance?.getViewport() ?? null;
     onActiveNodeChange?.(node.id);
 
     if (isTopicNode(node)) {
@@ -284,7 +371,7 @@ function RoadmapViewer({
 
   useEffect(() => {
     if (!autoOpenRequest) return;
-    openNodeById(autoOpenRequest.nodeId);
+    openNodeById(autoOpenRequest.nodeId, autoOpenRequest.section ?? "content");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenRequest]);
 
@@ -404,7 +491,7 @@ function RoadmapViewer({
             zoomActivationKeyCode="Control"
             panOnDrag={!pageScroll}
             panOnScroll={!pageScroll && allowWheelPan}
-            panOnScrollMode="vertical"
+            panOnScrollMode={PanOnScrollMode.Vertical}
             preventScrolling={!pageScroll && allowWheelPan}
             onMoveEnd={() => {
               if (!reactFlowInstance) {
@@ -446,24 +533,26 @@ function RoadmapViewer({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
                   className="fixed inset-0 z-[250] bg-black/35 backdrop-blur-[1px]"
-                  onClick={() => setOpenContent(false)}
+                  onClick={() => closeWorkspace(false)}
                 />
                 <motion.div
                   key="content-panel"
-                  initial={{ x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={{ type: "spring", damping: 28, stiffness: 280, mass: 0.9 }}
-                  className="fixed inset-y-0 right-0 z-[300] pointer-events-none"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="pointer-events-none fixed inset-0 z-[300] flex items-center justify-center p-2 sm:p-4 lg:p-6"
+                  style={{ transformOrigin: `${modalOrigin?.x ?? 50}% ${modalOrigin?.y ?? 50}%` }}
                 >
+                  <div ref={workspaceRef} className="pointer-events-auto h-[92dvh] max-h-[92dvh] w-[94vw] max-w-[1800px]" role="dialog" aria-modal="true" aria-label={`${nodeTitle || "Roadmap node"} learning workspace`} tabIndex={-1}>
                   <ContentView
                     id={idNode || ""}
                     content={content}
                     resources={nodeResources}
                     resourcesOnly={isResourceNodeReader}
-                    setOpenContent={setOpenContent}
+                    setOpenContent={closeWorkspace}
                     onTrackingChange={onTrackingChange}
                     nodeTitle={nodeTitle}
                     initialTrackingStatus={selectedTrackingStatus}
@@ -475,9 +564,13 @@ function RoadmapViewer({
                     contentReadOnly={contentReadOnly}
                     historyReadOnly={historyReadOnly}
                     publishedPreview={publishedPreview}
+                    learningMode={learningMode}
                     roadmapId={roadmapId}
                     publishedSnapshot={publishedSnapshot}
+                    workspaceMode
+                    initialWorkspaceSection={workspaceInitialSection}
                   />
+                  </div>
                 </motion.div>
               </>
             ) : null}

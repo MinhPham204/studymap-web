@@ -47,7 +47,7 @@ export default function GradeBook({ quizzes }: GradeBookProps) {
             const next = new Map(prev);
             next.set(q.id, {
               quiz: q,
-              results: res.results ?? [],
+              results: res.result ?? [],
               isLoading: false,
               error: false,
             });
@@ -85,7 +85,7 @@ export default function GradeBook({ quizzes }: GradeBookProps) {
   const groupedByRoadmap = useMemo(() => {
     const map = new Map<string, { roadmapName: string; summaries: QuizSummary[] }>();
     for (const s of summaries.values()) {
-      const roadmapId = s.quiz.roadmapId;
+      const roadmapId = s.quiz.roadmapId ?? "unassigned";
       if (!map.has(roadmapId)) {
         map.set(roadmapId, {
           roadmapName: s.quiz.roadmapName ?? roadmapId,

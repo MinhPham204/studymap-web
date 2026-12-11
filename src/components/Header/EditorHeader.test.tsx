@@ -41,6 +41,8 @@ describe("EditorHeader Draft and Publish status", () => {
       roadmapInfoMap: null,
       undoManager: null,
       persistenceStatus: "saving",
+      connectionStatus: "connected",
+      hasPendingLocalChanges: false,
       savedCheckpoint: null,
     });
     vi.spyOn(RoadmapService, "getPublishConflicts").mockResolvedValue({ result: [] } as never);
@@ -160,6 +162,8 @@ describe("EditorHeader Draft and Publish status", () => {
       roadmapInfoMap: null,
       undoManager: null,
       persistenceStatus: "error",
+      connectionStatus: "connected",
+      hasPendingLocalChanges: true,
       savedCheckpoint: null,
     });
     render(<MemoryRouter><EditorHeader roadmap={roadmap} setRoadmap={vi.fn()} /></MemoryRouter>);

@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClassSettings from "./ClassSettings";
 import { classroomService, type Classroom } from "./class.service";
-vi.mock("./class.service", () => ({ classroomService: { edit: vi.fn(), leave: vi.fn(), rotateInvitation: vi.fn(), setEnrollment: vi.fn(), exportLog: vi.fn() }, classError: (e: Error) => e.message }));
+vi.mock("./class.service", () => ({ classroomService: { edit: vi.fn(), leave: vi.fn(), rotateInvitation: vi.fn(), setEnrollment: vi.fn(), setStudentLeaderboard: vi.fn(), exportLog: vi.fn() }, classError: (e: Error) => e.message }));
 const owner: Classroom = { classId: "c1", ownerId: "t1", owner: true, name: "Java Lab", description: "Learn together", joinCode: "old-code", createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", studentCount: 2, settingsRevision: 0, enrollmentOpen: true, teacherProfile: { displayName: "Teacher Lan" } };
 const saved = vi.fn(); const left = vi.fn();
 beforeEach(() => { vi.resetAllMocks(); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-function open(classroom = owner) { return render(<ClassSettings classroom={classroom} onSaved={saved} onLeft={left} />); }
+function open(classroom = owner, workspace = false) { return render(<ClassSettings classroom={classroom} onSaved={saved} onLeft={left} workspace={workspace} />); }
 describe("Class settings", () => {
   it("opens directly with details, invitations and owner controls", () => {
     open(); expect(screen.getByRole("heading", { name: "Class details" })).toBeTruthy();
@@ -27,6 +27,28 @@ describe("Class settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save class" })); await screen.findByText("Class details saved.");
     expect(vi.mocked(classroomService.edit).mock.calls[0]).toEqual(vi.mocked(classroomService.edit).mock.calls[1]);
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ name: "Java Pro" }));
+  });
+  it("keeps class information drafts through failed saves and enrollment updates", async () => {
+    vi.mocked(classroomService.edit).mockRejectedValueOnce(new Error("Save failed"));
+    vi.mocked(classroomService.setEnrollment).mockResolvedValue({ ...owner, enrollmentOpen: false, settingsRevision: 1 });
+    open({ ...owner, classColor: "blue" }, true);
+    expect(screen.getByRole("heading", { name: "Class Information" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Enrollment & invitation" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Export Log" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit details" }));
+    fireEvent.change(screen.getByLabelText("Class name"), { target: { value: "Draft name" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Rose" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save class" }));
+    await screen.findByText("Save failed");
+    expect((screen.getByLabelText("Class name") as HTMLInputElement).value).toBe("Draft name");
+    expect((screen.getByRole("radio", { name: "Rose" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Allow student enrollment" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm" }));
+    await screen.findByText("Enrollment settings saved.");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((screen.getByLabelText("Class name") as HTMLInputElement).value).toBe("Draft name");
+    expect((screen.getByRole("radio", { name: "Rose" }) as HTMLInputElement).checked).toBe(true);
+    expect(classroomService.edit).toHaveBeenCalledWith("c1", expect.objectContaining({ name: "Draft name", classColor: "rose" }));
   });
   it("provides manual selection if the clipboard is unavailable", async () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
@@ -50,6 +72,16 @@ describe("Class settings", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm" }));
     await screen.findByText("Enrollment settings saved.");
     expect(classroomService.setEnrollment).toHaveBeenCalledWith("c1", { requestId: expect.any(String), expectedRevision: 0, enrollmentOpen: false });
+  });
+  it("keeps the student leaderboard off by default and enables it with a revisioned owner mutation", async () => {
+    vi.mocked(classroomService.setStudentLeaderboard).mockResolvedValue({ ...owner, studentLeaderboardEnabled: true, settingsRevision: 1 });
+    open({ ...owner, studentLeaderboardEnabled: false }, true);
+    const toggle = screen.getByRole("switch", { name: "Enable student leaderboard" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm" }));
+    await screen.findByText("Student leaderboard settings saved.");
+    expect(classroomService.setStudentLeaderboard).toHaveBeenCalledWith("c1", { requestId: expect.any(String), expectedRevision: 0, enabled: true });
   });
   it("shows only student membership and keeps the page when leave fails", async () => {
     vi.mocked(classroomService.leave).mockRejectedValue(new Error("Unable to leave"));

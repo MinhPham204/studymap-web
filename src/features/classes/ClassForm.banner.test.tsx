@@ -5,18 +5,18 @@ import { CLASS_BANNERS, classBanner } from "./class-banners";
 
 afterEach(cleanup);
 
-it("submits selected banner and retains selection across busy state", () => {
+it("submits selected class color and retains selection across busy state", () => {
   const save = vi.fn().mockResolvedValue(undefined);
   const { rerender } = render(<ClassForm busy={false} onSave={save} onCancel={() => {}} />);
-  expect(screen.getAllByRole("radio")).toHaveLength(8);
+  expect(screen.getAllByRole("radio")).toHaveLength(6);
   fireEvent.change(screen.getByLabelText("Class name"), { target: { value: "Biology" } });
-  fireEvent.click(screen.getByRole("radio", { name: "Natural Sciences" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Amber" }));
   fireEvent.click(screen.getByRole("button", { name: "Save class" }));
-  expect(save).toHaveBeenCalledWith({ name: "Biology", description: "", bannerId: "natural-sciences" });
+  expect(save).toHaveBeenCalledWith({ name: "Biology", description: "", classColor: "amber" });
   rerender(<ClassForm busy={true} onSave={save} onCancel={() => {}} />);
-  expect(screen.getByRole("radio", { name: /Natural Sciences/ }).matches(":disabled")).toBe(true);
+  expect(screen.getByRole("radio", { name: /Amber/ }).matches(":disabled")).toBe(true);
   rerender(<ClassForm busy={false} onSave={save} onCancel={() => {}} />);
-  expect((screen.getByRole("radio", { name: /Natural Sciences/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole("radio", { name: /Amber/ }) as HTMLInputElement).checked).toBe(true);
 });
 
 it("uses the selected banner and stable fallback for unsupported or absent IDs", () => {

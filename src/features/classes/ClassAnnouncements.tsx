@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Dialog from "@mui/material/Dialog";
+import ClassModalTransition from "./ClassModalTransition";
 import { AlertTriangle, Bold, ChevronDown, Code, Edit3, Italic, Link2, List, Megaphone, MoreVertical, Pin, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { classError, classroomService, type AnnouncementInput, type ClassAnnouncement, type ClassGroup } from "./class.service";
 import AnnouncementBody from "./AnnouncementBody";
@@ -148,10 +149,10 @@ function Workspace({ classId, owner }: { classId: string; owner: boolean }) {
       </article></li>)}</ul>
       {cursor && <div className="text-center"><button disabled={moreBusy || busy} onClick={loadMore} className={button}><ChevronDown size={16} />{moreBusy ? "Loading..." : `Load more (${items.length} shown)`}</button></div>}
     </>}
-    <Dialog open={!!editor} onClose={closeEditor} aria-labelledby="announcement-dialog-title" fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}>
+    <Dialog open={!!editor} onClose={closeEditor} aria-labelledby="announcement-dialog-title" fullWidth maxWidth="sm" slots={{ transition: ClassModalTransition }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}>
       {editor && <AnnouncementForm key={editor === "new" ? "new" : editor.announcementId} item={editor === "new" ? undefined : editor} groups={groups} busy={busy} error={actionError} onSave={save} onCancel={closeEditor} />}
     </Dialog>
-    <Dialog open={!!confirm} onClose={closeConfirm} aria-labelledby="announcement-confirm-title" fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}>
+    <Dialog open={!!confirm} onClose={closeConfirm} aria-labelledby="announcement-confirm-title" fullWidth maxWidth="xs" slots={{ transition: ClassModalTransition }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}>
       <div className="space-y-4 p-6"><h2 id="announcement-confirm-title" className="text-xl font-extrabold">{confirm?.action === "delete" ? "Delete announcement?" : confirm?.item.pinned ? "Unpin announcement?" : "Pin announcement?"}</h2><p className="break-words text-sm text-[var(--foreground-muted)]">{confirm?.action === "delete" ? "This announcement will no longer be available to students." : "Pinned announcements appear first for their audience."}</p>{actionError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-900">{actionError}</p>}<div className="flex justify-end gap-2"><button className={button} disabled={busy} onClick={closeConfirm}>Cancel</button><button className={primary} disabled={busy} onClick={mutate}>{busy ? "Saving..." : "Confirm"}</button></div></div>
     </Dialog>
   </section>;

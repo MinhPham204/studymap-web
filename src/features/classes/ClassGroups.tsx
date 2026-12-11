@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Dialog from "@mui/material/Dialog";
+import ClassModalTransition from "./ClassModalTransition";
 import { Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { memberTone } from "./class-people-style";
 import { classError, classroomService, type ClassGroup, type ClassStudent, type GroupInput } from "./class.service";
@@ -107,9 +108,9 @@ export default function ClassGroups({ classId, owner, students }: {
     {error && !editing && !deleting && <div role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}
       <button disabled={busy} onClick={() => setReload(n => n + 1)} className="ml-3 underline">Retry groups</button></div>}
     {loading ? <p role="status">Loading groups...</p> : <>
-      {owner && editing && <Dialog open fullWidth maxWidth="sm" aria-labelledby="group-editor-title" onClose={() => { if (!busy) { setEditing(null); setError(""); } }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}><GroupForm key={editing === "new" ? "new" : editing.groupId}
+      {owner && editing && <Dialog open fullWidth maxWidth="sm" aria-labelledby="group-editor-title" onClose={() => { if (!busy) { setEditing(null); setError(""); } }} slots={{ transition: ClassModalTransition }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}><GroupForm key={editing === "new" ? "new" : editing.groupId}
         group={editing === "new" ? null : editing} students={students} busy={busy} error={error} onSave={save} onCancel={() => { setEditing(null); setError(""); }} /></Dialog>}
-      {owner && deleting && <Dialog open fullWidth maxWidth="xs" aria-labelledby="delete-group-title" onClose={() => { if (!busy) { setDeleting(null); setError(""); } }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}><div className="space-y-4 p-6">
+      {owner && deleting && <Dialog open fullWidth maxWidth="xs" aria-labelledby="delete-group-title" onClose={() => { if (!busy) { setDeleting(null); setError(""); } }} slots={{ transition: ClassModalTransition }} slotProps={{ paper: { sx: { borderRadius: 4, background: "var(--surface)", color: "var(--foreground)", fontFamily: "inherit" } } }}><div className="space-y-4 p-6">
         <h3 id="delete-group-title" className="wrap-anywhere text-xl font-bold">Delete group {deleting.name}?</h3>
         <p className="text-sm">Students will remain in the class.</p>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}

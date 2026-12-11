@@ -279,7 +279,7 @@ export const QuizService = {
   submitQuizAttempt: (
     attemptId: string,
     answers: QuizAnswerPayload[],
-  ): Promise<ApiResponse<{ success: boolean; resultId: string }>> => {
+  ): Promise<ApiResponse<{ success: boolean; resultId: string; gradingStatus?: string; score?: number; isPassed?: boolean }>> => {
     const url = `${CONTEXT_PATH}/api/v1/quiz-attempts/${attemptId}/submit`;
     return axiosInstance.post(url, { answers });
   },

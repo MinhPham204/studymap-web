@@ -1,24 +1,27 @@
-export const enum GenerationJobStatus {
-  PENDING = "PENDING",
-  PROCESSING = "PROCESSING",
-  COMPLETED = "COMPLETED",
-  FAILED = "FAILED",
-}
+export const GenerationJobStatus = {
+  PENDING: "PENDING",
+  PROCESSING: "PROCESSING",
+  COMPLETED: "COMPLETED",
+  FAILED: "FAILED",
+} as const;
+export type GenerationJobStatus = (typeof GenerationJobStatus)[keyof typeof GenerationJobStatus];
 
-export const enum StepType {
-  RESEARCH = "RESEARCH",
-  STRUCTURE = "STRUCTURE",
-  LAYOUT = "LAYOUT",
-  CONTENT_EXPANSION = "CONTENT_EXPANSION",
-}
+export const StepType = {
+  RESEARCH: "RESEARCH",
+  STRUCTURE: "STRUCTURE",
+  LAYOUT: "LAYOUT",
+  CONTENT_EXPANSION: "CONTENT_EXPANSION",
+} as const;
+export type StepType = (typeof StepType)[keyof typeof StepType];
 
-export const enum StepStatus {
-  PENDING = "PENDING",
-  PROCESSING = "PROCESSING",
-  COMPLETED = "COMPLETED",
-  FAILED = "FAILED",
-  SKIPPED = "SKIPPED",
-}
+export const StepStatus = {
+  PENDING: "PENDING",
+  PROCESSING: "PROCESSING",
+  COMPLETED: "COMPLETED",
+  FAILED: "FAILED",
+  SKIPPED: "SKIPPED",
+} as const;
+export type StepStatus = (typeof StepStatus)[keyof typeof StepStatus];
 
 export interface JobStepDto {
   stepId: string;

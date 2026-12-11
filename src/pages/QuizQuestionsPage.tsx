@@ -142,6 +142,7 @@ export default function QuizQuestionsPage() {
     title: "",
     description: "",
     durationMinutes: "",
+    passingScore: "80",
     maxAttempts: "",
     startDate: "",
     endDate: "",
@@ -184,12 +185,14 @@ export default function QuizQuestionsPage() {
           id: "new", title: pendingCreation.quiz.title, description: pendingCreation.quiz.description,
           teacherId: "", roadmapId: pendingCreation.roadmapId, nodeId: pendingCreation.nodeId,
           visible: false, questionCount: 0, durationMinutes: pendingCreation.quiz.durationMinutes,
+          passingScore: pendingCreation.quiz.passingScore ?? 80,
           maxAttempts: pendingCreation.quiz.maxAttempts,
         });
         setSettingsDraft(toQuizSettingsDraft({
           id: "new", title: pendingCreation.quiz.title, description: pendingCreation.quiz.description,
           teacherId: "", roadmapId: pendingCreation.roadmapId, nodeId: pendingCreation.nodeId,
           visible: false, questionCount: 0, durationMinutes: pendingCreation.quiz.durationMinutes,
+          passingScore: pendingCreation.quiz.passingScore ?? 80,
           maxAttempts: pendingCreation.quiz.maxAttempts,
         }));
         const copiedQuestions: Question[] = (routeState?.copyQuizQuestions ?? []).map((question, index) => ({
@@ -205,7 +208,7 @@ export default function QuizQuestionsPage() {
         }));
         setQuestions(copiedQuestions); setOldQuestions({}); setQuestionUIList(buildQuestionUIList(copiedQuestions, {}));
         setSelectedQuestionId(copiedQuestions[0]?.id ?? null);
-        setBaselineSnapshot(normalizeQuizEditSession({ title: "", description: "", durationMinutes: "", maxAttempts: "", startDate: "", endDate: "" }, []));
+        setBaselineSnapshot(normalizeQuizEditSession({ title: "", description: "", durationMinutes: "", passingScore: "80", maxAttempts: "", startDate: "", endDate: "" }, []));
         setBaselineQuizId("new");
         setIsLoading(false);
         return;
@@ -475,7 +478,8 @@ export default function QuizQuestionsPage() {
           });
           const created = result.result;
           if (!created?.assetId) throw new Error("The created Quiz was not returned.");
-          navigate(`/quizzes/${created.assetId}/questions`, { replace: true, state: { pendingLibraryPrompt: {
+          const returnQuery = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
+          navigate(`/quizzes/${created.assetId}/questions${returnQuery}`, { replace: true, state: { pendingLibraryPrompt: {
             id: created.assetId, title: created.title, roadmapId: pendingCreation.roadmapId,
             nodeId: pendingCreation.nodeId,
           } } });
@@ -483,7 +487,8 @@ export default function QuizQuestionsPage() {
           const result = await ContentLibraryService.createQuizWithQuestions({
             requestId: pendingCreation.requestId, title: pendingCreation.quiz.title,
             description: pendingCreation.quiz.description, durationMinutes: pendingCreation.quiz.durationMinutes,
-            maxAttempts: pendingCreation.quiz.maxAttempts, questions: batch,
+            passingScore: pendingCreation.quiz.passingScore ?? 80,
+            questions: batch,
           });
           if (!result.result?.id) throw new Error("The created Quiz was not returned.");
           navigate(`/quizzes/${result.result.id}/questions`, { replace: true, state: { libraryAssetCreated: true } });
@@ -501,7 +506,7 @@ export default function QuizQuestionsPage() {
         title: settingsDraft.title.trim(),
         description: settingsDraft.description.trim() || undefined,
         durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
-        maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
+        passingScore: Number(settingsDraft.passingScore),
         startDate: settingsDraft.startDate || undefined,
         endDate: settingsDraft.endDate || undefined,
         questions: questions.map((question, orderIndex) => ({
@@ -561,6 +566,10 @@ export default function QuizQuestionsPage() {
   };
 
   const leaveEditor = () => {
+    if (returnTo) {
+      navigate(returnTo);
+      return;
+    }
     if (quizId === "new") {
       navigate(pendingCreation?.context === "LIBRARY" ? "/content-library"
         : `/roadmap/edt/${pendingCreation?.roadmapId ?? ""}`);
@@ -568,10 +577,6 @@ export default function QuizQuestionsPage() {
     }
     if ((location.state as { libraryAssetCreated?: boolean } | null)?.libraryAssetCreated) {
       navigate("/content-library", { state: { libraryAssetCreated: true, kind: "QUIZ" } });
-      return;
-    }
-    if (returnTo) {
-      navigate(returnTo);
       return;
     }
     if (quiz?.roadmapId) {
@@ -588,6 +593,7 @@ export default function QuizQuestionsPage() {
         title: data.title,
         description: data.description,
         durationMinutes: data.durationMinutes,
+        passingScore: data.passingScore ?? 80,
         maxAttempts: data.maxAttempts,
         questions: questions.map(transformQuestionForApi),
       };
@@ -605,7 +611,8 @@ export default function QuizQuestionsPage() {
             expectedCheckpointSequence: draftEditTarget.expectedCheckpointSequence,
             expectedNodeId: draftEditTarget.nodeId,
             quiz: { title: data.title, description: data.description,
-              durationMinutes: data.durationMinutes, maxAttempts: data.maxAttempts },
+              durationMinutes: data.durationMinutes, passingScore: data.passingScore ?? 80,
+              maxAttempts: data.maxAttempts },
             questions: request.questions,
           })
           : (() => { throw new Error("This Draft target is incomplete or no longer matches the Quiz. Reopen the Quiz from its Draft node."); })()
@@ -667,6 +674,16 @@ export default function QuizQuestionsPage() {
       toast.error("End time must be later than start time.");
       return;
     }
+    const passingScore = Number(settingsDraft.passingScore);
+    const maxAttempts = settingsDraft.maxAttempts.trim() ? Number(settingsDraft.maxAttempts) : undefined;
+    if (!Number.isInteger(passingScore) || passingScore < 0 || passingScore > 100) {
+      toast.error("Passing score must be a whole number from 0 to 100.");
+      return;
+    }
+    if (maxAttempts !== undefined && (!Number.isInteger(maxAttempts) || maxAttempts < 1)) {
+      toast.error("Max attempts must be a positive whole number, or blank for unlimited.");
+      return;
+    }
 
     const nextTitle = settingsDraft.title.trim() || quiz.title;
     setSettingsDraft((previous) => ({ ...previous, title: nextTitle }));
@@ -675,7 +692,8 @@ export default function QuizQuestionsPage() {
       title: nextTitle,
       description: settingsDraft.description.trim() || undefined,
       durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
-      maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
+      passingScore,
+      maxAttempts,
       startDate: settingsDraft.startDate ? new Date(settingsDraft.startDate).toISOString() : undefined,
       endDate: settingsDraft.endDate ? new Date(settingsDraft.endDate).toISOString() : undefined,
     } : previous);
@@ -776,7 +794,7 @@ export default function QuizQuestionsPage() {
         onTemplateExcel={downloadBlankExcel}
         onTemplateCsv={downloadBlankCsv}
         showSettings={quizId !== "new"}
-        saveLabel={quizId === "new" ? "Save Quiz and questions" : "Save questions"}
+        saveLabel={quizId === "new" ? "Save Quiz and questions" : "Save changes"}
       />
 
       {/* Main Content */}
@@ -822,13 +840,13 @@ export default function QuizQuestionsPage() {
             <div className="flex items-start justify-between border-b border-[var(--border)] bg-[var(--surface-muted)] px-6 py-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-                  Quiz settings
+                  Quiz details
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-[var(--foreground)]">
-                  Finalize publishing details
+                  Edit quiz details
                 </h2>
                 <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-                  Update general information, availability schedule, and student visibility.
+                  Change the title and description, then adjust availability and student visibility.
                 </p>
               </div>
               <button
@@ -925,18 +943,35 @@ export default function QuizQuestionsPage() {
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Max attempts
+                      Passing score (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settingsDraft.passingScore}
+                      onChange={(e) =>
+                        setSettingsDraft((prev) => ({ ...prev, passingScore: e.target.value }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+                  {quizId !== "new" && <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Max attempts (blank = unlimited)
                     </label>
                     <input
                       type="number"
                       min={1}
+                      step={1}
                       value={settingsDraft.maxAttempts}
                       onChange={(e) =>
                         setSettingsDraft((prev) => ({ ...prev, maxAttempts: e.target.value }))
                       }
                       className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                     />
-                  </div>
+                  </div>}
                 </div>
               </section>
             </div>
@@ -944,7 +979,7 @@ export default function QuizQuestionsPage() {
             {/* Footer */}
             <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-muted)] px-6 py-4">
                 <p className="text-sm text-[var(--foreground-muted)]">
-                Apply these details to this edit session.
+                Apply here, then save your changes from the header.
               </p>
               <div className="flex gap-3">
                 <button
@@ -957,7 +992,7 @@ export default function QuizQuestionsPage() {
                   onClick={handleSaveSettings}
                   className="rounded-xl border border-blue-500 bg-transparent px-4 py-2.5 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 disabled:opacity-60"
                 >
-                  Apply changes
+                  Apply to editor
                 </button>
               </div>
             </div>
@@ -995,6 +1030,7 @@ export default function QuizQuestionsPage() {
           title: settingsDraft.title.trim() ? `${settingsDraft.title.trim()} (Copy)` : "",
           description: settingsDraft.description,
           durationMinutes: settingsDraft.durationMinutes ? Number(settingsDraft.durationMinutes) : undefined,
+          passingScore: Number(settingsDraft.passingScore),
           maxAttempts: settingsDraft.maxAttempts ? Number(settingsDraft.maxAttempts) : undefined,
         }}
       />

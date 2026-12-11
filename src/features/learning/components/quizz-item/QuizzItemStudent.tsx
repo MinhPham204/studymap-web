@@ -63,13 +63,6 @@ function QuizzItemStudent({
       !quiz.userStatus?.isPassed &&
       (quiz.userStatus?.attemptsLeft ?? 0) <= 0);
 
-  const _statusBadgeClass =
-    status.status === "active"
-      ? "bg-blue-50 text-blue-700 border-blue-200"
-      : status.status === "upcoming"
-        ? "bg-slate-100 text-slate-600 border-slate-200"
-        : "bg-slate-100 text-slate-500 border-slate-200";
-
   const difficultyBadgeClass: Record<string, string> = {
     EASY: "bg-emerald-50 text-emerald-700 border-emerald-200",
     MEDIUM: "bg-amber-50 text-amber-700 border-amber-200",
@@ -107,7 +100,7 @@ function QuizzItemStudent({
             <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusBadgeClassNew}`}>
               {status.label}
             </span>
-            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${difficultyBadgeClass[quiz.difficulty] ?? "bg-slate-100 text-slate-600 border-slate-200"}`}>
+            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${difficultyBadgeClass[quiz.difficulty ?? ""] ?? "bg-slate-100 text-slate-600 border-slate-200"}`}>
               {quiz.difficulty}
             </span>
           </div>
@@ -121,12 +114,14 @@ function QuizzItemStudent({
         <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <FaCalendarAlt className="text-blue-400" />
-            Due {new Date(quiz.endDate).toLocaleDateString()}
+            Due {quiz.endDate ? new Date(quiz.endDate).toLocaleDateString() : "No end date"}
           </span>
           <span className="flex items-center gap-1">
             <FaTrophy className="text-amber-400" />
-            Pass: {quiz.passingScore}%
+            Pass: {quiz.passingScore ?? 80}%
           </span>
+          <span>{quiz.durationMinutes ? `Time: ${quiz.durationMinutes} min` : "No time limit"}</span>
+          <span>{quiz.maxAttempts == null ? "Attempts: Unlimited" : `Attempts: up to ${quiz.maxAttempts}`}</span>
           <span className="text-slate-400">{quiz.questionCount} questions</span>
         </div>
 
@@ -233,7 +228,7 @@ function QuizzItemStudent({
                   key={attempt.attemptId}
                   attempt={attempt}
                   index={index + 1}
-                  passScore={quiz.passingScore}
+                  passScore={quiz.passingScore ?? 80}
                   quizId={quiz.id}
                 />
               ))}

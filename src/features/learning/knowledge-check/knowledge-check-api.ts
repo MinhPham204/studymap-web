@@ -28,6 +28,10 @@ async function call<T>(work: () => Promise<Envelope<T>>): Promise<T> {
 }
 
 export const knowledgeCheckApi = {
+  quizPreview: (request: Parameters<KnowledgeCheckDraftClient["generate"]>[0]) =>
+    call(() => axiosInstance.post<Envelope<KnowledgeCheckDraft>, Envelope<KnowledgeCheckDraft>>(`${base}/quiz-preview`, request, generationOptions)),
+  flashcardPreview: (request: Parameters<KnowledgeCheckDraftClient["generate"]>[0]) =>
+    call(() => axiosInstance.post<Envelope<KnowledgeCheckDraft>, Envelope<KnowledgeCheckDraft>>(`${base}/flashcard-preview`, request, generationOptions)),
   list(roadmapId: string, nodeId: string, versionId?: string) {
     return call(() => axiosInstance.get<Envelope<KnowledgeCheckDraft[]>, Envelope<KnowledgeCheckDraft[]>>(`${base}/drafts`, { params: { roadmapId, nodeId, ...(versionId ? { versionId } : {}) } }));
   },

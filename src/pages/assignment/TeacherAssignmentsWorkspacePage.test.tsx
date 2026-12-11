@@ -9,7 +9,7 @@ vi.mock("../../service/assignment.service", () => ({
   default: { getTeacherWorkspace: vi.fn(), mapAssignments: vi.fn((items: unknown[]) => items) },
 }));
 vi.mock("../../features/classes/class.service", () => ({
-  classroomService: { assignmentCompose: vi.fn(), saveAssignmentDraft: vi.fn(), publishAssignment: vi.fn(), placements: vi.fn(), addPlacement: vi.fn() },
+  classroomService: { assignmentCompose: vi.fn(), saveAssignmentDraft: vi.fn(), publishAssignment: vi.fn(), placements: vi.fn(), addPlacement: vi.fn(), publishedAllocation: vi.fn().mockResolvedValue({ published: { nodes: [] } }), learningItems: vi.fn().mockResolvedValue([]) },
   classError: (error: Error) => error.message,
 }));
 vi.mock("../../service/content-library.service", () => ({

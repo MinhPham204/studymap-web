@@ -358,7 +358,7 @@ export default function StudentAssignmentsWorkspacePage() {
                   ? historySubmissionEditable ? "Continue submission" : assignment.submissionId ? "View submission" : "No submission to continue"
                   :
                   assignment.canEditSubmission && assignment.submissionId
-                    ? "Edit submission"
+                    ? (assignment.submittedAt ? "Submit another attempt" : "Continue submission")
                     : assignment.canSubmit
                       ? "Start submission"
                       : assignment.feedback
